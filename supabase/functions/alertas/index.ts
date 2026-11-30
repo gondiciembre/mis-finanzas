@@ -239,7 +239,23 @@ async function sendTo(uid: string, push: Any, list: Alert[], keys: Any) {
   await SB.from("docs").upsert({ user_id: uid, id: "alerts", data: { items, u: Date.now() }, updated_at: new Date().toISOString() }, { onConflict: "user_id,id" });
 }
 
-const FNVER = "2026-11-30";
+const FNVER = "2026-12-01";
+// ---------- Agua (Debitia): el 1° de cada mes lee el total de la cuenta y lo deja en el doc "agua" ----------
+async function aguaRun(uid: string, led: Any, force = false) {
+  const A = led && led.agua; if (!A || !A.url || !/^https:\/\/[a-z0-9.-]*debitia\.com\//i.test(A.url)) return null;
+  const m = dISO(nowART()).slice(0, 7);
+  const { data: cur } = await SB.from("docs").select("data").eq("user_id", uid).eq("id", "agua").maybeSingle();
+  if (!force && cur && cur.data && cur.data.m == m) return cur.data;
+  const r = await fetch(A.url, { headers: { "user-agent": "Mozilla/5.0" } }); if (!r.ok) return { err: "HTTP " + r.status };
+  const txt = (await r.text()).replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
+  const n = (x: string) => +x.replace(/\./g, "").replace(",", ".");
+  const am = [...txt.matchAll(/ARS\s*([\d.]+,\d{2})/g)].map((x) => n(x[1])); if (!am.length) return { err: "sin monto" };
+  const v = am[0], ds = [...txt.matchAll(/(\d{1,2})\/(\d{1,2})\/(\d{4})/g)].map((x) => `${x[3]}-${x[2].padStart(2, "0")}-${x[1].padStart(2, "0")}`).sort();
+  const data = { m, v, at: Date.now(), from: ds[0] || null, to: ds[ds.length - 1] || null, n: Math.max(0, am.length - 1) };
+  await SB.from("docs").upsert({ user_id: uid, id: "agua", data, updated_at: new Date().toISOString() }, { onConflict: "user_id,id" });
+  return data;
+}
+
 async function runAll(dry = false, secOk = false) {
   const keys = await vapid(), M = await market(), out: Any[] = [];
   const { data: rows } = await SB.from("docs").select("user_id,data").eq("id", "push");
@@ -251,6 +267,7 @@ async function runAll(dry = false, secOk = false) {
     const cut = Date.now() - 40 * 864e5; for (const k of Object.keys(st.sent)) if (st.sent[k] < cut) delete st.sent[k];
     fresh.forEach((a) => st.sent[a.key] = Date.now());
     if (fresh.length && !dry && (push.subs || []).length) await sendTo(row.user_id, push, fresh, keys);
+    if (!dry) { try { await aguaRun(row.user_id, led.data); } catch (_) { /* reintenta en la próxima corrida */ } }
     await setState(sid, st); out.push({ n: fresh.length, t: fresh.map((a) => a.title) });
     if (!dry) await SB.from("docs").upsert({ user_id: row.user_id, id: "fnstat", data: { at: Date.now(), v: FNVER, sec: secOk, n: fresh.length }, updated_at: new Date().toISOString() }, { onConflict: "user_id,id" });
   }
@@ -280,10 +297,11 @@ Deno.serve(async (req) => {
       if (p && (p.data.subs || []).length) { try { await sendTo(kr.user_id, p.data, [{ key: id, cat: "tc", title: "Llegó un archivo desde Compartir", body: "Resumen o factura: tocá para revisarlo y cargarlo en Gastos.", tag: "tcin", url: "#gastos~in" }], await vapid()); } catch (_) { /* sin aviso */ } }
       return json({ ok: true, msg: "Resumen enviado. Abrí Finanzas Gonzo para cargarlo." });
     }
-    if (op == "test" || op == "preview" || op == "res" || op == "news") {
+    if (op == "test" || op == "preview" || op == "res" || op == "news" || op == "agua") {
       const tok = (req.headers.get("authorization") || "").replace(/^Bearer /i, ""); const { data: u } = await SB.auth.getUser(tok);
       if (!u || !u.user) return json({ error: "Iniciá sesión en la app." }, 401);
       if (op == "news") return json({ items: await news(body.q || []) });
+      if (op == "agua") { const { data: led } = await SB.from("docs").select("data").eq("user_id", u.user.id).eq("id", "ledger").maybeSingle(); const r = await aguaRun(u.user.id, led && led.data, true); return json(r || { err: "Falta el link de Debitia." }); }
       const { data: p } = await SB.from("docs").select("data").eq("user_id", u.user.id).eq("id", "push").maybeSingle();
       if (op == "preview") { const { data: led } = await SB.from("docs").select("data").eq("user_id", u.user.id).eq("id", "ledger").maybeSingle(); const M = await market(); const cfg = { ...DEF, ...((p && p.data && p.data.cfg) || {}) }; const st = (await getState("u:" + u.user.id)) || { sent: {} }; const L = { ...LOAN_DEF, ...((led && led.data && led.data.loan) || {}) }; return json({ ok: M.ok, alerts: led ? rules(led.data, cfg, M, { ...st, daily: null }) : [], loan: loanState(L, M, dISO(nowART())) }); }
       if (!p || !(p.data.subs || []).length) return json({ error: "Este usuario no tiene dispositivos suscriptos." }, 400);
