@@ -2983,7 +2983,7 @@ async function aguaLoad(){if(!SB||!SESSION||!S||!S.agua||!S.agua.url)return;try{
 function aguaAuto(){if(!S||!S.y||!AG||!AG.v||!AG.m||!S.agua||!S.agua.url)return false;let ch=false;const n=aguaRow(),v=Math.round(AG.v);
  Object.keys(S.y).map(Number).sort().forEach(y=>{const x=S.y[y].find(z=>z.n==n);if(!x)return;for(let i=0;i<12;i++){const k=ymK(y,i);if(k<AG.m||x.p[i])continue;if(Math.round(x.a[i]||0)!=v){x.a[i]=v;ch=true}}});return ch}
 function aguaDesc(x,k){if(!AG||!S.agua||!S.agua.url||x.n!=aguaRow()||k<AG.m)return'';return k==AG.m?`Según Debitia · leído el ${fd(new Date(AG.at).toISOString().slice(0,10)).slice(0,5)}${AG.from&&AG.to?' · '+fd(AG.from).slice(0,5)+' al '+fd(AG.to).slice(0,5):''}`:'Estimado · igual al último de Debitia'}
-async function aguaNow(){toast('Consultando Debitia…');const r=await fnCallN('alertas',{op:'agua'});if(r&&r.v){AG=r;try{localStorage.setItem('fin-agua',JSON.stringify(AG))}catch(e){}if(aguaAuto())save();render();toast('Agua: '+money(r.v))}else toast('No pude leer Debitia'+(r&&r.err?': '+r.err:'')+'. ¿Actualizaste la función?')}
+async function aguaNow(){toast('Consultando Debitia…');let r=null;try{r=await fnCallN('alertas',{op:'agua'})}catch(e){return toast('No pude leer Debitia: actualizá la función de alertas (Estado → función)')}if(r&&r.v){AG=r;try{localStorage.setItem('fin-agua',JSON.stringify(AG))}catch(e){}if(aguaAuto())save();render();toast('Agua: '+money(r.v))}else toast('No pude leer Debitia'+(r&&r.err?': '+r.err:'')+'. ¿Actualizaste la función?')}
 function aguaCard(){const A=S.agua||{};return`<div class="card" style="margin-top:12px"><div class="hrow2" style="margin:0"><div><b>Agua · Debitia</b><div class="m" style="margin:2px 0 0">${A.url?(AG&&AG.v?`${money(AG.v)} · leído el ${fd(new Date(AG.at).toISOString().slice(0,10))} → va a “${esc(aguaRow())}” desde ${MESL[+AG.m.slice(5,7)-1].toLowerCase()}`:'Todavía no se leyó. Se lee solo el 1° de cada mes.'):'Sin link cargado'}</div></div>${A.url?'<button class="btn" data-aguanow="1">↻ Leer ahora</button>':''}</div>
  <div class="m" style="margin:8px 0 0">El 1° de cada mes se toma el total de tu cuenta y los meses siguientes se estiman con ese mismo monto. <button class="spl-l" style="display:inline;margin:0" data-aguaset="1">${A.url?'Cambiar link':'Cargar link'}</button></div></div>`}
 function billUpload(){let f=$('#blfile');if(!f){f=document.createElement('input');f.type='file';f.id='blfile';f.accept='application/pdf,.pdf';f.hidden=true;document.body.appendChild(f);
@@ -3594,7 +3594,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(mfn){if(e.key=='Enter')runM();if(e.key=='Escape')closeSheet();return}if(!sh)return;if(e.key=='Escape')closeSheet();if(e.key=='Enter')saveSheet()});
 
 let SYNC_=0;
-const BUILD='20261128233032';
+const BUILD='20261128233033';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const x=await r.text(),m=/const BUILD='(\d+)'/.exec(x);
  if(m&&m[1]!==BUILD){let n=0;try{n=+sessionStorage.getItem('fin-upd')||0}catch(e){}if(n<2){try{sessionStorage.setItem('fin-upd',n+1)}catch(e){}const u=location.pathname+'?v='+m[1]+location.hash;if(LOCKED||UNLK)updPend=u;else{try{if(lockCfg()&&SESSION)sessionStorage.setItem('fin-unl',Date.now())}catch(e){}location.replace(u)}}}else if(m){try{sessionStorage.removeItem('fin-upd')}catch(e){}}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')checkUpdate()});
