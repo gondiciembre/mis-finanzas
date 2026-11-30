@@ -1805,11 +1805,7 @@ function vSetup(){return splash(`<div class="spl-s">Conectá tu base de datos</d
  <label class="lab" for="sbu">Project URL</label><input class="inp" type="url" id="sbu" placeholder="https://xxxx.supabase.co" autocomplete="off" autocapitalize="off">
  <label class="lab" for="sbk">Clave anon public</label><input class="inp" type="text" id="sbk" placeholder="eyJ…" autocomplete="off" autocapitalize="off">
  <button class="btn pr spl-b" data-sbsave="1">Conectar</button>
- <details class="spl-d"><summary>¿Primera vez? Cómo crear la base</summary><ol class="steps">
- <li>Creá una cuenta y un proyecto en <a href="https://supabase.com/dashboard" target="_blank" rel="noopener">supabase.com</a>.</li>
- <li>En <b>SQL Editor</b>, pegá y ejecutá esto:<pre class="code" id="sqlc">${esc(SQL)}</pre><button class="btn" data-copysql="1">Copiar SQL</button></li>
- <li>En <b>Authentication → Sign In / Providers → Email</b>, desactivá <i>Confirm email</i>.</li>
- <li>En <b>Project Settings → API</b>, copiá la <b>Project URL</b> y la clave <b>anon public</b>.</li></ol></details>`)}
+`)}
 document.addEventListener('submit',e=>{if(e.target&&e.target.matches&&e.target.matches('[data-lform]')){e.preventDefault();authAct('in')}});
 function splash(inner){return`<div class="splash"><img class="spl-ic" src="icon.svg" alt="" width="76" height="76"><div class="spl-n">Finanzas Gonzo</div>${inner?`<div class="spl-f">${inner}</div>`:'<div class="spl-ld" aria-label="Cargando"></div>'}</div>`}
 function vLogin(){return splash(`<form class="spl-form" data-lform="1" autocomplete="on">
@@ -3505,7 +3501,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(mfn){if(e.key=='Enter')runM();if(e.key=='Escape')closeSheet();return}if(!sh)return;if(e.key=='Escape')closeSheet();if(e.key=='Enter')saveSheet()});
 
 let SYNC_=0;
-const BUILD='20261128233024';
+const BUILD='20261128233025';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const x=await r.text(),m=/const BUILD='(\d+)'/.exec(x);
  if(m&&m[1]!==BUILD){let n=0;try{n=+sessionStorage.getItem('fin-upd')||0}catch(e){}if(n<2){try{sessionStorage.setItem('fin-upd',n+1)}catch(e){}const u=location.pathname+'?v='+m[1]+location.hash;if(LOCKED||UNLK)updPend=u;else{try{if(lockCfg()&&SESSION)sessionStorage.setItem('fin-unl',Date.now())}catch(e){}location.replace(u)}}}else if(m){try{sessionStorage.removeItem('fin-upd')}catch(e){}}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')checkUpdate()});
