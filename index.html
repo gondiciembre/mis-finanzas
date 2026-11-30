@@ -725,7 +725,7 @@ html{font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
 .spl-f{width:100%;max-width:340px;text-align:left}
 .spl-s{font:600 15px var(--sans);color:var(--mut);text-align:center;margin-bottom:6px}
 .spl-f .inp{font-size:16px;height:46px}
-.spl-b{width:100%;height:48px;margin-top:16px;font-size:16px}
+.spl-b{display:block;width:100%;height:48px;margin-top:18px;font:600 16px var(--sans)!important;text-align:center;justify-content:center;background:var(--acc)!important;color:#fff!important;border:0!important;border-radius:14px!important;cursor:pointer}.spl-b:active{transform:scale(.98)}
 .spl-m{text-align:center;min-height:1.2em}
 .spl-l{display:block;margin:6px auto 0;border:0;background:none;color:var(--mut);font:500 13px var(--sans);text-decoration:underline;cursor:pointer}
 .spl-d{margin-top:18px;font-size:14px}.spl-d summary{cursor:pointer;color:var(--mut);text-align:center}
@@ -3505,7 +3505,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(mfn){if(e.key=='Enter')runM();if(e.key=='Escape')closeSheet();return}if(!sh)return;if(e.key=='Escape')closeSheet();if(e.key=='Enter')saveSheet()});
 
 let SYNC_=0;
-const BUILD='20261128233023';
+const BUILD='20261128233024';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const x=await r.text(),m=/const BUILD='(\d+)'/.exec(x);
  if(m&&m[1]!==BUILD){let n=0;try{n=+sessionStorage.getItem('fin-upd')||0}catch(e){}if(n<2){try{sessionStorage.setItem('fin-upd',n+1)}catch(e){}const u=location.pathname+'?v='+m[1]+location.hash;if(LOCKED||UNLK)updPend=u;else{try{if(lockCfg()&&SESSION)sessionStorage.setItem('fin-unl',Date.now())}catch(e){}location.replace(u)}}}else if(m){try{sessionStorage.removeItem('fin-upd')}catch(e){}}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')checkUpdate()});
