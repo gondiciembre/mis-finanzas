@@ -954,7 +954,7 @@ function msumAuto(){const nm=NOWM();let ch=false;S.msum=S.msum||{};
   if(k==-1&&+TODAY.slice(8,10)>=3)v.fin=1;
   const sk=o=>o?JSON.stringify(Object.keys(o).filter(k=>k!='mep').sort().map(k=>[k,o[k]])):'';if(sk(old)!=sk(v)){S.msum[key]=v;ch=true}}
  Object.keys(S.msum).sort().slice(0,-14).forEach(k=>{delete S.msum[k];ch=true});return ch}
-function loanAuto(){if(!S||!S.y)return false;let ch=false;try{if(S.bills){const o=JSON.stringify(S.bills.cfg);billS();if(JSON.stringify(S.bills.cfg)!=o)ch=true}}catch(e){}try{ch=bilFix()}catch(e){}try{ch=rentAuto()||ch}catch(e){}try{ch=loanAutoQ()||ch}catch(e){}try{ch=rsuAuto()||ch}catch(e){}try{ch=sacAuto()||ch}catch(e){}try{ch=patAuto()||ch}catch(e){}try{ch=srcAuto()||ch}catch(e){}try{ch=bilAuto()||ch}catch(e){}try{ch=domAuto()||ch}catch(e){}try{ch=ipcAuto()||ch}catch(e){}try{ch=aguaAuto()||ch}catch(e){}try{ch=tcAuto()||ch}catch(e){}try{ch=rcAuto()||ch}catch(e){}try{ch=fxAuto()||ch}catch(e){}try{ch=billAuto()||ch}catch(e){}try{ch=msumAuto()||ch}catch(e){}if(ch)save();return ch}
+function loanAuto(){if(!S||!S.y)return false;let ch=false;try{if(S.bills){const o=JSON.stringify(S.bills.cfg);billS();if(JSON.stringify(S.bills.cfg)!=o)ch=true}}catch(e){}try{ch=bilFix()}catch(e){}try{ch=rentAuto()||ch}catch(e){}try{ch=loanAutoQ()||ch}catch(e){}try{ch=rsuAuto()||ch}catch(e){}try{ch=sacAuto()||ch}catch(e){}try{ch=patAuto()||ch}catch(e){}try{ch=srcAuto()||ch}catch(e){}try{ch=bilAuto()||ch}catch(e){}try{ch=domAuto()||ch}catch(e){}try{ch=ipcAuto()||ch}catch(e){}try{ch=aguaAuto()||ch}catch(e){}try{ch=payAuto()||ch}catch(e){}try{ch=tcAuto()||ch}catch(e){}try{ch=rcAuto()||ch}catch(e){}try{ch=fxAuto()||ch}catch(e){}try{ch=billAuto()||ch}catch(e){}try{ch=msumAuto()||ch}catch(e){}if(ch)save();return ch}
 function loanMath(L,uva){const r=L.tna/1200,n=L.n,P=L.uva0,c=P*r/(1-Math.pow(1+r,-n));
  let k=0;const d0=new Date(L.first+'T12:00:00');for(let i=0;i<n;i++){const d=new Date(d0);d.setMonth(d0.getMonth()+i);if(d.toISOString().slice(0,10)<=TODAY)k++;else break}
  const g=Math.pow(1+r,k),bal=P*g-c*(g-1)/r,intRest=c*(n-k)-bal;
@@ -2865,6 +2865,8 @@ function payParse(L){const T=L.join('\n'),g=(re)=>{const m=re.exec(T);return m?n
   rem:g(/Remunerativo:\s*\$\s*([\d.,]+)/i),norem:g(/No Remunerativo:\s*\$\s*([\d.,]+)/i),desc:g(/Descuentos:\s*\$\s*([\d.,]+)/i),gan:(()=>{const m=/Impuesto pagado\/devuelto[ \t]+(DTO|HCA|HSA)[ \t]+(?:[\d.,]+[ \t]+)?([\d.,]+)[ \t]*$/im.exec(T);return m?(m[1]=='DTO'?1:-1)*nAny(m[2]):null})(),parts:[]};
  const seen=new Set();L.forEach(l=>{const m=/^\s*\/?[0-9A-Z]{3,4}\s+(?:R\s+)?(.+?)\s+(HCA|HSA|DTO)\s+(?:[\d.,]+\s+)?([\d.,]+)\s*$/.exec(l);if(!m)return;const k=m[1]+m[2]+m[3];if(seen.has(k))return;seen.add(k);const v=nAny(m[3]);if(v)B.parts.push([m[1].trim(),m[2]=='DTO'?-v:v])});
  return B}
+/* cada mes con recibo cargado tiene el neto de ese recibo (salvo que ya esté marcado cobrado) */
+function payAuto(){if(!S||!S.y||!S.pays||!S.pays.length)return false;let ch=false;S.pays.forEach(q=>{if(!q.fp||!q.neto)return;const y=+q.fp.slice(0,4),m=+q.fp.slice(5,7)-1,R=S.y[y],x=R&&R.find(z=>z.n==payRow());if(!x||x.p[m])return;const v=Math.round(q.neto);if(Math.round(x.a[m]||0)!=v){x.a[m]=v;ch=true}});return ch}
 function payRow(){return SAC_CFG.base}
 function payMonth(B){return(B.fp||(B.per?mAdd(B.per,1)+'-01':TODAY)).slice(0,7)}
 function payUpload(){let f=$('#psfile');if(!f){f=document.createElement('input');f.type='file';f.id='psfile';f.accept='application/pdf,.pdf';f.hidden=true;document.body.appendChild(f);
@@ -2880,7 +2882,8 @@ function paySave(){const {B,inb}=PSUP||{};if(!B)return;const n=retNum($('#ps1').
  const k=fp.slice(0,7),y=+k.slice(0,4),m=+k.slice(5,7)-1;if(!S.y[y])return toast('No hay datos cargados para '+y);
  const [x]=rowIn(y,payRow(),{s:'in',c:'sue'});if(!x)return toast('No encontré la fila “'+payRow()+'”');
  if(x.p[m]&&x.a[m]&&Math.round(x.a[m])!=Math.round(n))x.p[m]=0;x.a[m]=Math.round(n);
- if($('#ps3').checked)Object.keys(S.y).map(Number).filter(yy=>yy>=y).forEach(yy=>{const z=S.y[yy].find(q=>q.n==payRow());if(!z)return;for(let i=0;i<12;i++){if(ymK(yy,i)<=k||z.p[i])continue;z.a[i]=Math.round(n)}});
+ const latest=!paysS().some(q=>q.fp&&q.fp>fp&&q.per!=B.per);
+ if($('#ps3').checked&&latest)Object.keys(S.y).map(Number).filter(yy=>yy>=y).forEach(yy=>{const z=S.y[yy].find(q=>q.n==payRow());if(!z)return;for(let i=0;i<12;i++){const kk=ymK(yy,i);if(kk<=k||z.p[i]||paysS().some(q=>q.fp&&q.fp.slice(0,7)==kk))continue;z.a[i]=Math.round(n)}});
  const L=paysS(),c={per:B.per,fp,neto:n,bruto:B.bruto,base:B.base,gan:B.gan,desc:B.desc,rem:B.rem,norem:B.norem,parts:B.parts,at:Date.now()},ex=L.findIndex(q=>q.per&&q.per==B.per);if(ex>=0)L[ex]=c;else L.push(c);L.sort((a,b)=>(a.fp||'')<(b.fp||'')?-1:1);if(L.length>36)L.splice(0,L.length-36);
  PSUP=null;loanAuto();save();closeSheet();sec='g';tab='mes';yr=y;mo=m;render();
  const done=()=>toast('Recibo guardado: '+payRow()+' de '+MESL[m].toLowerCase()+' en '+money(n));if(inb)tcInDel(inb).then(done);else done()}
@@ -3594,7 +3597,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(mfn){if(e.key=='Enter')runM();if(e.key=='Escape')closeSheet();return}if(!sh)return;if(e.key=='Escape')closeSheet();if(e.key=='Enter')saveSheet()});
 
 let SYNC_=0;
-const BUILD='20261128233033';
+const BUILD='20261128233034';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const x=await r.text(),m=/const BUILD='(\d+)'/.exec(x);
  if(m&&m[1]!==BUILD){let n=0;try{n=+sessionStorage.getItem('fin-upd')||0}catch(e){}if(n<2){try{sessionStorage.setItem('fin-upd',n+1)}catch(e){}const u=location.pathname+'?v='+m[1]+location.hash;if(LOCKED||UNLK)updPend=u;else{try{if(lockCfg()&&SESSION)sessionStorage.setItem('fin-unl',Date.now())}catch(e){}location.replace(u)}}}else if(m){try{sessionStorage.removeItem('fin-upd')}catch(e){}}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')checkUpdate()});
