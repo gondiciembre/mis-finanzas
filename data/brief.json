@@ -1,17 +1,16 @@
-{"date":"2026-11-30","gen":"2026-11-30T09:05:00-03:00","title":"Después de su mejor semana desde abril de 2025, Wall Street apunta a abrir otra vez en alza en el último día de noviembre, con las tecnológicas adelante y la mirada puesta en el Congreso, la Fed y el dato de empleo del viernes.",
+{"date":"2026-12-01","gen":"2026-12-01T08:56:00-03:00","title":"Wall Street arranca diciembre con futuros apenas positivos después del rebote de la IA del lunes, pero con la tasa a 10 años cerca del 5% y la Fed encaminada a subir las tasas el 9 de diciembre.",
 "bullets":[
-{"h":"Cierre fuerte el viernes.","t":"En la rueda corta post Acción de Gracias el S&P 500 subió 1,60% a 7.297,49, el Nasdaq 2,31% (unos 24.130) y el Dow 1,18% a 50.774,94. En la semana el S&P ganó 5,6%, el Nasdaq 6,7% y el Dow 5,5%."},
-{"h":"Rebote de la IA y los chips.","t":"Tras la fuerte venta de la semana anterior volvieron las compras: el viernes Micron subió 7,6%, Marvell 7,3%, Tesla 5%, Amazon 4,1% y AMD 4,4%; Nvidia apenas 0,8%. Aun así, el Nasdaq 100 pierde cerca de 6% en noviembre y Nvidia más de 26%."},
-{"h":"Futuros en suba hoy.","t":"Temprano, los futuros del S&P 500 subían alrededor de 0,5% (7.344), los del Nasdaq 100 cerca de 1% (27.021) y los del Dow 0,2% (50.942). Antes de la apertura Micron ganaba 4,1%, Sandisk 6,1%, AMD 2,1% y Anthropic 2,9% (US$ 94,52), mientras Nvidia bajaba cerca de 1% (US$ 149,03)."},
-{"h":"Nvidia frente al Congreso.","t":"Jensen Huang, de nuevo CEO de Nvidia, se presenta esta semana ante comités de la Cámara de Representantes por su vínculo con un presunto agente chino, y el jueves 3/12 hay audiencia pública en el Senado sobre controles a la exportación de chips."},
-{"h":"Tasas altas, petróleo y oro firmes.","t":"La tasa del bono del Tesoro a 10 años ronda 4,94%–4,95%, cerca del 5%, porque el mercado descuenta casi por completo una suba de tasas de la Fed en diciembre. El WTI sube 1,6% a US$ 84,44, el oro ronda los US$ 3.680 (cae cerca de 5,4% en noviembre) y el bitcoin está en torno a US$ 59.200."},
-{"h":"Lo que viene.","t":"Hoy salen el PMI de Chicago y el índice manufacturero de la Fed de Dallas. En la semana llegan el JOLTS (martes 1/12), los balances de Marvell y Salesforce y el informe de empleo de noviembre (viernes 4/12); la Fed decide el 9 de diciembre."}
+{"h":"Lunes en alza, noviembre en rojo.","t":"El S&P 500 subió 0,65% a 7.344,73, el Nasdaq 1,45% a 24.479,21 y el Dow 0,10% a 50.823,73. Aun así, noviembre cerró con una caída de 3,1% para el S&P 500 (la peor desde marzo) y de 3,8% para el Nasdaq."},
+{"h":"La IA volvió a tirar del carro.","t":"Alphabet saltó más de 7%, el índice de chips de Filadelfia ganó 2,7% con Broadcom cerca de +4% y Nvidia +1,4%. Anthropic rebotó 16% a 106,45 dólares y CoreWeave casi 9%; Tesla y SpaceX subieron más de 3% por versiones de una posible fusión."},
+{"h":"Suba con poca amplitud.","t":"Seis de los 11 sectores del S&P 500 terminaron en baja, con consumo básico -1,58% e inmobiliario -0,97%, y las acciones en baja superaron a las que subieron 1,6 a 1: el rebote lo explicaron pocas empresas grandes."},
+{"h":"Futuros tibios esta mañana.","t":"Los futuros de los tres índices llegaron a subir alrededor de 0,2% y luego recortaron a cerca de +0,1%. Asia cerró con subas de 0,6% y Europa se perfilaba para abrir en alza."},
+{"h":"Tasas arriba, dólar un poco abajo.","t":"El bono del Tesoro a 10 años sube hasta 4,98% y el de 2 años a 4,77%. El índice dólar cede 0,2% a 104,19, apenas debajo de su máximo en 20 meses."},
+{"h":"Petróleo, oro y bitcoin rebotan.","t":"El Brent sube 1,3% a 91,58 dólares y el WTI 1,41% a 83,52 por ataques a barcos en el estrecho de Ormuz. El oro gana 0,65% a unos 3.650 dólares la onza y el bitcoin sube 3% a cerca de 60.750 dólares, tras haber perforado los 59.000 el lunes."},
+{"h":"Agenda cargada hasta la Fed.","t":"Hoy salen el ISM manufacturero (se espera 55,0) y la encuesta de vacantes JOLTS (7,43 millones esperadas); esta semana Jensen Huang, CEO de Nvidia, comparece ante el Congreso y el viernes 4 llega el informe de empleo. El mercado da por segura una suba de 0,25 punto de la Fed el 9 de diciembre."}
 ],
 "src":[
-{"n":"Fox Business","u":"https://www.foxbusiness.com/markets/wall-street-stages-major-comeback-thanksgiving-shortened-trading-week"},
-{"n":"XTB","u":"https://www.xtb.com/en/market-analysis/daily-summary-strong-rebound-on-wall-street-and-return-of-metals"},
-{"n":"Forbes","u":"https://www.forbes.com/sites/siladityaray/2026/11/30/stock-futures-rise-as-ai-shares-extend-recovery-but-nvidia-dips-ahead-of-ceo-congressional-testimony/"},
-{"n":"PreMarket Daily","u":"https://premarketdaily.com/2026/11/30/nvidia-ceo-faces-congress-as-sp-500-futures-hold-above-7300/"},
-{"n":"Yahoo Finance","u":"https://finance.yahoo.com/markets/live/stock-market-today-monday-november-30-dow-sp-500-nasdaq-tech-090524515.html"},
-{"n":"U.S. Bureau of Labor Statistics","u":"https://www.bls.gov/schedule/2026/12_sched_list.htm"}
+{"n":"Reuters vía MarketScreener","u":"https://www.marketscreener.com/news/wall-street-ends-up-led-by-rebounding-alphabet-other-ai-stocks-ce7851ded08aff24"},
+{"n":"XTB","u":"https://www.xtb.com/en/market-analysis/morning-briefing-stocks-ride-a-wave-of-gains-a-green-december-on-wall-street-01-12-2026"},
+{"n":"Rallies.ai","u":"https://rallies.ai/news/stocks-start-december-higher-as-dollar-eases-fed-and-ai-in-focus-02c96e00e602fe91"},
+{"n":"Trading Economics","u":"https://tradingeconomics.com/united-states/stock-market/news/505970"}
 ]}
