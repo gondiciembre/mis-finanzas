@@ -1383,13 +1383,13 @@ function vAnio(){
  return h+'<div class="note">Verde: ya pagado o cobrado. Sin color: estimado. Tocá una celda para editarla.</div>'}
 let GSEL=(()=>{try{return localStorage.getItem('fin-gsel')||'*'}catch(e){return'*'}})();
 const sumA=x=>x.a.reduce((p,q)=>p+(q||0),0);
-function gRows(){return(S.y[yr]||[]).filter(x=>catOf(x).t=='g'&&x.a.some(v=>v>0))}
+function gRows(){return(S.y[yr]||[]).filter(x=>{const t=catOf(x).t;return(t=='g'||t=='a')&&x.a.some(v=>v>0)})}
 function gspark(a,col){const mx=Math.max(1,...a);return `<svg viewBox="0 0 48 16" width="48" height="16" aria-hidden="true">${a.map((v,i)=>v>0?`<rect x="${i*4}" y="${16-Math.max(1.5,v/mx*16)}" width="3" height="${Math.max(1.5,v/mx*16)}" rx="1" style="fill:${col}"/>`:'').join('')}</svg>`}
 function gastoChart(){const rows=gRows();
  const byC={};rows.forEach(x=>{const c=catOf(x);(byC[c.id]=byC[c.id]||{c,rows:[],v:0}).rows.push(x);byC[c.id].v+=sumA(x)});const grp=Object.values(byC).sort((a,b)=>b.v-a.v);
  if(GSEL!='*'&&!(GSEL.startsWith('c:')&&byC[GSEL.slice(2)])&&!rows.some(x=>x.n==GSEL))GSEL='*';
  const isAll=GSEL=='*',isCat=GSEL.startsWith('c:'),sel=isAll?rows:isCat?byC[GSEL.slice(2)].rows:rows.filter(x=>x.n==GSEL),one=sel.length==1&&!isCat&&!isAll;
- const cc=isAll?null:isCat?byC[GSEL.slice(2)].c:catOf(sel[0]),col=cc?catColor(cc):'var(--c2)',lab=isAll?'Todos los gastos':isCat?cc.n:GSEL;
+ const cc=isAll?null:isCat?byC[GSEL.slice(2)].c:catOf(sel[0]),col=cc?catColor(cc):'var(--c2)',lab=isAll?'Gastos, ahorro e inversión':isCat?cc.n:GSEL;
  const paid=MES.map((_,m)=>sel.reduce((a,x)=>a+(x.p[m]?x.a[m]||0:0),0)),est=MES.map((_,m)=>sel.reduce((a,x)=>a+(x.p[m]?0:x.a[m]||0),0)),tt=paid.map((v,i)=>v+est[i]);
  const tot=tt.reduce((a,b)=>a+b,0),nz=tt.map((v,i)=>[v,i]).filter(z=>z[0]>0),avg=nz.length?tot/nz.length:0,mx=nz.length?nz.reduce((a,b)=>b[0]>a[0]?b:a):null,mn=nz.length?nz.reduce((a,b)=>b[0]<a[0]?b:a):null;
  const first=nz[0],last=nz[nz.length-1],evo=first&&last&&first[1]!=last[1]?(last[0]/first[0]-1)*100:null,pT=paid.reduce((a,b)=>a+b,0);
@@ -3602,7 +3602,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(mfn){if(e.key=='Enter')runM();if(e.key=='Escape')closeSheet();return}if(!sh)return;if(e.key=='Escape')closeSheet();if(e.key=='Enter')saveSheet()});
 
 let SYNC_=0;
-const BUILD='20261128233036';
+const BUILD='20261128233037';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const x=await r.text(),m=/const BUILD='(\d+)'/.exec(x);
  if(m&&m[1]!==BUILD){let n=0;try{n=+sessionStorage.getItem('fin-upd')||0}catch(e){}if(n<2){try{sessionStorage.setItem('fin-upd',n+1)}catch(e){}const u=location.pathname+'?v='+m[1]+location.hash;if(LOCKED||UNLK)updPend=u;else{try{if(lockCfg()&&SESSION)sessionStorage.setItem('fin-unl',Date.now())}catch(e){}location.replace(u)}}}else if(m){try{sessionStorage.removeItem('fin-upd')}catch(e){}}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')checkUpdate()});
