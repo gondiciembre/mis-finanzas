@@ -1,6 +1,6 @@
 /* Finanzas Gonzo · service worker: avisos push, número en el ícono y uso sin conexión.
    Nunca guarda nada de Supabase (tus datos y tu sesión): solo la app, la librería, los íconos y los logos de las acciones. */
-const V = 'fin-app-4', META = 'fin-meta';
+const V = 'fin-app-5', META = 'fin-meta';
 const CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
 const SHELL = ['./', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon-32.png', CDN];
 const STATIC_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com', 'static.svvytrdr.com'];
@@ -56,7 +56,8 @@ async function bumpBadge() {
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data && e.data.text() }; }
   e.waitUntil(Promise.all([
-    self.registration.showNotification(d.title || 'Finanzas Gonzo', { body: d.body || '', tag: d.tag || undefined, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: d.url || '#', tag: d.tag || '' } }),
+    /* cada archivo compartido es un aviso nuevo: con el mismo tag iOS reemplaza el anterior sin sonar */
+    self.registration.showNotification(d.title || 'Finanzas Gonzo', { body: d.body || '', tag: d.tag == 'tcin' ? 'tcin-' + Date.now() : (d.tag || undefined), renotify: !!d.tag, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: d.url || '#', tag: d.tag || '' } }),
     bumpBadge()
   ]));
 });
