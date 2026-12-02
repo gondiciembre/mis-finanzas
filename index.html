@@ -1621,7 +1621,7 @@ const clRes=r=>r.cost?{x:(r.px-r.cost)*r.q/r.per,p:(r.px/r.cost-1)*100}:null;
 function closedList(){const L=((S.inv&&S.inv.closed)||[]).slice().sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.id-a.id);if(!L.length)return'';
  const tot=L.reduce((a,r)=>a+r.u,0),res=L.map(clRes).filter(Boolean),rt=res.reduce((a,r)=>a+r.x,0);
  return `<details class="list cmh" style="margin-top:14px"><summary class="mh"><span><i class="chv">›</i>Tenencias cerradas (${L.length})</span><span>${usd(tot)}</span></summary>
- ${res.length?`<div class="stat" style="padding:8px 14px"><span>Resultado de las que tienen precio de compra</span><b class="${rt>=0?'pos':'neg'}">${rt>=0?'+':'−'}${usd(Math.abs(rt))}</b></div>`:''}
+ ${res.length?`<div class="stat" style="padding:8px 14px"><span>Resultado (las que tienen precio de compra)</span><b style="white-space:nowrap" class="${rt>=0?'pos':'neg'}">${rt>=0?'+':'−'}${usd(Math.abs(rt))}</b></div>`:''}
  ${L.map(r=>{const z=clRes(r);return `<button class="li" data-closedv="${r.id}"><div class="l1"><b>${esc(r.tk)}${r.all?'':' <small class="mutc">parcial</small>'}</b><small>${fd(r.d)} · ${r.q.toLocaleString('es-AR')}${r.per>1?' VN':''} a US$ ${f2u(r.px)}</small></div><div class="r1"><b>${usd(r.u)}</b><small class="${z?(z.x>=0?'pos':'neg'):'mutc'}">${z?(z.x>=0?'+':'−')+usd(Math.abs(z.x)).replace('US$ ','')+' · '+pcs(z.p):esc(r.n||'').slice(0,22)}</small></div></button>`}).join('')}</details>`}
 function closedView(id){const r=((S.inv&&S.inv.closed)||[]).find(z=>z.id==id);if(!r)return;const z=clRes(r);
  const st=(a,b,c)=>`<div class="stat"><span>${a}</span><b class="${c||''}">${b}</b></div>`;
@@ -1710,7 +1710,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='
 /* avisos: tipo (✓ / ⚠ / ✕ / ℹ) según el mensaje y botón Deshacer después de una acción */
 let UNDO=null;
 function toast(m,o){o=o||{};let el=$('#toast');if(!el){el=document.createElement('div');el.id='toast';el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}
- const ty=o.type||(/^(no |error|ups)|no pude|fall[oó]/i.test(m)?'err':/^falta|^ojo|todav[ií]a|quedan?\b/i.test(m)?'warn':/guard|listo|actualiz|borrad|eliminad|descart|marcad|deshech|cargad|copiad|enviad|ya no|activ/i.test(m)?'ok':'info');
+ const ty=o.type||(/^(no |error|ups)|no pude|fall[oó]/i.test(m)?'err':/^falta|^ojo|todav[ií]a|quedan?\b/i.test(m)?'warn':/guard|listo|actualiz|borrad|eliminad|cerrad|registrad|reabiert|descart|marcad|deshech|cargad|copiad|enviad|ya no|activ/i.test(m)?'ok':'info');
  const ic={ok:'<svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>',warn:'<svg viewBox="0 0 16 16"><path d="M8 3v6M8 12.2v.3"/></svg>',err:'<svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>',info:'<svg viewBox="0 0 16 16"><path d="M8 7v5M8 4.2v.3"/></svg>'}[ty];
  const un=o.undo!==false&&UNDO&&Date.now()-UNDO.at<2500&&!UNDO.shown;if(un)UNDO.shown=1;
  el.className='toast t-'+ty;el.innerHTML=`<i class="tic">${ic}</i><span>${esc(m)}</span>${un?'<button class="tun" data-undo="1">Deshacer</button>':''}`;el.hidden=false;if(ty=='ok'&&o.h!==false)haptic();clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true;if(un)UNDO=null},un?6000:4500)}
