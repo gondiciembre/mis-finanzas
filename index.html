@@ -1593,7 +1593,7 @@ function mod(t,s,f,fn,extra){mfn=fn;$('#ov').innerHTML=`<div class="ov" data-clo
 function runM(){const f=mfn;if(!f)return;const v=[...document.querySelectorAll('#ov input')].map(i=>i.value);if(f(v)===false)return;closeSheet();save();render()}
 function editH(i){const x=S.inv.pos[i],e=pq(x),per=x.per>1?' cada 100 VN':'';
  mod(dtk(x),`${x.n} · ${KN[x.k]||''} · tenés ${x.q.toLocaleString('es-AR')}${x.per>1?' VN':''}`,[['f0','Cantidad total',x.q],['f1','Compré (+) o vendí (−)','', 'num','ej. +500 o -200'],['f2','Precio US$'+per+' (opcional, fija hasta la próxima cotización)',x.man?x.pu:'','num',e.pu!=null?'actual '+e.pu.toFixed(2):'']],
-  v=>{let q=parse(v[0]);const d=String(v[1]).trim();if(d){const n=parse(d.replace(/^\+/,''));q=(d.startsWith('-')||d.startsWith('−'))?q-Math.abs(n):q+Math.abs(n)}x.q=Math.max(0,q);
+  v=>{let q=parse(v[0]);const d=String(v[1]).trim();if(d){const n=parse(d.replace(/^\+/,''));q=(d.startsWith('-')||d.startsWith('−'))?q-Math.abs(n):q+Math.abs(n)}const q0=x.q;x.q=Math.max(0,q);if(!(x.q>0)){x._q0=q0;x._px=String(v[2]).trim()?parse(v[2]):(pq(x).pu||0)}
    if(String(v[2]).trim()){x.pu=parse(v[2]);x.mt=Date.now()}else{delete x.pu}},
   `<button class="btn" data-closepos="${i}" style="width:100%;margin-top:14px">Cerrar tenencia (vendí todo o parte)</button><button class="dl2" data-delpos="${i}">Eliminar posición</button>`)}
 /* ---------- cerrar una tenencia: queda en el historial en vez de borrarse ---------- */
@@ -1618,6 +1618,11 @@ function closeSave(i){const I=S.inv,x=I.pos[i];if(!x)return;const per=x.per||1;
  if(toCash&&I.cash){let c=I.cash.find(z=>z.fx=='mep');if(!c){c={n:'Saldo USD MEP',u:0,fx:'mep'};I.cash.push(c)}c.u=Math.round((c.u+u)*100)/100}
  (I.closed=I.closed||[]).unshift(rec);closeSheet();save();render();toast(all?'Tenencia cerrada · quedó en el historial':'Venta parcial registrada · quedó en el historial')}
 const clRes=r=>r.cost?{x:(r.px-r.cost)*r.q/r.per,p:(r.px/r.cost-1)*100}:null;
+/* una tenencia con cantidad 0 pasa sola a cerradas */
+function zeroToClosed(){const I=S.inv;if(!I||!I.pos)return 0;const Z=I.pos.filter(h=>!(h.q>0));if(!Z.length)return 0;I.closed=I.closed||[];
+ Z.forEach((h,j)=>{const cc=(S.ccs||[]).slice().reverse().find(z=>z.q&&z.q[h.t]>0),q=h._q0>0?h._q0:(cc?cc.q[h.t]:0),per=h.per||1,px=h._px||pq(h).pu||0,snap={...h};['pu','mt','man','_q0','_px'].forEach(k=>delete snap[k]);
+  I.closed.unshift({id:Date.now()+j,t:h.t,tk:dtk(h),n:h.n||'',k:h.k,per,q,px,d:TODAY,cost:null,nota:'Cantidad puesta en 0'+(h._q0>0?'':' (cantidad tomada del último resumen)')+'; precio de venta estimado con la última cotización. Tocá Editar para corregirlo.',u:Math.round(q*px/per*100)/100,cash:0,all:true,h:snap})});
+ I.pos=I.pos.filter(h=>h.q>0);return Z.length}
 function closedList(){const L=((S.inv&&S.inv.closed)||[]).slice().sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.id-a.id);if(!L.length)return'';
  const tot=L.reduce((a,r)=>a+r.u,0),res=L.map(clRes).filter(Boolean),rt=res.reduce((a,r)=>a+r.x,0);
  return `<details class="list cmh" style="margin-top:14px"><summary class="mh"><span><i class="chv">›</i>Tenencias cerradas (${L.length})</span><span>${usd(tot)}</span></summary>
@@ -2099,7 +2104,7 @@ function liveBar(){const st=LIVE.st=='run'?['nt','Actualizando…']:LIVE.st=='ok
 function iCol(){try{return JSON.parse(localStorage.getItem('fin-icol')||'[]')}catch(e){return[]}}
 function iColSet(a){try{localStorage.setItem('fin-icol',JSON.stringify(a))}catch(e){}const y=scrollY;render();scrollTo(0,y)}
 let IFIL='all',ISORT=(()=>{try{return localStorage.getItem('fin-isort')||'v'}catch(e){return'v'}})(),IQ=null;
-function vInv(){iolPoll(false);const I=S.inv;const CCI=tcInOf('cart'),ccb=CCI.length?`<button class="card tcinb" data-tcin="cart" style="margin-bottom:10px"><span><b>Llegó el resumen de tu comitente desde Compartir</b><small>Tocá para revisar los cambios y actualizar la cartera</small></span><span class="pill up">Revisar</span></button>`:'';if(!I)return ccb+none('Todavía no hay datos de inversiones.');
+function vInv(){iolPoll(false);if(S.inv){const nz=zeroToClosed();if(nz){save();setTimeout(()=>toast(nz==1?'La tenencia en 0 pasó a Tenencias cerradas, al final de Cartera':nz+' tenencias en 0 pasaron a Tenencias cerradas, al final de Cartera'),300)}}const I=S.inv;const CCI=tcInOf('cart'),ccb=CCI.length?`<button class="card tcinb" data-tcin="cart" style="margin-bottom:10px"><span><b>Llegó el resumen de tu comitente desde Compartir</b><small>Tocá para revisar los cambios y actualizar la cartera</small></span><span class="pill up">Revisar</span></button>`:'';if(!I)return ccb+none('Todavía no hay datos de inversiones.');
  const P=port(),{T,D,by,m}=P,cost=I.cost||0,res=T*m-cost,np=P.items.filter(x=>x.np);
  recordHist(T,m);
  const inc=flows().filter(f=>f.ty=='r'&&f.d<=addY(TODAY,1)).reduce((a,f)=>a+f.x,0);
