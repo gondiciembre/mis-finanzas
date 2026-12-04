@@ -46,7 +46,8 @@ async function market() {
   const us: Record<string, [number, number | null]> = {};
   ((usa && usa.data) || []).forEach((x: Any) => { if (x.c) us[x.symbol] = [x.c, x.pct_change]; });
   const dl: Record<string, Any> = {}; (dol || []).forEach((x: Any) => dl[x.casa] = x);
-  return { usd, ars, us, ok: C.length > 0, mep: dl.bolsa, blue: dl.blue, uva: uva || [], bolsa: bolsa || [], blueH: blue || [] };
+  const { data: bf } = await SB.from("on_fichas").select("data").eq("id", "byma").maybeSingle();
+  return { usd, ars, us, ok: C.length > 0, mep: dl.bolsa, blue: dl.blue, uva: uva || [], bolsa: bolsa || [], blueH: blue || [], byf: (bf && bf.data && bf.data.on) || {} };
 }
 
 // ---------- cartera (misma lógica que la app) ----------
@@ -77,6 +78,17 @@ function flows(I: Any, today: string, rsuPx: number | null) {
   return o.sort((a, b) => a.d < b.d ? -1 : 1);
 }
 
+// TIR de una ON con el precio de hoy (cada 100 VN) y su flujo futuro
+function yieldOf(px: number, fl: { d: string; m: number }[], today: string): number | null {
+  if (!px || !fl.length) return null; const t0 = Date.parse(today + "T12:00:00Z") + 864e5, T = fl.map((f) => Math.max(0, (Date.parse(f.d + "T12:00:00Z") - t0) / (365 * 864e5)));
+  const pv = (r: number) => fl.reduce((a, f, i) => a + f.m / Math.pow(1 + r, T[i]), 0); let lo = -0.5, hi = 2; if (pv(lo) < px || pv(hi) > px) return null;
+  for (let i = 0; i < 80; i++) { const md = (lo + hi) / 2; if (pv(md) > px) lo = md; else hi = md; } const y = (lo + hi) / 2 * 100; return y > 0 && y < 40 ? y : null;
+}
+function onFlowsOf(I: Any, h: Any, M: Any, today: string) {
+  const cf = (I.cf || []).filter((c: Any) => c.t == h.t && c.d > today).map((c: Any) => ({ d: c.d, m: (c.i || 0) + (c.a || 0) })).filter((f: Any) => f.m > 0);
+  if (cf.length) return cf; const b = M.byf && M.byf[dtk(h).replace(/D$/, "")]; return b && b.fl ? b.fl.filter((f: Any) => f[0] > today).map((f: Any) => ({ d: f[0], m: f[1] + f[2] })) : [];
+}
+
 // ---------- crédito UVA ----------
 // los datos del crédito viven en tu ledger (S.loan); acá solo hay valores neutros
 const LOAN_DEF = { name: "Crédito UVA", uva0: 0, tna: 0, n: 0, fee: 0, feeY: 0, f0: "", first: "", rent: "", costs: [] };
@@ -100,7 +112,7 @@ function rentAt(S: Any, C: Any, k: string) { if (k < C.start || (C.end && k > C.
 
 // ---------- reglas ----------
 type Alert = { key: string; cat: string; title: string; body: string; tag?: string; url?: string };
-const DEF = { on: { mv: true, fx: true, uva: true, cob: true, rot: true, crd: true, res: true, tc: true, bill: true }, mv: 5, pm: 2, fx: 2, conc: 20, liq: 10, priv: true };
+const DEF = { on: { mv: true, fx: true, uva: true, cob: true, cobh: true, ont: true, rot: true, crd: true, res: true, tc: true, bill: true }, mv: 5, pm: 2, fx: 2, tir: 0.5, conc: 20, liq: 10, priv: true };
 function rules(S: Any, cfg: Any, M: Any, st: Any): Alert[] {
   const A: Alert[] = [], now = nowART(), today = dISO(now), hh = now.getUTCHours() + now.getUTCMinutes() / 60, wd = now.getUTCDay(), mkt = wd >= 1 && wd <= 5 && hh >= 11 && hh <= 17.2;
   const on = { ...DEF.on, ...(cfg.on || {}) }, priv = cfg.priv !== false, money = (n: number) => priv ? "" : " (US$ " + nf(Math.round(n)) + ")", ars = (n: number) => priv ? "" : " · $ " + nf(Math.round(n));
@@ -113,6 +125,23 @@ function rules(S: Any, cfg: Any, M: Any, st: Any): Alert[] {
     const dp = P.T ? P.D / (P.T - P.D) * 100 : 0, tp = +cfg.pm || DEF.pm, lv = Math.floor(Math.abs(dp) / tp);
     if (lv >= 1) A.push({ key: `pm:${today}:${dp > 0 ? "u" : "d"}${lv}`, cat: "mv", title: `Tu cartera ${pc(dp)} hoy`, body: `Movimiento fuerte del día${money(P.D)}.`, tag: "pm", url: "#cartera" });
     const tk = I.rsu && I.rsu.tk, x = tk ? M.us[tk] : null; if (x && x[1] != null && Math.abs(x[1]) >= th && I.rsu) A.push({ key: `xom:${today}:${x[1] > 0 ? "u" : "d"}`, cat: "mv", title: `${tk} ${pc(x[1])} hoy`, body: `Tus RSU${I.rsu.co ? " de " + I.rsu.co : ""} se movieron fuerte. Precio US$ ${nf(x[0], 2)}.`, tag: "xom", url: "#rsu" });
+  }
+  // 1b) TIR de tus ONs: aviso si se mueve fuerte en el día (contra el cierre del día hábil anterior)
+  if (I && on.ont && mkt && M.ok) {
+    st.tir = st.tir || {}; const th = +cfg.tir || DEF.tir;
+    (I.pos || []).filter((h: Any) => h.k == "on").forEach((h: Any) => {
+      const q = M.usd[dtk(h)]; if (!q || !q[0]) return; const y = yieldOf(q[0], onFlowsOf(I, h, M, today), today); if (y == null) return;
+      const s0 = st.tir[h.t]; if (!s0 || s0.d != today) st.tir[h.t] = { d: today, b: s0 ? s0.v : y, v: y }; else s0.v = y;
+      const dv = y - st.tir[h.t].b, lv = Math.floor(Math.abs(dv) / th + 1e-9); if (lv < 1) return;
+      A.push({ key: `tir:${h.t}:${today}:${dv > 0 ? "u" : "d"}${lv}`, cat: "ont", title: `${dtk(h)}: TIR ${nf(y, 2)}% (${dv > 0 ? "+" : "−"}${nf(Math.abs(dv), 2)} pp hoy)`,
+        body: dv > 0 ? `Bajó el precio a US$ ${nf(q[0], 2)} y ahora rinde más. Puede ser momento de sumar.` : `Subió el precio a US$ ${nf(q[0], 2)} y ahora rinde menos. Evaluá si conviene rotar.`, tag: "tir-" + h.t, url: "#ons" });
+    });
+  }
+  // 1c) cobros del día: renta, amortización, cupones y vestings que se acreditan hoy
+  if (I && on.cobh && hh >= 10) {
+    const rtk = I.rsu && I.rsu.tk;
+    flows(I, today, rtk && M.us[rtk] ? M.us[rtk][0] : null).filter((f) => f.d == today).forEach((f) =>
+      A.push({ key: `cobh:${f.t}:${f.d}`, cat: "cobh", title: `Hoy cobrás ${f.t}`, body: `${f.ty}${money(f.x)}. Revisá que se acredite y decidí si lo reinvertís.`, tag: "cobh-" + f.t, url: "#cobros" }));
   }
   // 2) dólar
   if (on.fx && hh >= 10.5 && hh <= 19) {
@@ -241,7 +270,7 @@ async function sendTo(uid: string, push: Any, list: Alert[], keys: Any) {
   await SB.from("docs").upsert({ user_id: uid, id: "alerts", data: { items, u: Date.now() }, updated_at: new Date().toISOString() }, { onConflict: "user_id,id" });
 }
 
-const FNVER = "2026-12-01";
+const FNVER = "2026-12-04";
 // ---------- Agua (Debitia): el 1° de cada mes lee el total de la cuenta y lo deja en el doc "agua" ----------
 async function aguaRun(uid: string, led: Any, force = false) {
   const A = led && led.agua; if (!A || !A.url || !/^https:\/\/[a-z0-9.-]*debitia\.com\//i.test(A.url)) return null;

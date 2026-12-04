@@ -84,19 +84,39 @@ function build(f: any, today: string) {
   return { fl, rate, p, est, res: Math.round(res * 1e4) / 1e4, vto, bullet: "bullet" in am };
 }
 
+// ---------- calificaciones de riesgo (FIX SCR) publicadas en obligacionesnegociables.com.ar ----------
+const norm = (x: string) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\b(s\.?\s?a\.?\s?u?\.?|s\.?r\.?l\.?|sociedad anonima|cia\.?|compania|argentina de|y cia)\b/g, " ").replace(/[^a-z0-9& ]/g, " ").replace(/\s+/g, " ").trim();
+const LT = /^(emisor|endeudamiento de largo plazo|calificaci[oó]n de largo plazo|fortaleza financiera de largo plazo)/i;
+async function ratings(): Promise<{ k: string; r: string; d: string }[]> {
+  try {
+    const r = await fetch("https://obligacionesnegociables.com.ar/cotizaciones/", { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(25000) });
+    if (!r.ok) return []; const h = await r.text(), out: { k: string; r: string; d: string }[] = [];
+    const grab = (name: string, open: string, close: string) => { const i = h.indexOf("const " + name + " = "); if (i < 0) return null; const a = h.indexOf(open, i), b = h.indexOf(close + ";", a); try { return JSON.parse(h.slice(a, b + 1)); } catch (_) { return null; } };
+    const R = grab("RATINGS_DATA", "{", "}"), C = grab("COMPANY_DATA", "[", "]");
+    if (R) Object.entries(R).forEach(([k, v]: [string, any]) => { if (v && v.rating && v.rating != "N/D" && LT.test(v.type || "")) out.push({ k: norm(k), r: v.rating, d: v.date || "" }); });
+    if (C) (C as any[]).forEach((c) => { if (c.rating && c.rating != "N/D" && !/f \(|sf|^BV|^CP/i.test(c.rating)) out.push({ k: norm(c.name), r: c.rating, d: "" }); });
+    return out.filter((x) => x.k.length >= 3);
+  } catch (_) { return []; }
+}
+function rateFor(em: string, RT: { k: string; r: string; d: string }[]) {
+  const n = norm(em); if (!n) return null; let best: any = null;
+  for (const x of RT) if (n == x.k || n.startsWith(x.k + " ") || x.k.startsWith(n + " ")) { if (!best || x.k.length > best.k.length || (x.k.length == best.k.length && x.d > best.d)) best = x; }
+  return best ? { cal: best.r.replace(/\s*\(arg\)\s*/i, "").trim(), cald: best.d || null } : null;
+}
+
 async function run(save: boolean) {
   const t0 = Date.now(), today = todayART();
   const panel: any[] = await post("negociable-obligations", { excludeZeroPxAndQty: false, T2: false, T1: false, T0: true });
   const D = [...new Set(panel.filter((x) => /D$/.test(x.symbol)).map((x) => x.symbol as string))];
   const raw: any[] = []; let i = 0, err = 0;
   const worker = async () => { while (i < D.length) { const s = D[i++]; try { const j: any = await post("bnown/fichatecnica/especies/general", { symbol: s }); const d = j && j.data && j.data[0]; if (d) raw.push({ s, i: d.interes || "", a: d.formaAmortizacion || "", v: d.fechaVencimiento || "", e: d.fechaEmision || "", n: d.montoNominal, r: d.montoResidual, em: d.emisor || "", ley: d.ley || d.paisLey || "", mon: d.moneda || "", isin: d.codigoIsin || "" }); } catch (_) { err++; } } };
-  await Promise.all(Array.from({ length: 8 }, worker));
+  const [RT] = await Promise.all([ratings(), Promise.all(Array.from({ length: 8 }, worker))]);
   const on: Record<string, unknown> = {}, why: Record<string, number> = {};
   for (const f of raw) {
     const b: any = build(f, today); if (b.skip) { why[b.skip] = (why[b.skip] || 0) + 1; continue; }
-    on[f.s.replace(/D$/, "")] = { em: f.em, ley: /extranj|ny|nueva york/i.test(f.ley) ? "NY" : /nacional|arg/i.test(f.ley) ? "ARG" : null, isin: f.isin, ...b };
+    on[f.s.replace(/D$/, "")] = { em: f.em, ley: /extranj|ny|nueva york/i.test(f.ley) ? "NY" : /nacional|arg/i.test(f.ley) ? "ARG" : null, isin: f.isin, ...(rateFor(f.em, RT) || {}), ...b };
   }
-  const stats = { panel: D.length, fichas: raw.length, errores: err, conFlujo: Object.keys(on).length, estimados: Object.values(on).filter((x: any) => x.est).length, omitidas: why, ms: Date.now() - t0 };
+  const stats = { panel: D.length, fichas: raw.length, errores: err, conFlujo: Object.keys(on).length, estimados: Object.values(on).filter((x: any) => x.est).length, calificaciones: RT.length, conCalificacion: Object.values(on).filter((x: any) => x.cal).length, omitidas: why, ms: Date.now() - t0 };
   if (save && Object.keys(on).length > 50) { const { error } = await SB.from("on_fichas").upsert({ id: "byma", ts: new Date().toISOString(), data: { d: today, on }, stats }); if (error) throw new Error(error.message); }
   return stats;
 }
