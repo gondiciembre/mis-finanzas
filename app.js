@@ -515,19 +515,28 @@ function docItems(){const S_=[],day=d=>+String(d).slice(8,10);
  try{add('com','Resumen de la comitente','Cocos','com',(S.ccs||[]).map(x=>x.d))}catch(e){}
  S_.forEach(x=>x.day=day(x.last));return S_}
 /* esperado en el mes k: desde el primero que subiste, y si es una factura, que haya venido en alguno de los 2 meses anteriores (las bimestrales o que se cortaron no quedan en rojo para siempre) */
-function docMonth(k,I){const sk=((S.docskip||{})[k])||[];return (I||docItems()).filter(x=>x.f0<=k&&(x.ks.has(k)||!x.key.startsWith('fac:')||x.ks.has(mAdd(k,-1))||x.ks.has(mAdd(k,-2)))&&(k<=NOWK)).map(x=>({...x,ok:x.ks.has(k),skip:!x.ks.has(k)&&sk.includes(x.key)}))}
-function docCard(){const I=docItems();if(!I.length)return'';const ms=[];for(let i=5;i>=0;i--){const k=mAdd(NOWK,-i),L=docMonth(k,I);if(L.length)ms.push({k,L,miss:L.filter(x=>!x.ok&&!x.skip).length})}
- if(!ms.length)return'';if(!DOCM||!ms.some(m=>m.k==DOCM))DOCM=NOWK;const M=ms.find(m=>m.k==DOCM)||ms[ms.length-1],L=M.L.slice().sort((a,b)=>(a.ok||a.skip)-(b.ok||b.skip)||a.day-b.day),cur=M.k==NOWK,dn=L.filter(x=>x.ok).length;
+function docMonth(k,I){const sk=((S.docskip||{})[k])||[];I=I||docItems();
+ /* meses futuros: se espera lo mismo que está activo este mes (lo que venís subiendo), en gris */
+ if(k>NOWK)return docMonth(NOWK,I).map(x=>({...x,ok:false,fut:true,skip:sk.includes(x.key)}));
+ return I.filter(x=>x.f0<=k&&(x.ks.has(k)||!x.key.startsWith('fac:')||x.ks.has(mAdd(k,-1))||x.ks.has(mAdd(k,-2)))).map(x=>({...x,ok:x.ks.has(k),skip:!x.ks.has(k)&&sk.includes(x.key)}))}
+function docCard(){const I=docItems();if(!I.length)return'';const Y=String(yr),ms=[];
+ for(let m=0;m<12;m++){const k=ymK(+Y,m),L=docMonth(k,I);if(L.length)ms.push({k,L,fut:k>NOWK,miss:k>NOWK?0:L.filter(x=>!x.ok&&!x.skip).length,exp:L.filter(x=>!x.skip).length})}
+ if(!ms.length)return'';if(!DOCM||!ms.some(m=>m.k==DOCM))DOCM=(ms.find(m=>m.k==NOWK)||(Y>NOWK.slice(0,4)?ms[0]:ms[ms.length-1])).k;
+ const M=ms.find(m=>m.k==DOCM),L=M.L.slice().sort((a,b)=>(a.ok||a.skip)-(b.ok||b.skip)||a.day-b.day),cur=M.k==NOWK,dn=L.filter(x=>x.ok).length;
  const st=x=>x.ok?'<b class="dcs ok">✓</b>':x.skip?'<b class="dcs sk">–</b>':'<b class="dcs no">!</b>';
  const hint=x=>x.ok?'subido':x.skip?'no va este mes':cur&&+TODAY.slice(8,10)<x.day?'falta · suele llegar ~el '+x.day:'falta';
- return`<div class="card dcard"><div class="hoyt"><b>Documentos del mes</b><span class="pill ${M.miss?'dn':'up'}">${M.miss?M.miss+(M.miss==1?' falta':' faltan'):'completo'}</span></div>
- <div class="gchips">${ms.map(m=>`<button class="gchip${m.k==M.k?' on':''}" data-docm="${m.k}"><i style="background:${m.miss?'var(--dn)':'var(--up)'}"></i>${MES[+m.k.slice(5,7)-1]}${m.k.slice(0,4)!=NOWK.slice(0,4)?' '+m.k.slice(2,4):''}${m.miss?' · '+m.miss:''}</button>`).join('')}</div>
- <div class="dcbar"><i style="width:${L.length?dn/L.length*100:0}%"></i></div><div class="mutc" style="font-size:12px;margin:4px 0 6px">${dn} de ${L.length} subidos${L.some(x=>x.skip)?' · '+L.filter(x=>x.skip).length+' no van':''}</div>
+ const chip=m=>`<button class="gchip${m.k==M.k?' on':''}${m.fut?' fut':''}" data-docm="${m.k}"><i style="background:${m.fut?'rgba(127,140,170,.55)':m.miss?'var(--dn)':'var(--up)'}"></i>${MES[+m.k.slice(5,7)-1]}${m.miss?' · '+m.miss:''}</button>`;
+ setTimeout(()=>{const c=document.querySelector('.dcard .gchip.on');if(c){const p=c.parentNode;p.scrollLeft=c.offsetLeft-p.clientWidth/2+c.offsetWidth/2}},0);
+ const head=`<div class="card dcard"><div class="hoyt"><b>Documentos del mes</b><span class="pill ${M.fut?'nt':M.miss?'dn':'up'}">${M.fut?M.exp+' esperados':M.miss?M.miss+(M.miss==1?' falta':' faltan'):'completo'}</span></div><div class="gchips">${ms.map(chip).join('')}</div>`;
+ if(M.fut)return head+`<div class="mutc" style="font-size:12px;margin:6px 0 2px">${MESL[+M.k.slice(5,7)-1]} ${M.k.slice(0,4)} · lo que debería llegar, según lo que venís subiendo</div>
+ <div class="dcok">${L.sort((a,b)=>a.skip-b.skip||a.day-b.day).map(x=>`<button class="dcp fu${x.skip?' sk':''}" data-docit="${esc(x.key)}|${x.tab}|2">${x.skip?'–':'◦'} ${esc(x.n)} <small>${x.skip?'no va':'~'+x.day}</small></button>`).join('')}</div>
+ <p class="note" style="margin:6px 0 0">Si agregás una tarjeta o un proveedor nuevo, aparece acá. Tocá uno si ese mes no va.</p></div>`;
+ return head+`<div class="dcbar"><i style="width:${L.length?dn/L.length*100:0}%"></i></div><div class="mutc" style="font-size:12px;margin:4px 0 6px">${dn} de ${L.length} subidos${L.some(x=>x.skip)?' · '+L.filter(x=>x.skip).length+' no van':''}</div>
  ${L.filter(x=>!x.ok&&!x.skip).map(x=>`<button class="stat dcr miss" data-docit="${esc(x.key)}|${x.tab}|0" style="width:100%;text-align:left">${st(x)}<span style="flex:1;min-width:0"><span style="display:block">${esc(x.n)}</span><small class="mutc">${esc(x.sub)} · ${hint(x)}</small></span><span class="mutc">›</span></button>`).join('')}
  <div class="dcok">${L.filter(x=>x.ok||x.skip).sort((a,b)=>a.skip-b.skip||a.day-b.day).map(x=>`<button class="dcp${x.skip?' sk':''}" data-docit="${esc(x.key)}|${x.tab}|${x.ok?1:0}" title="${esc(x.sub)} · ${hint(x)}">${x.skip?'–':'✓'} ${esc(x.n)}</button>`).join('')}</div>
  <p class="note" style="margin:6px 0 0">Se completa solo cada vez que subís un PDF. En verde lo que ya subiste; tocá uno en rojo para ir a cargarlo o marcar que este mes no va.</p></div>`}
 function docTap(v){const [key,tab,ok]=v.split('|');if(ok=='1')return docGo(tab);const k=DOCM||NOWK,sk=((S.docskip||{})[k])||[],on=sk.includes(key),x=docItems().find(z=>z.key==key);
- mfn=null;$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><h2>${esc(x?x.n:'Documento')}</h2><div class="m">${MESL[+k.slice(5,7)-1]} ${k.slice(0,4)}</div><div class="btns" style="flex-direction:column"><button class="pr" data-docgo="${tab}">Ir a cargarlo</button><button data-docskip="${esc(key)}">${on?'Sí va este mes (volver a marcarlo como faltante)':'Este mes no va'}</button><button data-close="1">Cancelar</button></div></div></div>`}
+ mfn=null;$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><h2>${esc(x?x.n:'Documento')}</h2><div class="m">${MESL[+k.slice(5,7)-1]} ${k.slice(0,4)}</div><div class="btns" style="flex-direction:column">${ok=='2'?'':`<button class="pr" data-docgo="${tab}">Ir a cargarlo</button>`}<button data-docskip="${esc(key)}">${on?'Sí va este mes (volver a marcarlo como faltante)':'Este mes no va'}</button><button data-close="1">Cancelar</button></div></div></div>`}
 function docGo(t){tab=t;render();window.scrollTo(0,0)}
 function docSkip(key){const k=DOCM||NOWK;S.docskip=S.docskip||{};const a=S.docskip[k]=S.docskip[k]||[],i=a.indexOf(key);if(i>=0)a.splice(i,1);else a.push(key);if(!a.length)delete S.docskip[k];save();closeSheet();render()}
 function vGest(){const sm=n=>'$ '+short(n),due=gDue(),T=[];let H0='';
