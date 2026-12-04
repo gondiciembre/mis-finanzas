@@ -793,6 +793,8 @@ function pq(h){const m=mepE();
  if(h.pu!=null&&h.mt&&(!Q||!Q.ts||h.mt>Q.ts))return{pu:h.pu,c:null,live:0,man:1};
  let r=h.k=='est'||h.k=='fci'?null:qU(dtk(h));if(r)return{pu:r[0],c:r[1],live:1};
  r=qA(h.t);if(r&&!(Q&&!Q.v))return{pu:r[0]/m,c:r[1],live:1};
+ /* sin cotización en vivo (fondos, notas, especies sin mercado): el precio que cargaste a mano queda fijo */
+ if(h.pu!=null)return{pu:h.pu,c:null,live:0,man:1};
  if(h.p!=null)return{pu:h.p/m,c:h.p&&h.pp?(h.p/h.pp-1)*100:null,live:0};
  return{pu:null,c:null,live:0}}
 const valU=h=>{const p=pq(h).pu;return p==null?0:h.q*p/h.per};
@@ -814,7 +816,7 @@ function port(){const I=S.inv,m=mepE(),items=[];
 function mod(t,s,f,fn,extra){mfn=fn;$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><h2>${esc(t)}</h2><div class="m">${esc(s)}</div>${f.map(x=>`<label for="${x[0]}">${x[1]}</label><input type="${x[3]=='date'?'date':'text'}" id="${x[0]}" ${x[3]=='text'||x[3]=='date'?'':'inputmode="decimal"'} value="${x[2]==null?'':esc(x[2])}" ${x[4]?'placeholder="'+esc(x[4])+'"':''}>`).join('')}<div class="btns"><button data-close="1">Cancelar</button><button class="pr" data-msave="1">Guardar</button></div>${extra||''}</div></div>`;setTimeout(()=>{const e=$('#f0');if(e)e.focus()},50)}
 function runM(){const f=mfn;if(!f)return;const v=[...document.querySelectorAll('#ov input')].map(i=>i.value);if(f(v)===false)return;closeSheet();save();render()}
 function editH(i){const x=S.inv.pos[i],e=pq(x),per=x.per>1?' cada 100 VN':'';
- mod(dtk(x),`${x.n} · ${KN[x.k]||''} · tenés ${x.q.toLocaleString('es-AR')}${x.per>1?' VN':''}`,[['f0','Cantidad total',x.q],['f1','Compré (+) o vendí (−)','', 'num','ej. +500 o -200'],['f2','Precio US$'+per+' (opcional, fija hasta la próxima cotización)',x.man?x.pu:'','num',e.pu!=null?'actual '+e.pu.toFixed(2):'']],
+ mod(dtk(x),`${x.n} · ${KN[x.k]||''} · tenés ${x.q.toLocaleString('es-AR')}${x.per>1?' VN':''}`,[['f0','Cantidad total',x.q],['f1','Compré (+) o vendí (−)','', 'num','ej. +500 o -200'],['f2','Precio US$'+per+(x.k=='fci'||x.k=='est'?' (opcional: queda fijo hasta que lo cambies)':' (opcional, fija hasta la próxima cotización)'),x.man?x.pu:'','num',e.pu!=null?'actual '+e.pu.toFixed(2):'']],
   v=>{let q=parse(v[0]);const d=String(v[1]).trim();if(d){const n=parse(d.replace(/^\+/,''));q=(d.startsWith('-')||d.startsWith('−'))?q-Math.abs(n):q+Math.abs(n)}const q0=x.q;x.q=Math.max(0,q);if(!(x.q>0)){x._q0=q0;x._px=String(v[2]).trim()?parse(v[2]):(pq(x).pu||0)}
    if(String(v[2]).trim()){x.pu=parse(v[2]);x.mt=Date.now()}else{delete x.pu}},
   `<button class="btn" data-closepos="${i}" style="width:100%;margin-top:14px">Cerrar tenencia (vendí todo o parte)</button><button class="dl2" data-delpos="${i}">Eliminar posición</button>`)}
