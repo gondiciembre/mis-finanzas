@@ -11,3 +11,10 @@ Este repositorio no contiene datos personales: todo se guarda en tu proyecto de 
 3. Creá tu cuenta en la app e importá `mis-finanzas-datos.json`.
 4. En Supabase → Authentication → Sign In / Providers, desactivá *Allow new users to sign up* para que nadie más pueda crear cuentas.
 5. En el iPhone: abrí la URL en Safari → Compartir → Agregar a pantalla de inicio.
+
+## Estructura del código
+
+- `index.html`: el esqueleto de la página y `BUILD`, la versión publicada.
+- `app.js` y `app.css`: toda la app. Se cargan como `app.js?v=BUILD` y quedan guardados en el teléfono hasta que cambia la versión.
+- Al publicar un cambio, actualizá `BUILD` (fecha y hora, `AAAAMMDDhhmmss`) en `index.html` y en los dos `?v=`: así la app detecta la versión nueva y se recarga sola.
+- `supabase/functions/`: `alertas` (avisos), `iol` (cotizaciones de IOL) y `byma-fichas` (fichas técnicas y calificaciones de ONs, todos los días hábiles a las 7:43).

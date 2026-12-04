@@ -1,6 +1,6 @@
 /* Finanzas Gonzo · service worker: avisos push, número en el ícono y uso sin conexión.
    Nunca guarda nada de Supabase (tus datos y tu sesión): solo la app, la librería, los íconos y los logos de las acciones. */
-const V = 'fin-app-5', META = 'fin-meta';
+const V = 'fin-app-6', META = 'fin-meta';
 const CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
 const SHELL = ['./', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon-32.png', CDN];
 const STATIC_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com', 'static.svvytrdr.com'];
@@ -37,6 +37,15 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (same && u.searchParams.has('x')) return; // chequeo de versión nueva: directo
+  // código de la app (app.js / app.css con ?v=versión): cada versión es fija, así que primero la copia guardada;
+  // al guardar una versión nueva se borran las anteriores
+  if (same && /\/app\.(js|css)$/.test(u.pathname) && u.searchParams.has('v')) {
+    e.respondWith(caches.match(req).then(r => r || fetch(req).then(x => {
+      if (x && x.ok) { const c = x.clone(); caches.open(V).then(async (ca) => { for (const k of await ca.keys()) { const ku = new URL(k.url); if (ku.pathname === u.pathname && ku.search !== u.search) await ca.delete(k); } await ca.put(req, c); }).catch(() => {}); }
+      return x;
+    })));
+    return;
+  }
   // librerías, fuentes e íconos: primero la copia guardada
   if (STATIC_HOSTS.includes(u.hostname) || (same && /\.(png|svg|webmanifest|woff2?)$/.test(u.pathname))) {
     e.respondWith(caches.match(req, { ignoreSearch: same }).then(r => r || fetch(req).then(x => put(req, x))));
