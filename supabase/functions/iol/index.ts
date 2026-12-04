@@ -28,7 +28,10 @@ async function token(force = false): Promise<string> {
   if (st.refresh && Date.now() < (st.rexp || 0)) { try { d = await grant({ grant_type: "refresh_token", refresh_token: st.refresh }); } catch (_) { d = null; } }
   if (!d) {
     const u = Deno.env.get("IOL_USER"), p = Deno.env.get("IOL_PASS");
-    if (!u || !p) throw new Error("Faltan los secretos IOL_USER e IOL_PASS en Supabase.");
+    if (!u || !p) { // solo nombres, nunca valores: ayuda a detectar un secreto con otro nombre o con espacios
+      const near = Object.keys(Deno.env.toObject()).filter((k) => /iol|user|pass/i.test(k) && !/^SUPABASE_/.test(k));
+      throw new Error("Faltan los secretos IOL_USER e IOL_PASS en Supabase." + (near.length ? " Encontré estos nombres parecidos: " + near.join(", ") + "." : " No encontré ningún secreto parecido en este proyecto."));
+    }
     d = await grant({ grant_type: "password", username: u, password: p });
   }
   mem = { tok: d.access_token, exp: Date.now() + (d.expires_in || 900) * 1000 };
