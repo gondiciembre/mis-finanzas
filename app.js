@@ -2318,8 +2318,10 @@ function ccParse(L){let st=-1,date=null;L.forEach((l,i)=>{const m=/POSICION AL C
   let m=rx.exec(l),nopx=false;if(!m){m=rxS.exec(l);nopx=!!m}if(!m)continue;
   let name=m[1].trim();const nx=(L[i+1]||'').trim();if(nx&&!rx.test(nx)&&!rxS.test(nx)&&!/^Saldo|^Total|^Cocos|^Le informamos|^\*/i.test(nx)&&/\(|[A-Z]/.test(nx)&&!/^\d/.test(nx)){name+=' '+nx;i++}
   const tk=(name.match(/\(([^()]*)\)\s*$/)||[])[1]||'',nm=name.replace(/\s*\([^()]*\)\s*(\([^()]*\))?\s*$/,'').replace(/\s*\([^()]*\)\s*$/,'').trim();
-  const q=ccN(m[2]),px=nopx?null:ccN(m[4]),tot=nopx?null:ccN(m[6]);
-  R.rows.push({tk:tk.trim(),nm,q,px,tot,nopx,cur:nopx?null:m[3].toUpperCase(),per:px&&tot?Math.pow(10,Math.round(Math.log10(q*px/tot))):null})}
+  const q=ccN(m[2]),px=nopx?null:ccN(m[4]),totM=nopx?null:ccN(m[5]),tot=nopx?null:ccN(m[6]),cur=nopx?null:m[3].toUpperCase();
+  /* la lámina sale del total en la moneda del precio (en los fondos en dólares el total en ARS está pasado al MEP) */
+  const base=/^USD/.test(cur||'')?totM:tot;
+  R.rows.push({tk:tk.trim(),nm,q,px,tot,totM,nopx,cur,per:px&&base?Math.pow(10,Math.round(Math.log10(q*px/base))):null})}
  return R}
 const ccKey=t=>String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 function ccKind(nm){return /^CEDEAR/i.test(nm)?'ced':/^FCI/i.test(nm)?'fci':/^ON\b/i.test(nm)?'on':/^(BONO|BOPREAL|LETRA|LECAP|BONTE)/i.test(nm)?'bono':'on'}
