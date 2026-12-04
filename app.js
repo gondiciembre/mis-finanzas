@@ -805,7 +805,7 @@ const rsuCh=()=>{const s=RTK()&&qS(RTK());return s&&s[1]!=null?s[1]:null};
 /* modelo de cartera en USD */
 function port(){const I=S.inv,m=mepE(),items=[];
  I.pos.forEach((h,i)=>{const e=pq(h),[c,sec,geo]=meta(h),v=e.pu==null?0:h.q*e.pu/h.per,dU=e.c!=null&&e.pu!=null?v-v/(1+e.c/100):0;
-  items.push({i,h,t:dtk(h),u:h.t,n:h.n,c,sec,geo,cur:ARS_ASSET[h.t]?'ARS':'USD',v,vA:v*m,ch:e.c,dU,live:e.live,man:e.man,np:e.pu==null,px:e.pu})});
+  items.push({i,h,t:dtk(h),u:h.t,n:h.n,c,sec,geo,cur:ARS_ASSET[h.t]?'ARS':'USD',v,vA:v*m,ch:e.c,dU,live:e.live,man:e.man,np:e.pu==null,px:e.pu,cr:(()=>{const c=costOf(h);return c&&c.pct!=null?c.pct:null})()})});
  const fx={ars:1,mep:m,cable:(Q&&Q.ccl)||I.cable||m};
  I.cash.forEach((c,ci)=>{const vA=c.u*fx[c.fx];items.push({i:-1,ci,t:c.fx=='ars'?'ARS':c.fx=='mep'?'USD MEP':'USD CABLE',u:'',n:c.n,c:'lq',sec:'Efectivo',geo:c.fx=='ars'?'Argentina':'Global',cur:c.fx=='ars'?'ARS':'USD',v:vA/m,vA,ch:null,dU:0,live:0,cash:1})});
  const T=items.reduce((a,x)=>a+x.v,0),D=items.reduce((a,x)=>a+x.dU,0);
@@ -816,9 +816,10 @@ function port(){const I=S.inv,m=mepE(),items=[];
 function mod(t,s,f,fn,extra){mfn=fn;$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><h2>${esc(t)}</h2><div class="m">${esc(s)}</div>${f.map(x=>`<label for="${x[0]}">${x[1]}</label><input type="${x[3]=='date'?'date':'text'}" id="${x[0]}" ${x[3]=='text'||x[3]=='date'?'':'inputmode="decimal"'} value="${x[2]==null?'':esc(x[2])}" ${x[4]?'placeholder="'+esc(x[4])+'"':''}>`).join('')}<div class="btns"><button data-close="1">Cancelar</button><button class="pr" data-msave="1">Guardar</button></div>${extra||''}</div></div>`;setTimeout(()=>{const e=$('#f0');if(e)e.focus()},50)}
 function runM(){const f=mfn;if(!f)return;const v=[...document.querySelectorAll('#ov input')].map(i=>i.value);if(f(v)===false)return;closeSheet();save();render()}
 function editH(i){const x=S.inv.pos[i],e=pq(x),per=x.per>1?' cada 100 VN':'';
- mod(dtk(x),`${x.n} · ${KN[x.k]||''} · tenés ${x.q.toLocaleString('es-AR')}${x.per>1?' VN':''}`,[['f0','Cantidad total',x.q],['f1','Compré (+) o vendí (−)','', 'num','ej. +500 o -200'],['f2','Precio US$'+per+(x.k=='fci'||x.k=='est'?' (opcional: queda fijo hasta que lo cambies)':' (opcional, fija hasta la próxima cotización)'),x.man?x.pu:'','num',e.pu!=null?'actual '+e.pu.toFixed(2):'']],
+ mod(dtk(x),`${x.n} · ${KN[x.k]||''} · tenés ${x.q.toLocaleString('es-AR')}${x.per>1?' VN':''}${(()=>{const c=costOf(x);return c&&c.res!=null?` · resultado ${c.res>=0?'+':'−'}${usd(Math.abs(c.res))} (${pcs(c.pct)})`:''})()}`,[['f0','Cantidad total',x.q],['f1','Compré (+) o vendí (−)','', 'num','ej. +500 o -200'],['f2','Precio US$'+per+(x.k=='fci'||x.k=='est'?' (opcional: queda fijo hasta que lo cambies)':' (opcional, fija hasta la próxima cotización)'),x.man?x.pu:'','num',e.pu!=null?'actual '+e.pu.toFixed(2):''],['f3','Precio promedio de compra US$'+per+' (opcional, para ver el resultado)',(()=>{const c=costOf(x);return c&&c.full?String(Math.round(c.avg*1e4)/1e4).replace('.',','):''})(),'num',(()=>{const c=costOf(x);return c&&!c.full?'hay costo de '+c.cq.toLocaleString('es-AR')+' de '+x.q.toLocaleString('es-AR'):''})()]],
   v=>{let q=parse(v[0]);const d=String(v[1]).trim();if(d){const n=parse(d.replace(/^\+/,''));q=(d.startsWith('-')||d.startsWith('−'))?q-Math.abs(n):q+Math.abs(n)}const q0=x.q;x.q=Math.max(0,q);if(!(x.q>0)){x._q0=q0;x._px=String(v[2]).trim()?parse(v[2]):(pq(x).pu||0)}
-   if(String(v[2]).trim()){x.pu=parse(v[2]);x.mt=Date.now()}else{delete x.pu}},
+   if(String(v[2]).trim()){x.pu=parse(v[2]);x.mt=Date.now()}else{delete x.pu}
+   if(String(v[3]||'').trim()){const a=parse(v[3]);if(a>0){x.cq=x.q;x.cu=a*x.q/(x.per||1)}}else if(x.cq>x.q&&x.cq>0){const f=x.q/x.cq;x.cq=x.q;x.cu*=f}},
   `<button class="btn" data-closepos="${i}" style="width:100%;margin-top:14px">Cerrar tenencia (vendí todo o parte)</button><button class="dl2" data-delpos="${i}">Eliminar posición</button>`)}
 /* ---------- cerrar una tenencia: queda en el historial en vez de borrarse ---------- */
 function closePos(i){const x=S.inv.pos[i];if(!x)return;const e=pq(x),per=x.per>1?' cada 100 VN':'',I=S.inv;
@@ -828,7 +829,7 @@ function closePos(i){const x=S.inv.pos[i];if(!x)return;const e=pq(x),per=x.per>1
  <div class="grid g2" style="gap:10px"><div><label for="cp0">Fecha de venta</label><input class="inp" type="date" id="cp0" value="${TODAY}"></div>
  <div><label for="cp1">Cantidad vendida</label><input class="inp" type="text" inputmode="decimal" id="cp1" value="${fx(x.q)}"></div></div>
  <label for="cp2">Precio de venta US$${per}</label><input class="inp" type="text" inputmode="decimal" id="cp2" value="${fx(e.pu)}">
- <label for="cp3">Precio promedio de compra US$${per} <small class="mutc">(opcional, para ver el resultado)</small></label><input class="inp" type="text" inputmode="decimal" id="cp3" value="">
+ <label for="cp3">Precio promedio de compra US$${per} <small class="mutc">(opcional, para ver el resultado)</small></label><input class="inp" type="text" inputmode="decimal" id="cp3" value="${(()=>{const c=costOf(x);return c&&c.full?fx(c.avg):''})()}">
  <label for="cp5">Nota <small class="mutc">(opcional)</small></label><input class="inp" type="text" id="cp5" placeholder="ej. rescate anticipado, pasé a GD35…">
  ${I.cash?`<label class="chkl" style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" id="cp4" checked> Sumar lo cobrado al saldo USD MEP de la comitente</label>`:''}
  <div class="btns"><button data-close="1">Cancelar</button><button class="pr" data-closesave="${i}">Cerrar tenencia</button></div></div></div>`;
@@ -895,7 +896,7 @@ function fiDetail(i){const h=S.inv.pos[i];if(!h)return;if(h.k=='on'&&!ONS){onsFe
   <tr class="tot"><th>Total</th>${sp?`<td>${HV(f2u(ren))}</td><td>${HV(f2u(cap))}</td>`:''}<td><b>${HV(f2u(tot))}</b></td></tr></tbody></table>
   <p class="note">Montos en US$ para tus ${h.q.toLocaleString('es-AR')}${h.per>1?' VN':''}, antes de impuestos. Fuente: ${src=='cartera'?'flujos de tu comitente':src=='condiciones'?'las condiciones que cargaste':src=='byma'?'ficha técnica de BYMA (cronograma armado por la app; puede ser estimado)':'flujo publicado (rendimientos.co)'}.${sp?'':' El flujo público de este bono no separa renta de capital.'}${L.some(x=>x.c)?' "cond." = cupón condicional del estructurado.':''}</p>`}
  mfn=null;$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet ondet" id="fid" role="dialog" aria-modal="true" aria-label="Flujo de ${esc(dtk(h))}" style="max-height:90vh;overflow:auto">
- <div class="ondh"><div><h2>${esc(dtk(h))}</h2><div class="m">${esc(h.n||'')} · ${h.q.toLocaleString('es-AR')}${h.per>1?' VN':''}</div></div><div style="text-align:right"><b>${val!=null?HV(usd(val)):'—'}</b>${tir!=null&&tir>-20&&tir<60?`<div class="m">TIR ${pcs(tir)}</div>`:''}</div></div>
+ <div class="ondh"><div><h2>${esc(dtk(h))}</h2><div class="m">${esc(h.n||'')} · ${h.q.toLocaleString('es-AR')}${h.per>1?' VN':''}</div></div><div style="text-align:right"><b>${val!=null?HV(usd(val)):'—'}</b>${tir!=null&&tir>-20&&tir<60?`<div class="m">TIR ${pcs(tir)}</div>`:''}${(()=>{const c=costOf(h);return c&&c.res!=null?`<div class="m ${c.res>=0?'pos':'neg'}">${c.res>=0?'+':'−'}${HV(usd(Math.abs(c.res)))} · ${pcs(c.pct)}</div>`:''})()}</div></div>
  ${body}
  <div class="hrow2" style="margin-top:14px"><button class="btn" data-hpe="${i}">Editar · comprar · vender</button>${h.k=='on'&&onr?`<button class="btn" data-on="${esc(k)}">Ver ficha de la ON</button>`:''}</div>
  <div class="btns"><button data-close="1">Cerrar</button></div></div></div>`}
@@ -1385,7 +1386,7 @@ function vInv(){iolPoll(false);if(S.inv){const nz=zeroToClosed();if(nz){save();s
    const tagN=x.cur=='ARS'?' · ARS':'';
    const inner=`<div class="t1 tlw">${logoHTML(x)}<div class="tlt"><div class="tk">${esc(x.t)} ${tagS}</div><div class="nm">${esc(x.n)}${tagN} · ${qty}${x.h&&x.h.per>1?' VN':''}</div></div></div>
    <div class="c nm2">${esc(x.n)}${tagN}</div><div class="c">${qty}</div><div class="c">${pxs}${x.h&&x.h.per>1?'<small class="mutc"> /100</small>':''}</div><div class="c"><b>${x.np?'<span class="mutc">s/p</span>':usd(x.v)}</b></div><div class="c ${x.ch==null?'mutc':sgn(x.ch)}">${x.ch==null?'—':pct(x.ch,2)}</div><div class="c mutc">${pc0(x.v/T*100)}</div>
-   <div class="vv">${x.np?'<b class="mutc">Sin precio</b><small>'+(x.h.k=='est'?'VN US$ '+nfu.format(x.h.q):'tocá para cargar')+'</small>':`<b>${usd(x.v)}</b><small><span class="${x.ch==null?'':sgn(x.ch)}">${x.ch==null?(x.cash?'liquidez':'sin variación'):pct(x.ch,2)+(x.v&&x.ch!=null?' · '+(x.ch>=0?'+':'−')+usd(Math.abs(x.v-x.v/(1+x.ch/100))):'')}</span></small>`}</div><div class="iwb"><i style="width:${Math.min(100,x.v/(Math.max(...xs.map(z=>z.v||0))||1)*100)}%;background:${CL[k][1]}"></i><span>${pc0(x.v/T*100)}</span></div>`;
+   <div class="vv">${x.np?'<b class="mutc">Sin precio</b><small>'+(x.h.k=='est'?'VN US$ '+nfu.format(x.h.q):'tocá para cargar')+'</small>':`<b>${usd(x.v)}</b><small><span class="${x.ch==null?'':sgn(x.ch)}">${x.ch==null?(x.cash?'liquidez':'sin variación'):pct(x.ch,2)+(x.v&&x.ch!=null?' · '+(x.ch>=0?'+':'−')+usd(Math.abs(x.v-x.v/(1+x.ch/100))):'')}</span>${x.cr!=null?` · <span class="${x.cr>=0?'pos':'neg'}" title="Resultado contra tu precio promedio de compra">total ${pct(x.cr,1)}</span>`:''}</small>`}</div><div class="iwb"><i style="width:${Math.min(100,x.v/(Math.max(...xs.map(z=>z.v||0))||1)*100)}%;background:${CL[k][1]}"></i><span>${pc0(x.v/T*100)}</span></div>`;
    const tkA=esc(String(x.u||x.t).toUpperCase()+'|'+String(x.t).toUpperCase());return x.i>=0?`<button class="hr" data-hp="${x.i}" data-tk="${tkA}">${inner}</button>`:`<button class="hr" data-cash="${x.ci}" data-tk="${tkA}">${inner}</button>`}).join('')+'</div>'});
  h+='</div>';
  try{const nx=flows().filter(x=>x.ty=='r'||x.ty=='k').sort((a,b)=>a.d<b.d?-1:1)[0];if(nx){const dd=Math.round((Date.parse(nx.d)-Date.parse(TODAY))/864e5);h+=`<button class="inx" data-sec="c">Próximo cobro: <b>${esc(nx.t)}</b> ${dd==0?'hoy':dd==1?'mañana':'el '+fd(nx.d).slice(0,5)} · <span class="pos">+${usd(nx.x)}</span> ›</button>`}}catch(e){}
@@ -2310,7 +2311,7 @@ let CCUP=null;
 function ccDetect(L){const T=L.join('\n');return /POSICION AL CIERRE/i.test(T)&&/INSTRUMENTO\s+CANTIDAD\s+MONEDA\s+PRECIO/i.test(T)}
 const ccN=x=>{if(x==null)return null;x=String(x).replace(/\*/g,'').trim();if(!x)return null;const n=+x.replace(/\./g,'').replace(',','.');return isFinite(n)?n:null};
 function ccParse(L){let st=-1,date=null;L.forEach((l,i)=>{const m=/POSICION AL CIERRE DEL\s+(\d{2})-(\d{2})-(\d{4})/i.exec(l);if(m){st=i;date=`${m[3]}-${m[2]}-${m[1]}`}});
- const R={date,rows:[],cash:[],total:null,mep:null};{const mm=/D[oó]lar MEP\s+([\d.]+,\d+)/i.exec(L.join('\n'));if(mm)R.mep=ccN(mm[1])}if(st<0)return R;
+ const R={date,rows:[],cash:[],total:null,mep:null,mv:[]};try{R.mv=ccMovs(L)}catch(e){}{const mm=/D[oó]lar MEP\s+([\d.]+,\d+)/i.exec(L.join('\n'));if(mm)R.mep=ccN(mm[1])}if(st<0)return R;
  const NUM='([\\d.]+,\\d+\\**)',rx=new RegExp('^(.*?)\\s+'+NUM+'\\s+(ARS|USD(?: CABLE| MEP)?)\\s+'+NUM+'\\s+'+NUM+'\\s+'+NUM+'\\s*$'),rxS=new RegExp('^(.*?)\\s+'+NUM+'\\s+SIN PRECIO');
  for(let i=st+1;i<L.length;i++){const l=L[i].trim();if(/^Total Posici[oó]n/i.test(l)){const m=/([\d.]+,\d+)\s*$/.exec(l);if(m)R.total=ccN(m[1]);break}
   if(!l||/^(INSTRUMENTO|RESUMEN DE CUENTA|Datos del cliente|CUIT|Nro de comitente|Desde |Fecha reporte|Cocos Capital|Le informamos|\*)/i.test(l))continue;
@@ -2345,13 +2346,46 @@ function ccConfirm(R,inb){if(!S.inv)S.inv={pos:[],cash:[]};const M=ccMatch(R),m=
  <details class="cdet"><summary><span>Sin cambios (${eq.length})</span><b></b></summary>${eq.map(o=>`<div class="stat"><span>${esc(o.h.t)}</span><b>${fq(o.r.q)}</b></div>`).join('')}</details>
  <label class="tci" style="margin-top:10px"><input type="checkbox" id="ccpx" checked><span>Usar los precios del resumen donde no haya precio en vivo</span></label>
  <div class="btns">${inb?'<button data-ccdel="1">Descartar</button>':''}<button data-close="1">${inb?'Después':'Cancelar'}</button><button class="pr" data-ccsave="1">Actualizar cartera</button></div></div></div>`}
+/* ---------- Movimientos del resumen de Cocos: compras y ventas → precio promedio y tenencias cerradas ---------- */
+const MVNOISE=/^(Cocos Capital|RESUMEN DE CUENTA|Datos del cliente|CUIT|Nro de comitente|Desde |Fecha reporte|FECHA|CONC|Saldo al|Le informamos|MOVIMIENTOS|INCREMENTOS|INSTRUMENTO|POSICION|\*)/i;
+function ccMovs(L){const st=L.findIndex(l=>/^MOVIMIENTOS\s*$/i.test(l.trim()));if(st<0)return[];const out=[];const NUM='(-?[\\d.]+,\\d+)';
+ const rx=new RegExp('^(\\d{2}-\\d{2}-\\d{4})\\s+(\\d{2}-\\d{2}-\\d{4})\\s+(.+?)\\s+-\\s+(?:(\\d{5,})\\s+)?(.*?)\\s+'+NUM+'\\s+'+NUM+'\\s+'+NUM+'\\s*$');
+ const rxP=new RegExp('^(\\d{2}-\\d{2}-\\d{4})\\s+(\\d{2}-\\d{2}-\\d{4})\\s+(.+?)\\s+-\\s+(\\d+)\\s+(ARS|USD(?: MEP| CABLE)?)\\s+'+NUM+'\\s*$','i');
+ const iso=d=>d.slice(6)+'-'+d.slice(3,5)+'-'+d.slice(0,2);
+ for(let i=st+1;i<L.length;i++){const l=L[i].trim();if(/^MOVIMIENTOS POR ESPECIE/i.test(l))break;
+  let m=rxP.exec(l);if(m){out.push({liq:iso(m[1]),d:iso(m[2]),c:m[3].trim(),n:m[4],cur:m[5].toUpperCase(),x:ccN(m[6]),ty:/orden de pago|transferencia/i.test(m[3])?'out':/dep[oó]sito|ingreso/i.test(m[3])?'in':'otro'});continue}
+  m=rx.exec(l);if(!m)continue;let esp=m[5],nro=m[4]||'';for(let j=i+1;j<L.length;j++){const nx=L[j].trim();if(!nx||/^\d{2}-\d{2}-\d{4}/.test(nx)||/^MOVIMIENTOS POR/i.test(nx))break;if(MVNOISE.test(nx))continue;const nm=/^(\d{5,})\s*(.*)$/.exec(nx);if(nm&&!nro){nro=nm[1];esp+=' '+nm[2]}else esp+=' '+nx;i=j}
+  const c=m[3].trim(),tk=((esp.match(/\(([^()]*)\)\s*$/)||[])[1]||'').trim(),cur=/cable/i.test(c)?'USD CABLE':/d[oó]lar mep|\busd\b/i.test(c)?'USD MEP':'ARS';
+  const ty=/^compra|suscrip/i.test(c)?'buy':/^venta|rescate/i.test(c)?'sell':/renta|amortiz|dividend|cup[oó]n/i.test(c)?'inc':'otro';
+  out.push({liq:iso(m[1]),d:iso(m[2]),c,n:nro||(m[2]+c+m[6]),esp:esp.replace(/\s*\([^()]*\)\s*$/,'').trim(),tk,q:Math.abs(ccN(m[6])),px:ccN(m[7]),x:ccN(m[8]),cur,ty})}
+ return out}
+/* aplica compras y ventas nuevas (cada comprobante una sola vez): costo promedio en US$ y ventas al historial con el precio real */
+function ccMovApply(R){const I=S.inv,MV=R.mv||[];if(!MV.length)return null;I.mvs=I.mvs||{};const mep=R.mep||mepE(),res={b:0,s:0,cl:[],out:0};
+ const usdOf=v=>v.cur=='ARS'?Math.abs(v.x)/mep:Math.abs(v.x),find=tk=>I.pos.find(h=>ccKey(h.t)==ccKey(tk)||ccKey(dtk(h))==ccKey(tk));
+ MV.slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).forEach(v=>{if(I.mvs[v.n])return;I.mvs[v.n]=v.d;
+  if(v.ty=='out'){res.out+=Math.abs(v.x);return}if(!v.tk||(v.ty!='buy'&&v.ty!='sell'))return;const h=find(v.tk),u=usdOf(v);
+  if(v.ty=='buy'){if(h){h.cq=(h.cq||0)+v.q;h.cu=(h.cu||0)+u}res.b++;return}
+  // venta o rescate: sale al costo promedio
+  let avg=null;if(h&&h.cq>0){avg=h.cu/h.cq;const q=Math.min(v.q,h.cq);h.cu=Math.max(0,h.cu-avg*q);h.cq=Math.max(0,h.cq-q)}
+  res.s++;if(/rescate/i.test(v.c))return; // los rescates de fondos son liquidez, no van al historial
+  const per=(h&&h.per)||((I.closed||[]).find(r=>r.t&&ccKey(r.t)==ccKey(v.tk))||{}).per||(/^(ON|BONO|BOPREAL|LETRA)/i.test(v.esp)?100:1);
+  const px=v.cur=='ARS'?v.px/mep:v.px,uu=Math.round(u*100)/100,cost=avg!=null?Math.round(avg*per*1e4)/1e4:null;
+  I.closed=I.closed||[];const ex=I.closed.find(r=>ccKey(r.t)==ccKey(v.tk)&&!r.real&&Math.abs(Date.parse(r.d)-Date.parse(v.d))<20*864e5);
+  if(ex){ex.q=v.q;ex.px=Math.round(px*1e4)/1e4;ex.d=v.d;ex.u=uu;ex.real=1;if(cost!=null)ex.cost=cost;ex.nota='Venta del '+fd(v.d)+' tomada del resumen de Cocos (precio real).'}
+  else I.closed.unshift({id:Date.now()+res.s,t:(h&&h.t)||v.tk,tk:h?dtk(h):v.tk,n:(h&&h.n)||v.esp,k:(h&&h.k)||ccKind(v.esp),per,q:v.q,px:Math.round(px*1e4)/1e4,d:v.d,cost,nota:'Venta del '+fd(v.d)+' tomada del resumen de Cocos.',u:uu,cash:0,all:!h||!(h.q>0),real:1,h:h?{...h}:null});
+  res.cl.push(v.tk)});
+ return res}
+/* costo promedio y resultado de una tenencia (solo si el costo cubre toda la cantidad) */
+function costOf(h){if(!(h.cq>0)||!(h.cu>0))return null;const avg=h.cu/h.cq,full=h.cq>=h.q*0.999,e=pq(h),v=e.pu!=null?h.q*e.pu/(h.per||1):null,c=avg*h.q;
+ return{avg:avg*(h.per||1),full,cq:h.cq,res:full&&v!=null?v-c:null,pct:full&&v!=null&&c?(v/c-1)*100:null}}
 function ccSave(){const {R,M,inb}=CCUP||{};if(!R)return;const I=S.inv,usePx=$('#ccpx')&&$('#ccpx').checked,rm=[...document.querySelectorAll('.ccrm:checked')].map(c=>M.miss[+c.dataset.i]);
  let nAdd=0,nChg=0;M.out.forEach(({r,h})=>{if(h){if(h.q!=r.q){h.q=r.q;nChg++}/* fondos en dólares: el valor de la cuotaparte del resumen va tal cual, en US$ (no se convierte al MEP) */if(r.px&&/^USD/.test(r.cur||'')&&(h.k=='fci'||/^FCI/i.test(r.nm))){h.pu=Math.round(r.px*(h.per||1)/(r.per||1)*1e6)/1e6;h.mt=Date.now();h.pusrc='resumen';h.pud=R.date||TODAY}else if(usePx&&r.px&&(h.stale||!h.p)){h.p=r.px}if(r.px)h.pb=r.px}else{const usdF=r.px&&/^USD/.test(r.cur||'')&&/^FCI/i.test(r.nm);const t=r.tk?r.tk.replace(/\//g,'-'):'X'+ccKey(r.nm).slice(0,10);const np={t,k:ccKind(r.nm),n:r.nm,q:r.q,per:r.per||(/^(ON|BONO|BOPREAL)/i.test(r.nm)?100:1),p:usdF?null:(r.px||0),pp:usdF?null:(r.px||0)};if(usdF){np.pu=Math.round(r.px/(r.per||1)*np.per*1e6)/1e6;np.mt=Date.now();np.pusrc='resumen';np.pud=R.date||TODAY}I.pos.push(np);nAdd++}});
  if(rm.length){I.closed=I.closed||[];rm.forEach((x,j)=>{const per=x.per||1,px=pq(x).pu||0,snap={...x};delete snap.pu;delete snap.mt;delete snap.man;I.closed.unshift({id:Date.now()+j,t:x.t,tk:dtk(x),n:x.n||'',k:x.k,per,q:x.q,px,d:R.date||TODAY,cost:null,nota:'Ya no figura en el resumen del '+fd(R.date||TODAY)+(px?'; precio de venta estimado con la última cotización, corregilo si querés':''),u:Math.round(x.q*px/per*100)/100,cash:0,all:true,h:snap})});I.pos=I.pos.filter(x=>!rm.includes(x))}
  if(R.cash.length){I.cash=I.cash||[];R.cash.forEach(c=>{const x=I.cash.find(z=>z.fx==c.fx);if(x)x.u=c.u;else I.cash.push({fx:c.fx,n:'Saldo '+(c.fx=='ars'?'ARS':c.fx=='mep'?'USD MEP':'USD Cable'),u:c.u})})}
+ let mr=null;try{mr=ccMovApply(R)}catch(e){logErr&&logErr('ccMovApply: '+e.message)}
  I.asof=R.date||TODAY;I.mt=Date.now();
  if(!S.ccs)S.ccs=[];const snap={d:R.date,tot:R.total,mep:R.mep||mepE(),q:Object.fromEntries(R.rows.map(r=>[r.tk||ccKey(r.nm).slice(0,10),r.q])),cash:R.cash};const ex=S.ccs.findIndex(z=>z.d==R.date);if(ex>=0)S.ccs[ex]=snap;else S.ccs.push(snap);S.ccs.sort((a,b)=>a.d<b.d?-1:1);if(S.ccs.length>60)S.ccs.splice(0,S.ccs.length-60);
- CCUP=null;save();closeSheet();sec='i';render();const msg=`Cartera actualizada: ${nChg} cambios${nAdd?', '+nAdd+' nuevas':''}${rm.length?', '+rm.length+' quitadas':''}`;if(inb)tcInDel(inb).then(()=>toast(msg));else toast(msg)}
+ CCUP=null;save();closeSheet();sec='i';render();const msg=`Cartera actualizada: ${nChg} cambios${nAdd?', '+nAdd+' nuevas':''}${rm.length?', '+rm.length+' quitadas':''}${mr&&(mr.b||mr.s)?` · movimientos: ${mr.b} compras, ${mr.s} ventas/rescates${mr.cl.length?' ('+mr.cl.join(', ')+' al historial con precio real)':''}`:''}`;if(inb)tcInDel(inb).then(()=>toast(msg));else toast(msg)}
 /* ---------- Gestión · Historial de la comitente ---------- */
 function ccDiffs(){const C=S.ccs||[],out=[];for(let i=1;i<C.length;i++){const a=C[i-1].q||{},b=C[i].q||{},ks=new Set([...Object.keys(a),...Object.keys(b)]),ch=[];
  ks.forEach(k=>{const x=a[k]||0,y=b[k]||0;if(Math.abs(y-x)>1e-6)ch.push({k,x,y,d:y-x})});ch.sort((p,q)=>Math.abs(q.d)-Math.abs(p.d));out.push({d:C[i].d,from:C[i-1].d,ch})}return out.reverse()}
