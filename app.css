@@ -852,3 +852,15 @@ svg [data-tip]{touch-action:pan-y}
 .gc2 .row.d .nm div{color:var(--mut)}.gc2 .row.d .am{color:var(--mut);font-weight:600}
 .gc2 .am{font:700 14.5px var(--mono)}
 .gc2 .add{font-size:13px;color:var(--acc);padding:12px 14px;text-align:left;background:none}
+/* encabezado hasta arriba de todo: el vidrio llega detrás de la hora, la isla dinámica y la batería */
+@supports (padding:max(0px)){
+ :root{padding-top:0!important}
+ body::before{display:none}
+ header{top:0;padding-top:calc(env(safe-area-inset-top,0px) + 6px);margin-top:0}
+ html{scroll-padding-top:0}
+}
+/* al bajar, el título se esconde y quedan los botones, las pestañas y los meses */
+header .ttl{transition:opacity .2s}
+header.cmp .hrow .ttl{display:none}header.cmp .hrow{justify-content:flex-end}header.cmp{padding-bottom:8px}
+@media(min-width:900px){header.cmp .hrow .ttl{display:block}}
+html,body{overflow-anchor:none}
