@@ -1592,7 +1592,7 @@ function logoHTML(x){const syms=logoSyms(x),st=syms.map(logoSt),ok=syms.filter((
 /* ---------- vista Cartera ---------- */
 const iolLive=()=>{try{return iolOn()&&IOLst.st=='ok'&&Date.now()-IOLst.at<4*60e3}catch(e){return false}};
 function liveBar(){const st=iolLive()?['up','IOL tiempo real · '+hhmm(IOLst.at)]:LIVE.st=='run'?['nt','Actualizando…']:LIVE.st=='ok'?['up','En vivo · '+hhmm(LIVE.at)]:Q&&Q.ts?['nt','Cotización '+hhmm(Q.ts)]:['nt','Sin cotización'];
- return `<div class="hrow2" style="margin-top:0;margin-bottom:12px"><span class="pill ${st[0]}">${st[1]}</span><button class="btn" data-refresh="1">↻ Actualizar</button><button class="btn" data-addtk="1">+ Agregar ticker</button></div>`}
+ return `<div class="lvb"><span class="pill ${st[0]}" title="${esc(st[1])}">${st[1].replace(/ · \d\d\/\d\d /,' · ')}</span><button class="btn" data-refresh="1" aria-label="Actualizar precios">↻<span class="lvt"> Actualizar</span></button><button class="btn" data-addtk="1">+ Ticker</button></div>`}
 function iCol(){try{return JSON.parse(localStorage.getItem('fin-icol')||'[]')}catch(e){return[]}}
 function iColSet(a){try{localStorage.setItem('fin-icol',JSON.stringify(a))}catch(e){}const y=scrollY;render();scrollTo(0,y)}
 let IFIL='all',ISORT=(()=>{try{return localStorage.getItem('fin-isort')||'v'}catch(e){return'v'}})(),IQ=null;
@@ -1602,7 +1602,7 @@ function vInv(){iolPoll(false);if(S.inv){const nz=zeroToClosed();if(nz){save();s
  const inc=flows().filter(f=>f.ty=='r'&&f.d<=addY(TODAY,1)).reduce((a,f)=>a+f.x,0);
  const dPc=T-D?D/(T-D)*100:0,cls=CORD.filter(k=>by[k].v>0);
  let h=ccb+liveBar()+`<div class="hero ihero"><div class="ihr"><div><div class="k">Cartera</div><div class="ibig" data-cnt="cart" data-v="${T}" data-f="usd0">${HV('US$ '+nfu.format(Math.round(T)))}</div><div class="s">${HV(money(T*m))} · MEP ${f2u(m)}</div></div>
-  <div class="ihd"><small>Hoy</small><b class="${sgn(D)}">${D>=0?'+':'−'}${String(Math.abs(dPc).toFixed(2)).replace('.',',')}%</b><span class="${sgn(D)}">${D>=0?'+':'−'}${usd(Math.abs(D))}</span>${(()=>{const c=dayCtx(P,dPc);return c?`<em class="dctx">${c}</em>`:''})()}</div></div>
+  <div class="ihd"><small>Variación de hoy</small><b class="${sgn(D)}">${D>=0?'+':'−'}${String(Math.abs(dPc).toFixed(2)).replace('.',',')}%</b><span class="${sgn(D)}">${D>=0?'+':'−'}${usd(Math.abs(D))}</span>${(()=>{const c=dayCtx(P,dPc);return c?`<em class="dctx">${c}</em>`:''})()}</div></div>
 
   ${cost?`<button class="irs" data-cost="1"><span>Resultado total</span><b class="${sgn(res)}">${res>=0?'+':'−'}${usd(Math.abs(res)/m)} · ${pct(res/cost*100)}</b></button>`:'<button class="irs" data-cost="1"><span>Resultado total</span><b class="mutc">cargar lo invertido ›</b></button>'}</div>`;
  if(cls.length)h+=cDonut(cls,by,T);try{h+=treemap(P.items)}catch(e){}try{pxhRec(P.items)}catch(e){}

@@ -818,3 +818,4 @@ svg [data-tip]{touch-action:pan-y}
 .hright{flex-wrap:nowrap;min-width:0;max-width:100%}.hright>*{flex:none}.hright #fxw{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 @media(max-width:500px){body[data-sec="g"] #fxw{display:none!important}.hright{gap:5px}.hright .fx{padding:6px 7px}}
 @media(max-width:360px){.hright .fx{padding:5px 6px}.yr button{width:26px}}
+.lvb{display:flex;align-items:center;gap:6px;margin:0 0 12px;flex-wrap:nowrap}.lvb .pill{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lvb .btn{flex:none;white-space:nowrap}.lvb .btn:first-of-type{margin-left:auto}@media(max-width:400px){.lvt{display:none}}
