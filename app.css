@@ -820,3 +820,4 @@ svg [data-tip]{touch-action:pan-y}
 @media(max-width:360px){.hright .fx{padding:5px 6px}.yr button{width:26px}}
 .lvb{display:flex;align-items:center;gap:6px;margin:0 0 12px;flex-wrap:nowrap}.lvb .pill{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lvb .btn{flex:none;white-space:nowrap}.lvb .btn:first-of-type{margin-left:auto}@media(max-width:400px){.lvt{display:none}}
 .lvdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--up);box-shadow:0 0 0 3px var(--up-s);margin-left:6px;vertical-align:1px;animation:lvp 2s ease-in-out infinite}.lvdot.off{background:var(--dim);box-shadow:none;animation:none}@keyframes lvp{50%{opacity:.45}}
+.tmc.lg b{font-size:14px}.tmc.lg small{font-size:12px}.tmc.xl b{font-size:17px}.tmc.xl small{font-size:13.5px}
