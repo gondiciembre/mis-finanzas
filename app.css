@@ -814,3 +814,7 @@ svg [data-tip]{touch-action:pan-y}
 .rth{position:relative;height:14px}.rth b{position:absolute;top:-3px;width:2px;height:20px;background:var(--line2);border-radius:2px}.rth b.ok{background:color-mix(in srgb,var(--up) 70%,#fff)}
 .rths{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.rths span{display:flex;flex-direction:column;padding:6px 8px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}.rths b{font:700 13px var(--mono)}.rths small{font-size:11px;color:var(--mut)}.rths .ok{border-color:color-mix(in srgb,var(--up) 45%,var(--line))}.rths .ok b{color:var(--up)}
 .onct .tlg{width:22px;height:22px;margin-right:6px;flex:none}
+/* encabezado: los botones de la derecha nunca bajan de renglón; el chip del MEP se achica o se oculta */
+.hright{flex-wrap:nowrap;min-width:0;max-width:100%}.hright>*{flex:none}.hright #fxw{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media(max-width:500px){body[data-sec="g"] #fxw{display:none!important}.hright{gap:5px}.hright .fx{padding:6px 7px}}
+@media(max-width:360px){.hright .fx{padding:5px 6px}.yr button{width:26px}}
