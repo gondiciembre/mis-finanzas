@@ -888,3 +888,7 @@ header.cmp .hrow{flex-wrap:nowrap}header.cmp .ttl{flex:1 1 auto}header.cmp h1{fo
 #app.vin{animation:vin .22s ease-out}
 @media(prefers-reduced-motion:reduce){#app.vin{animation:none}}
 header.cmp .ttl{flex:1 1 0}header.cmp .hright{flex:none}header.cmp .stx span{display:none}header.cmp .stx{padding:4px}
+/* encabezado de una sola fila: título a la izquierda, botones a la derecha */
+header.cmp h1{font-size:19px}
+header.cmp .hrow{gap:8px}
+@media(max-width:430px){header.cmp .yr button{width:24px}header.cmp .yr{padding:0 2px}header.cmp .hright{gap:4px}header.cmp .hright .fx{padding:6px}}
