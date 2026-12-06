@@ -763,7 +763,7 @@ body{font-variant-numeric:tabular-nums}
 #ptr{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;z-index:60;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line2);color:var(--mut);opacity:0;transform:translate(-50%,0);pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #ptr.go{color:var(--acc)}#ptr.spin{opacity:1!important;transform:translate(-50%,40px)!important;animation:ptrs .8s linear infinite}
 @keyframes ptrs{to{transform:translate(-50%,40px) rotate(360deg)}}
-@media(max-width:430px){body[data-sec="g"] #fxw{display:none!important}}
+@media(max-width:430px){body[data-view="g"] #fxw{display:none!important}}
 
 /* ---------- tanda 2 de diseño ---------- */
 #fab{position:fixed;z-index:24;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));width:54px;height:54px;border-radius:18px;display:grid;place-items:center;background:var(--acc);color:#fff;border:0;box-shadow:0 10px 28px rgba(40,90,220,.45),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .15s}
@@ -816,7 +816,7 @@ svg [data-tip]{touch-action:pan-y}
 .onct .tlg{width:22px;height:22px;margin-right:6px;flex:none}
 /* encabezado: los botones de la derecha nunca bajan de renglón; el chip del MEP se achica o se oculta */
 .hright{flex-wrap:nowrap;min-width:0;max-width:100%}.hright>*{flex:none}.hright #fxw{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-@media(max-width:500px){body[data-sec="g"] #fxw{display:none!important}.hright{gap:5px}.hright .fx{padding:6px 7px}}
+@media(max-width:500px){body[data-view="g"] #fxw{display:none!important}.hright{gap:5px}.hright .fx{padding:6px 7px}}
 @media(max-width:360px){.hright .fx{padding:5px 6px}.yr button{width:26px}}
 .lvb{display:flex;align-items:center;gap:6px;margin:0 0 12px;flex-wrap:nowrap}.lvb .pill{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lvb .btn{flex:none;white-space:nowrap}.lvb .btn:first-of-type{margin-left:auto}@media(max-width:400px){.lvt{display:none}}
 .lvdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--up);box-shadow:0 0 0 3px var(--up-s);margin-left:6px;vertical-align:1px;animation:lvp 2s ease-in-out infinite}.lvdot.off{background:var(--dim);box-shadow:none;animation:none}@keyframes lvp{50%{opacity:.45}}
