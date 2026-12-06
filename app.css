@@ -3,7 +3,7 @@
  --bg:#0a0f1a;--panel:#0f1726;--panel2:#141e31;--line:#1d2940;--line2:#27364f;
  --fg:#e6ebf4;--mut:#97a3b8;--dim:#76839a;
  --acc:#4f8cff;--acc-s:rgba(79,140,255,.14);
- --up:#2ecc7a;--up-s:rgba(46,204,122,.13);--dn:#ff5d6c;--dn-s:rgba(255,93,108,.13);--warn:#f4b23e;--warn-s:rgba(244,178,62,.14);
+ --eg:#8a99b5;--up:#2ecc7a;--up-s:rgba(46,204,122,.13);--dn:#ff5d6c;--dn-s:rgba(255,93,108,.13);--warn:#f4b23e;--warn-s:rgba(244,178,62,.14);
  --rf:#3987e5;--rv:#d95926;--es:#9085e9;--cr:#c98500;--lq:#8b98ae;
  --c1:#3987e5;--c2:#d95926;--c3:#1b95c2;--c4:#c98500;--c5:#d55181;--c6:#869425;--c7:#9085e9;--c8:#b86a45;--c9:#9085e9;--c10:#c98500;--c11:#199e70;--c12:#d95926;
  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
@@ -13,11 +13,11 @@
  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){
  --bg:#f3f5f9;--panel:#ffffff;--panel2:#f6f8fb;--line:#e2e7ef;--line2:#d3dae6;--fg:#0f172a;--mut:#4f5b70;--dim:#6e7a8e;
- --acc:#2563eb;--acc-s:rgba(37,99,235,.1);--up:#0f9d58;--up-s:rgba(15,157,88,.1);--dn:#dc2f45;--dn-s:rgba(220,47,69,.09);--warn:#b7791f;--warn-s:rgba(183,121,31,.12);
+ --acc:#2563eb;--acc-s:rgba(37,99,235,.1);--eg:#64748b;--up:#0f9d58;--up-s:rgba(15,157,88,.1);--dn:#dc2f45;--dn-s:rgba(220,47,69,.09);--warn:#b7791f;--warn-s:rgba(183,121,31,.12);
  --rf:#2a78d6;--rv:#eb6834;--es:#6250d6;--cr:#eda100;--lq:#64748b;--c1:#2a78d6;--c2:#eb6834;--c3:#0e86b0;--c4:#eda100;--c5:#e87ba4;--c6:#7c8a1e;--c7:#6250d6;--c8:#a8653f;--c9:#6250d6;--c10:#eda100;--c11:#1baf7a;--c12:#eb6834;color-scheme:light}}
 :root[data-theme="light"]{
  --bg:#f3f5f9;--panel:#ffffff;--panel2:#f6f8fb;--line:#e2e7ef;--line2:#d3dae6;--fg:#0f172a;--mut:#4f5b70;--dim:#6e7a8e;
- --acc:#2563eb;--acc-s:rgba(37,99,235,.1);--up:#0f9d58;--up-s:rgba(15,157,88,.1);--dn:#dc2f45;--dn-s:rgba(220,47,69,.09);--warn:#b7791f;--warn-s:rgba(183,121,31,.12);
+ --acc:#2563eb;--acc-s:rgba(37,99,235,.1);--eg:#64748b;--up:#0f9d58;--up-s:rgba(15,157,88,.1);--dn:#dc2f45;--dn-s:rgba(220,47,69,.09);--warn:#b7791f;--warn-s:rgba(183,121,31,.12);
  --rf:#2a78d6;--rv:#eb6834;--es:#6250d6;--cr:#eda100;--lq:#64748b;--c1:#2a78d6;--c2:#eb6834;--c3:#0e86b0;--c4:#eda100;--c5:#e87ba4;--c6:#7c8a1e;--c7:#6250d6;--c8:#a8653f;--c9:#6250d6;--c10:#eda100;--c11:#1baf7a;--c12:#eb6834;color-scheme:light}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -861,6 +861,30 @@ svg [data-tip]{touch-action:pan-y}
 }
 /* al bajar, el título se esconde y quedan los botones, las pestañas y los meses */
 header .ttl{transition:opacity .2s}
-header.cmp .hrow .ttl{display:none}header.cmp .hrow{justify-content:flex-end}header.cmp{padding-bottom:8px}
-@media(min-width:900px){header.cmp .hrow .ttl{display:block}}
+
 html,body{overflow-anchor:none}
+/* ---------- tanda de detalles ---------- */
+.gcic{color:var(--cc)}.gcic .cico{width:20px;height:20px}.gci .cico,.mrok .cico,.stat .cico{width:15px;height:15px;vertical-align:-2px;color:var(--mut);margin-right:2px}
+.evd.late{background:var(--dn)}.evr.late .evt{color:var(--fg)}
+.mtt.eg .mttb i{background:var(--eg)}
+/* Año */
+.ytt{padding:16px;margin:12px 0}.ytt.in .ybars i{background:var(--up)}.ytt.eg .ybars i{background:var(--eg)}
+.ybars{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;height:74px;align-items:end;margin:2px 0 10px}.ybars button{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:3px;background:none;border:0;padding:0;cursor:pointer}.ybars i{display:block;border-radius:4px 4px 2px 2px;min-height:3px}.ybars small{font:600 10px var(--sans);color:var(--mut);text-align:center}
+.ycs{display:flex;flex-direction:column;gap:10px}
+.ymb{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;height:28px;align-items:end;margin:0 14px 12px}.ymb i{display:block;border-radius:3px;background:linear-gradient(to top,var(--cc,var(--acc)) calc(var(--f)*100%),color-mix(in srgb,var(--mut) 35%,transparent) calc(var(--f)*100%))}
+
+.yrw{padding:10px 14px;border-top:1px solid var(--line)}.yrn{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-bottom:6px}.yrn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.yrn b{font:700 13.5px var(--mono);flex:none}
+.yrc{display:grid;grid-template-columns:repeat(12,1fr);gap:2px}.yrc button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 0;border-radius:6px;border:0;background:rgba(127,140,170,.09);color:var(--fg);font:600 9.5px var(--mono);cursor:pointer;min-width:0;overflow:hidden}.yrc button small{font:500 8.5px var(--sans);color:var(--mut)}.yrc button.g{background:color-mix(in srgb,var(--up) 20%,transparent)}
+
+/* encabezado: sin "Finanzas personales"; el punto de estado al lado del título; al bajar, título chico a la izquierda */
+#eb{display:none}
+.ttl{display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:8px;min-width:0}
+.ttl h1{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.ttl .eyebrow{flex:none}
+header.cmp .hrow{flex-wrap:nowrap}header.cmp .ttl{flex:1 1 auto}header.cmp h1{font-size:17px}header.cmp{padding-bottom:8px}
+/* menos vidrio: tarjetas con fondo sólido; el desenfoque queda en el encabezado y la barra de abajo */
+.card,.chart,.list,.grp,.gsec,.mcat .gsec,.msum,.hero,.tmd,.hyt{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* transición suave al cambiar de pantalla */
+@keyframes vin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#app.vin{animation:vin .22s ease-out}
+@media(prefers-reduced-motion:reduce){#app.vin{animation:none}}
+header.cmp .ttl{flex:1 1 0}header.cmp .hright{flex:none}header.cmp .stx span{display:none}header.cmp .stx{padding:4px}
