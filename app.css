@@ -892,3 +892,7 @@ header.cmp .ttl{flex:1 1 0}header.cmp .hright{flex:none}header.cmp .stx span{dis
 header.cmp h1{font-size:19px}
 header.cmp .hrow{gap:8px}
 @media(max-width:430px){header.cmp .yr button{width:24px}header.cmp .yr{padding:0 2px}header.cmp .hright{gap:4px}header.cmp .hright .fx{padding:6px}}
+/* alta de concepto: conceptos ya usados y meses */
+.scon{display:flex;flex-wrap:wrap;gap:6px;max-height:132px;overflow-y:auto;padding:2px}
+.scon .gchip{max-width:100%;padding:6px 10px}.scon .gchip small{font:500 11px var(--mono);color:var(--mut);margin-left:2px}
+.smg{display:flex;flex-wrap:wrap;gap:6px}.smg .chip{padding:6px 10px;font-size:12px}.smg .chip:disabled{opacity:1;cursor:default}
