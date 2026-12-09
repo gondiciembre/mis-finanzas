@@ -896,3 +896,9 @@ header.cmp .hrow{gap:8px}
 .scon{display:flex;flex-wrap:wrap;gap:6px;max-height:132px;overflow-y:auto;padding:2px}
 .scon .gchip{max-width:100%;padding:6px 10px}.scon .gchip small{font:500 11px var(--mono);color:var(--mut);margin-left:2px}
 .smg{display:flex;flex-wrap:wrap;gap:6px}.smg .chip{padding:6px 10px;font-size:12px}.smg .chip:disabled{opacity:1;cursor:default}
+/* ítems indentados dentro de su categoría, con una guía del color de la categoría */
+.gc2 .list{position:relative;margin-left:14px;padding-left:18px;border-top:0!important}
+.gc2 .list::before{content:"";position:absolute;left:3px;top:4px;bottom:10px;width:2px;border-radius:2px;background:color-mix(in srgb,var(--cc,var(--mut)) 45%,transparent)}
+.gc2 .list .row{padding-left:4px}
+.gc2 .list .row+.row{border-top:1px solid var(--line)}
+.gc2 .list .add{padding-left:4px}
