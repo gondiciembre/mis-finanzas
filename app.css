@@ -967,3 +967,19 @@ header.cmp .hrow{gap:8px}
 .ahm span em{position:absolute;left:-3px;right:-3px;height:2px;margin-bottom:-1px;background:var(--fg);opacity:.55;border-radius:2px}.ahm small{font:500 10.5px var(--mono);color:var(--mut)}
 .fxnav{display:inline-flex;align-items:center;gap:4px}.fxnav b{min-width:118px;text-align:center;font-size:15px}.fxnav button{display:flex;align-items:center;justify-content:center;padding:0!important;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:18px;line-height:1}
 #sub button.dot{position:relative}#sub button.dot::after{content:"";position:absolute;top:5px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--dn)}
+/* ---------- Cobros: calendario ---------- */
+.cbcal .chips{margin-bottom:6px}
+.cgr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+@media(min-width:760px){.cgr{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(min-width:1100px){.cgr{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.cgc{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 10px 9px;border-radius:var(--r-tile);border:1px solid var(--gl);background:var(--panel);color:var(--fg);text-align:left;min-width:0}
+.cgc small{font:600 11.5px var(--sans);color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.cgc b{font:700 16px var(--mono);line-height:1.2}
+.cgc .cgb{display:flex;gap:2px;width:100%;height:6px;border-radius:99px;background:rgba(127,140,170,.12);overflow:hidden}.cgc .cgb i{display:block;height:100%}
+.cgc em{font:500 10.5px var(--sans);font-style:normal;color:var(--mut);white-space:nowrap}
+.cgc.z b{color:var(--dim)}.cgc.past{opacity:.6}
+.cgc.now small{color:var(--acc)}
+.cgc.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset;background:color-mix(in srgb,var(--acc) 7%,var(--panel));opacity:1}
+.cleg{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:10px;font:500 12px var(--sans)}.cleg span{display:inline-flex;align-items:center;gap:6px}.cleg i{width:9px;height:9px;border-radius:3px;display:inline-block}.cleg .mutc{margin-left:auto;font-family:var(--mono)}
+.cbsel{margin-top:12px}.cbsel .mh{display:flex;justify-content:space-between;padding:12px 16px;font-weight:700;border-bottom:1px solid var(--line)}
+.cdot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.cgc .cgb{flex:none!important;height:6px!important;min-height:6px;margin:2px 0}
