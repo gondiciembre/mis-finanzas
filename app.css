@@ -942,6 +942,4 @@ header.cmp .hrow{gap:8px}
  @keyframes fade{from{opacity:0}to{opacity:1}}
 }
 .hyrh span{white-space:nowrap}.hyrh small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(min-width:900px){#nav .nsub2{display:flex;flex-direction:column;gap:1px;margin:0 0 4px 12px;padding-left:8px;border-left:1px dashed var(--line2)}
- #nav .nsub2 button{font-size:12.5px!important;padding:5px 10px!important}
- #nav .nsub2 button.on::before{left:-9px}}
+
