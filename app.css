@@ -913,3 +913,13 @@ header.cmp .hrow{gap:8px}
 .hyda{display:flex;flex-direction:column;min-width:0}.hyda small{font:600 12px var(--sans);color:var(--mut);text-transform:uppercase;letter-spacing:.08em}.hyda b{font:700 24px/1.15 var(--sans);letter-spacing:-.01em;margin-top:2px}
 .hyhd .wxl{background:none;border:0;padding:0;gap:8px;text-align:right}.hyhd .wxi{font-size:34px}.wxtx{display:flex;flex-direction:column;align-items:flex-end}.hyhd .wxtx b{font:700 24px/1.1 var(--mono)}.wxtx small{font:500 12px var(--sans);color:var(--mut);white-space:nowrap}
 .hyhd .wxtx small{white-space:normal;max-width:140px;text-align:right}
+.hyc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:12px;padding:12px 14px;border-radius:18px;border:1px solid var(--gl);background:var(--panel);color:var(--fg)}
+.hyc small{display:block;font:600 12px var(--sans);color:var(--mut)}.hyc .hycv{display:block;font:700 22px/1.15 var(--mono);margin:2px 0}.hyc>div>span{display:block;font:600 12px var(--mono)}
+.hynw{justify-content:space-between}.hysp{display:block}
+.hyrit{display:block}.hyrh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.hyrh span{font:600 12px var(--mono)}
+.hyrb{position:relative;height:10px;border-radius:99px;background:rgba(127,140,170,.14);margin:10px 0 8px}.hyrb i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}.hyrb i.tot{background:color-mix(in srgb,var(--eg,var(--dn)) 30%,transparent)}.hyrb i.pd{background:var(--eg,var(--dn))}
+.hyrb em{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--fg);opacity:.7;border-radius:2px}
+.hyrl{display:flex;justify-content:space-between;gap:8px;font:500 12px var(--sans)}.hyrl b{font:700 13px var(--mono)}
+.hyuva b{display:block;font:700 17px var(--sans);margin:1px 0}.hyuva .mutc{display:block;font:500 11px var(--sans)}
+.hydot{flex:none;width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 5px color-mix(in srgb,currentColor 18%,transparent)}.hydot.up{background:var(--up);color:var(--up)}.hydot.dn{background:var(--dn);color:var(--dn)}.hydot.nt{background:#e0a526;color:#e0a526}
+.hyg3{position:relative;flex:none;width:64px;height:8px;border-radius:99px;background:linear-gradient(90deg,var(--up),#e0a526,var(--dn))}.hyg3 i{position:absolute;top:-3px;width:4px;height:14px;margin-left:-2px;border-radius:2px;background:var(--fg)}
