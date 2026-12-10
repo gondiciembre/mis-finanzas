@@ -823,7 +823,7 @@ function vMes(){
   if(sk!=curSec){if(curSec){flushC();h+=`</div>`}curSec=sk;const s=secT[sk],key='__'+sk;secClosed=false;const rest=s.sum-s.dn;
    h+=`<div class="msec ${sk}">`}
   if(secClosed)continue;
-  const vis=rs.filter(([x])=>{const a=x.a[mo]||0;if(x.rsu&&!a)return false;/* vesting y dividendos: solo los meses en que cobrás */if(MQ&&!x.n.toLowerCase().includes(MQ.toLowerCase()))return false;return MFIL=='pend'?a&&!x.p[mo]:MFIL=='paid'?x.p[mo]&&a:true});if((MFIL!='all'||MQ)&&!vis.length)continue;
+  const vis=rs.filter(([x])=>{const a=x.a[mo]||0;if(x.rsu&&!a)return false;/* vesting y dividendos: solo los meses en que cobrás */if((x.sac||x.n==SAC_CFG.row)&&mo!=6&&mo!=11)return false;/* SAC: solo julio y diciembre */if(MQ&&!x.n.toLowerCase().includes(MQ.toLowerCase()))return false;return MFIL=='pend'?a&&!x.p[mo]:MFIL=='paid'?x.p[mo]&&a:true});if((MFIL!='all'||MQ)&&!vis.length)continue;
   const sum=rs.reduce((a,[x])=>a+(x.a[mo]||0),0),dn=rs.reduce((a,[x])=>a+(x.p[mo]?x.a[mo]||0:0),0),rest=sum-dn,pend=rs.filter(([x])=>x.a[mo]&&!x.p[mo]).length,closed=col.includes(gOk(c.id))||(!pend&&MFIL=='all'&&!MQ&&!opnM.includes(gOk(c.id)));
   if(!sum&&!MQ)continue;
   cb+=`<div class="sec gsec gc2${closed?' closed':''}${pend?'':' ok'}" style="--cc:${cc}"><button class="gsh" data-gtg="${esc(c.id)}" aria-expanded="${!closed}"><span class="gcic" style="--cc:${cc}" aria-hidden="true">${catIco(c)}</span><span class="gn2"><b>${esc(c.n)}</b><small>${pend?pend+(pend>1?' pendientes':' pendiente'):'✓ al día'}${rest&&dn?' · total $ '+short(sum):''}</small></span>
