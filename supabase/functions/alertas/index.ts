@@ -257,12 +257,16 @@ async function news(Q: Any[]) {
 // ---------- envío ----------
 async function sendTo(uid: string, push: Any, list: Alert[], keys: Any) {
   webpush.setVapidDetails("mailto:alertas@mis-finanzas.app", keys.publicKey, keys.privateKey);
-  let subs = push.subs || [], dead = 0;
+  let subs = push.subs || [], dead = 0; const res: Any[] = [];
   const msgs = list.length > 4 ? [{ title: `${list.length} avisos de Finanzas Gonzo`, body: list.map((a) => a.title).join(" · "), tag: "resumen", url: "#" }] : list;
   for (const m of msgs) for (const s of subs) {
-    try { await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, JSON.stringify({ title: m.title, body: m.body, tag: m.tag, url: m.url }), { TTL: 6 * 3600, urgency: "high" }); }
-    catch (e: Any) { if (e && (e.statusCode == 404 || e.statusCode == 410)) { s.dead = 1; dead++; } }
+    const dev = String(s.endpoint || "").slice(-8);
+    try { const r = await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, JSON.stringify({ title: m.title, body: m.body, tag: m.tag, url: m.url }), { TTL: 6 * 3600, urgency: "high" }); res.push({ dev, st: r && r.statusCode }); }
+    catch (e: Any) { res.push({ dev, st: e && e.statusCode, err: String((e && (e.body || e.message)) || e).slice(0, 200) }); console.error("push", dev, e && e.statusCode, e && (e.body || e.message));
+      if (e && (e.statusCode == 404 || e.statusCode == 410)) { s.dead = 1; dead++; } }
   }
+  // registro del último envío, para diagnosticar avisos que no llegan
+  try { await setState("pushlog:" + uid, { at: new Date().toISOString(), n: msgs.length, res }); } catch (_) { /* sin registro */ }
   if (dead) { subs = subs.filter((s: Any) => !s.dead); await SB.from("docs").update({ data: { ...push, subs }, updated_at: new Date().toISOString() }).eq("user_id", uid).eq("id", "push"); }
   // historial dentro de la app
   const { data: ad } = await SB.from("docs").select("data").eq("user_id", uid).eq("id", "alerts").maybeSingle();
@@ -270,7 +274,7 @@ async function sendTo(uid: string, push: Any, list: Alert[], keys: Any) {
   await SB.from("docs").upsert({ user_id: uid, id: "alerts", data: { items, u: Date.now() }, updated_at: new Date().toISOString() }, { onConflict: "user_id,id" });
 }
 
-const FNVER = "2026-12-04";
+const FNVER = "2026-12-09";
 // ---------- Agua (Debitia): el 1° de cada mes lee el total de la cuenta y lo deja en el doc "agua" ----------
 async function aguaRun(uid: string, led: Any, force = false) {
   const A = led && led.agua; if (!A || !A.url || !/^https:\/\/[a-z0-9.-]*debitia\.com\//i.test(A.url)) return null;
@@ -342,6 +346,14 @@ Deno.serve(async (req) => {
         await sendTo(u.user.id, p.data, R, await vapid()); return json({ sent: 1, mes: R[0].title.replace("Cómo cerró ", "") }); }
       await sendTo(u.user.id, p.data, [{ key: "test", cat: "test", title: "Notificaciones activadas", body: "Finanzas Gonzo te va a avisar de movimientos fuertes, el crédito UVA y decisiones pendientes.", tag: "test", url: "#" }], await vapid());
       return json({ ok: true, devices: p.data.subs.length });
+    }
+    // diagnóstico: manda un aviso de prueba a todos los dispositivos y devuelve qué respondió cada uno (solo con el secreto del servidor)
+    if (op == "diag") {
+      const { data: sec } = await SB.from("app_secret").select("v").eq("k", "cron").maybeSingle();
+      if (!sec || body.s !== sec.v) return json({ error: "No autorizado" }, 401);
+      const { data: rows } = await SB.from("docs").select("user_id,data").eq("id", "push"); const out: Any[] = [];
+      for (const r of rows || []) { await sendTo(r.user_id, r.data || {}, [{ key: "diag", cat: "test", title: "Prueba de avisos", body: "Si ves esto, las notificaciones llegan al iPhone.", tag: "test", url: "#" }], await vapid()); out.push(await getState("pushlog:" + r.user_id)); }
+      return json({ ok: true, out });
     }
     // la revisión programada trae un secreto guardado en la base (tabla app_secret, solo accesible por el servidor)
     const { data: sec, error: se } = await SB.from("app_secret").select("v").eq("k", "cron").maybeSingle();
