@@ -752,7 +752,8 @@ function srchGo(g){closeSheet();if(g.hp!=null){sec='i';render();const p=S.inv.po
 function vGest(){const sm=n=>'$ '+short(n),due=gDue(),T=[];let H0='';
  /* tarjetas */
  try{let nx=null;tcCfg().cards.forEach(C=>{const R=tcLast(C.id);if(R&&R.vto&&R.vto>=TODAY&&!tcRow(C,R.vto.slice(0,7)).paid&&(!nx||R.vto<nx.R.vto))nx={C,R}});
-  T.push({t:'tc',n:'Tarjetas',ic:'card',big:nx?sm(tcParts(nx.R).pay):'—',sub:nx?nx.C.n+' · vence '+fd(nx.R.vto).slice(0,5):'sin vencimientos cargados',hot:nx&&nx.R.vto<=addDays0(TODAY,7),dot:tcInOf('tc').length||due.includes('tc')})}catch(e){T.push({t:'tc',n:'Tarjetas',ic:'card',big:'—',sub:''})}
+  const CS=tcCfg().cards,nxv=CS.map(C=>{const R=tcLast(C.id);if(!R||!R.vto)return null;const d=new Date(R.vto+'T12:00:00');d.setMonth(d.getMonth()+1);return d.toISOString().slice(0,10)}).filter(Boolean).sort()[0];
+  T.push({t:'tc',n:'Tarjetas',ic:'card',big:nx?sm(tcParts(nx.R).pay):CS.length?'✓':'—',sub:nx?nx.C.n+' · vence '+fd(nx.R.vto).slice(0,5):CS.length?(CS.length==1?'al día':'las '+CS.length+' al día')+(nxv?' · próximo resumen ≈ '+fd(nxv).slice(0,5):''):'cargá tus resúmenes en PDF',hot:nx&&nx.R.vto<=addDays0(TODAY,7),dot:tcInOf('tc').length||due.includes('tc')})}catch(e){T.push({t:'tc',n:'Tarjetas',ic:'card',big:'—',sub:''})}
  /* facturas */
  try{const L=(S.bills&&S.bills.list)||[],M=L.filter(b=>{const P=billPay(b);return P.d&&P.d.slice(0,7)==NOWK}),pd=b=>{const P=billPay(b),c=billCfg(b.prov),x=S.y[P.d.slice(0,4)]&&S.y[P.d.slice(0,4)].find(z=>z.n==c.row);return!!(x&&x.p[+P.d.slice(5,7)-1])},np=M.filter(b=>!pd(b));
   T.push({t:'fac',n:'Facturas',ic:'doc',big:np.length?sm(np.reduce((a,b)=>a+(billPay(b).a||0),0)):M.length?'✓':'—',sub:M.length?(np.length?np.length+' sin pagar de '+M.length:'todas pagas'):'sin facturas este mes',hot:due.includes('fac'),dot:tcInOf('fac').length||due.includes('fac')})}catch(e){}
