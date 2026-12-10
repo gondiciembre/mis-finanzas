@@ -3261,7 +3261,7 @@ function render(){navTrack();document.body.dataset.view=sec;prfApply();drawEye()
  if(!SB){$('#fxw').hidden=true;$('#yrw').hidden=$('#tabs').hidden=true;app.innerHTML=vSetup();return}
  if(!SESSION){$('#fxw').hidden=true;$('#yrw').hidden=$('#tabs').hidden=true;app.innerHTML=vLogin();return}
  if(!S){$('#fxw').hidden=true;$('#yrw').hidden=$('#tabs').hidden=true;app.innerHTML=SYNC=='wait'?splash(''):vImport();return}
- $('#fxw').hidden=!S.inv;if(S.inv)$('#fxw').innerHTML=`${LIVE.st=='ok'?'<i style="width:7px;height:7px;border-radius:50%;background:var(--up)"></i>':''}MEP <b>${mepE().toLocaleString('es-AR',{minimumFractionDigits:2})}</b>${Q&&Q.ts?'<span class="fxt"> · '+hhmm(Q.ts).slice(6)+'</span>':''}`;
+ $('#fxw').hidden=!S.inv||sec=='d';if(S.inv)$('#fxw').innerHTML=`${LIVE.st=='ok'?'<i style="width:7px;height:7px;border-radius:50%;background:var(--up)"></i>':''}MEP <b>${mepE().toLocaleString('es-AR',{minimumFractionDigits:2})}</b>${Q&&Q.ts?'<span class="fxt"> · '+hhmm(Q.ts).slice(6)+'</span>':''}`;
  $('#yl').textContent=yr;
  if(!S.y[yr])ensure(yr);
  $('#py').disabled=!S.y[yr-1];
