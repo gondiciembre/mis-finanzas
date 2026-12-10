@@ -2074,7 +2074,7 @@ function nwEdit(i){const it=(S.nw&&S.nw.items)||[],x=i>=0?it[i]:{n:'',v:'',cur:'
 function nwSave(i,t){const v=parse($('#nwv').value),n=$('#nwn').value.trim();if(!n||!(v>0)){toast('Completá nombre y valor.');return}S.nw=S.nw||{items:[]};const x={n,v,cur:$('#nwc').value,t,g:$('#nwg')?$('#nwg').value:'Deudas'};if(i>=0)S.nw.items[i]=x;else S.nw.items.push(x);closeSheet();save();render()}
 let HOY30=false;
 /* ---------- Inicio a tu gusto: qué bloques ver y en qué orden ---------- */
-const HOYB=[['disp','Disponible en cuenta'],['tiles','A pagar · por cobrar · cartera · cobros'],['docs','Documentos que faltan este mes'],['prox','Próximos 7 / 30 días'],['alr','Últimos avisos']];
+const HOYB=[['disp','Disponible en cuenta'],['tiles','A pagar · por cobrar · cartera · cobros'],['rsu','RSU a precio de hoy'],['docs','Documentos que faltan este mes'],['prox','Próximos 7 / 30 días'],['alr','Últimos avisos']];
 function hoyOrd(){const c=(S&&S.hoy)||{},o=(c.ord||[]).filter(k=>HOYB.some(b=>b[0]==k));HOYB.forEach(b=>{if(!o.includes(b[0]))o.splice(HOYB.findIndex(z=>z[0]==b[0]),0,b[0])});return o.map(k=>({k,n:HOYB.find(b=>b[0]==k)[1],off:(c.off||[]).includes(k)}))}
 function hoyAct(){return`<div class="hyact">${upBtn()}<button class="btn" data-srch="1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Buscar</button></div>`}
 function hoyDocs(){try{const L=docMonth(NOWK).filter(x=>!x.ok&&!x.skip);if(!L.length)return'';const hoy=+TODAY.slice(8,10);
@@ -2098,6 +2098,12 @@ function vHoy(){iolPoll(false);if(!LD)loanFetch(false);const N=nwCalc();nwRecord
   <button class="hyt up" data-grp="g"><small>Por cobrar</small><b>${HIDE?'•••':sm(sPi)}</b><span>${pi.length?esc(pi.sort((a,b)=>b.a-a.a)[0].n):'todo cobrado ✓'}</span></button>
   <button class="hyt ${dP==null?'':dP>=0?'up sft':'dn sft'}" data-sec="i"><small>Cartera <em class="stamp">${pxStamp()}</em></small><b>${P&&P.T?(HIDE?'•••':CURM=='ars'?'$ '+short(P.T*m):'US$ '+short(P.T)):'—'}</b><span class="${dP!=null&&dP<0?'neg':'pos'}">${P&&dP!=null?(P.D>=0?'+':'−')+usd(Math.abs(P.D))+' · '+(dP>=0?'+':'−')+String(Math.abs(dP).toFixed(2)).replace('.',',')+'%':'—'}</span>${P&&dP!=null?`<em class="dctx">${dayCtx(P,dP)}</em>`:''}</button>
   <button class="hyt" data-sec="c"><small>Cobros del mes</small><b>${HIDE?'•••':usd(cob)}</b><span>renta y RSU</span></button></div>`;
+ // RSU sin vestear valuadas al precio de hoy de la acción
+ try{const R=S.inv&&S.inv.rsu;if(R&&R.g&&RTK()){const px=rsuPx(),q=R.g.filter(g=>g.vd>=TODAY).reduce((a,g)=>a+g.q,0),ch=rsuCh(),v=q*px,nt=1-R.tax/100,dv=ch!=null?v-v/(1+ch/100):null;
+  if(q&&px)BK.rsu=`<button class="hyrsu" data-sec="r"><div class="hyrt"><small>RSU ${esc(RCO())} · hoy</small><span class="rsuq"><b>${nfu.format(q)}</b><small>sin vestear</small></span></div>
+  <div class="hyrv"><small>US$</small>${HIDE?'•••':nfu.format(Math.round(v))}</div>
+  <div class="hyrd"><span>${esc(RTK())} ${usd2(px)}${ch!=null?` <b class="${ch>=0?'pos':'neg'}">${ch>=0?'+':'−'}${String(Math.abs(ch).toFixed(2)).replace('.',',')}%</b>`:''}</span>${dv!=null&&!HIDE?`<span class="${dv>=0?'pos':'neg'}">${dv>=0?'+':'−'}${usd(Math.abs(dv))} hoy</span>`:''}</div>
+  <div class="hyrn">Neto de ${R.tax}%: <b>${HIDE?'•••':usd(v*nt)}</b>${HIDE?'':' · '+money(v*nt*cclE())}</div></button>`}}catch(e){}
  // próximos 30 días
  const lim=addDays0(TODAY,30),ev=[];
  try{if(S.inv){flows().filter(f=>f.d<=lim).forEach(f=>ev.push({d:f.d,t:({r:'Renta',k:'Amortización',p:'Cupón nota',q:'Vence nota'})[f.ty]+' · '+f.t,v:usd(f.x),c:'up'}));rsuFlows().filter(f=>f.d<=lim).forEach(f=>ev.push({d:f.d,t:(f.ty=='v'?'Vesting':'Dividendo')+' RSU '+RTK(),v:usd(f.x),c:'up'}))}}catch(e){}
