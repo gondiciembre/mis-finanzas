@@ -269,7 +269,12 @@ function inflCard(hz){const i=infl()*100,an=(Math.pow(1+infl(),12)-1)*100;
  ${hz?`<div class="seg" style="flex:none;width:170px">${[12,24,36].map(n=>`<button data-lh="${n}" class="${(S.lh||24)==n?'on':''}">${n} m</button>`).join('')}</div>`:''}</div></div>`}
 document.addEventListener('input',e=>{if(e.target&&e.target.id=='infl'){const v=+e.target.value;$('#inflv').textContent=pcs(v);$('#infla').firstChild&&($('#infla').textContent='≈ '+pcs((Math.pow(1+v/100,12)-1)*100)+' anual · escenario para cuota, UVA y alquileres')}});
 document.addEventListener('change',e=>{if(e.target&&e.target.id=='infl'&&S){S.infl=+e.target.value;loanAuto();save();const y=scrollY;render();scrollTo(0,y)}});
-function vRent(){const R=S.rents||[];let h='';
+/* dólar oficial por mes (argentinadatos, venta). Meses futuros: el oficial de hoy */
+let OFI=null;try{OFI=JSON.parse(localStorage.getItem('fin-ofi')||'null')}catch(e){}
+let ofiRun=false;async function ofiFetch(){if(ofiRun||(OFI&&Date.now()-OFI.ts<12*36e5))return;ofiRun=true;try{const a=await fetch('https://api.argentinadatos.com/v1/cotizaciones/dolares/oficial',{cache:'no-store'}).then(r=>r.json());const m={};a.forEach(x=>{if(x.venta)m[x.fecha.slice(0,7)]=x.venta});OFI={ts:Date.now(),m};try{localStorage.setItem('fin-ofi',JSON.stringify(OFI))}catch(e){}if(sec=='g'&&tab=='alq')render()}catch(e){}ofiRun=false}
+const ofiNow=()=>(DOL&&DOL.t&&DOL.t.oficial&&DOL.t.oficial.v)||(Q&&Q.ofi)||0;
+const ofiAt=k=>k<NOWK&&OFI&&OFI.m[k]?OFI.m[k]:ofiNow();
+function vRent(){const R=S.rents||[];let h='';ofiFetch();
  if(!R.length)return`<div class="card">${emptyS(EIC.doc,'Todavía no cargaste alquileres','Cargá un contrato con su índice y cada cuántos meses ajusta: la app calcula el próximo monto, te avisa antes del ajuste y lo suma a tus ingresos.','<button class="btn pr" data-rented="-1">+ Agregar contrato</button>')}</div>`;
  {const V=R.filter(C=>C.start<=NOWK&&(!C.end||C.end>=NOWK)),mt=V.reduce((a,C)=>a+(rentAt(C,NOWK)||0),0);let nx=null;
   V.forEach(C=>{const ev=C.every||3,base=C.cur&&C.curF&&C.curF<=NOWK?C.curF:C.start,j=mDiff(base,NOWK),k=mAdd(base,ev*(Math.floor(j/ev)+1));if((!C.end||k<=C.end)&&(!nx||k<nx.k))nx={k,C}});
@@ -284,7 +289,8 @@ function vRent(){const R=S.rents||[];let h='';
   h+=`<div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:15px">${esc(C.name)}</b><span class="pill ${st[0]}">${st[1]}</span></div>
    <div class="mutc" style="font:500 12px var(--mono);margin-top:4px">${mFull(C.start)} → ${C.end?mFull(C.end):'sin fin'} · ajusta cada ${ev} meses</div>
    <div class="stat" style="margin-top:10px"><span>Monto inicial</span><b>${money(C.amt)}</b></div><div class="stat"><span>Hoy (estimado)</span><b>${cur?money(cur):'—'}</b></div><div class="stat"><span>${C.start>NOWK?'Primer ajuste':'Próximo ajuste'}${nx?' · '+mLab(nx):''}</span><b>${nx?money(rentAt(C,nx))+' <span class="pos">+'+pc0((Math.pow(1+infl(),ev)-1)*100)+'</span>':'—'}</b></div>
-   ${ks.length>1?barChart({cats:ks.map(mLab2),series:[{n:'Alquiler',col:'var(--c3)',vals:ks.map(k=>rentAt(C,k)),opi:ks.map(k=>k<NOWK?.45:1)}],fy:short,H:140,minW:ks.length>12?30:0,aria:'Alquiler proyectado',tip:j=>({t:mFull(ks[j]),r:[['var(--c3)','Alquiler',money(rentAt(C,ks[j]))],['','vs. inicial','+'+pc0((rentAt(C,ks[j])/C.amt-1)*100)]]})}):''}
+   ${ks.length>1?barChart({cats:ks.map(mLab2),series:[{n:'Alquiler',col:'var(--c3)',vals:ks.map(k=>rentAt(C,k)),opi:ks.map(k=>k<NOWK?.45:1)}],fy:short,H:140,minW:ks.length>12?30:0,aria:'Alquiler proyectado',tip:j=>({t:mFull(ks[j]),r:[['var(--c3)','Alquiler',money(rentAt(C,ks[j]))],['','En US$ oficial',ofiAt(ks[j])?usd(rentAt(C,ks[j])/ofiAt(ks[j])):'—'],['','vs. inicial','+'+pc0((rentAt(C,ks[j])/C.amt-1)*100)]]})}):''}
+   ${ks.length>1&&ofiNow()?(()=>{const u=ks.map(k=>rentAt(C,k)/ofiAt(k)),u0=u[0],uc=u[ks.indexOf(NOWK)]??u[u.length-1];return`<div class="hoyt" style="margin-top:10px"><b style="font-size:13px">En dólares al oficial</b><span class="mutc" style="font:600 12px var(--mono)">hoy ${usd(rentAt(C,NOWK)/ofiNow())}${u0?' · '+(uc>=u0?'+':'−')+pc0(Math.abs(uc/u0-1)*100)+' vs. inicio':''}</span></div>`+barChart({cats:ks.map(mLab2),series:[{n:'US$',col:'var(--c1)',vals:u,opi:ks.map(k=>k<NOWK?.45:1)}],fy:q=>usdS(q).replace('US$ ',''),H:110,minW:ks.length>12?30:0,aria:'Alquiler en dólares al oficial',tip:j=>({t:mFull(ks[j]),r:[['var(--c1)','En US$',usd(u[j])],['','Oficial',ofiAt(ks[j])?'$ '+f2u(ofiAt(ks[j])):'—']]})})})():''}
    ${C.end?`<div class="stat"><span>Quedan ${left} meses · cobro total estimado</span><b>${ms(ks.filter(k=>k>=NOWK).reduce((a,k)=>a+rentAt(C,k),0))}</b></div>`:''}
    <div class="hrow2"><button class="btn" data-rented="${i}">Editar</button></div></div>`});
  h+=`<button class="add" data-rented="-1" style="margin-top:12px">+ Agregar contrato</button>
@@ -3372,7 +3378,7 @@ document.addEventListener('click',e=>{
  if(d.cmk){e.preventDefault();const dt=t.parentElement;CMX[d.cmk]=!dt.open;dt.open=!dt.open;return}
  if(d.cmx){const o=d.cmx=='1';document.querySelectorAll('#app details.cmh').forEach(x=>{x.open=o;CMX[x.querySelector('summary').dataset.cmk]=o});return}
  if(d.anag){ANAG=d.anag;return render()}
- if(d.close){if(e.target===t||t.tagName=='BUTTON')closeSheet();return}
+ if(d.close){/* cerrar tocando afuera solo si el toque también empezó afuera: al seleccionar texto en un campo y soltar fuera, no se cierra */if((e.target===t&&downT===t)||t.tagName=='BUTTON')closeSheet();return}
  if(d.grp){if(d.grp=='x'){sec='g';tab='gest'}else{sec=(lastSub[d.grp]&&GRP[d.grp].includes(lastSub[d.grp]))?lastSub[d.grp]:GRP[d.grp][0];if(sec=='g'&&isGest())tab='mes'}try{localStorage.setItem('gastos-sec',sec)}catch(x){}render();scrollTo(0,0);return}
  if(d.sec){sec=d.sec;lastSub[grpOf(sec)]=sec;try{localStorage.setItem('fin-sub',JSON.stringify(lastSub))}catch(x){}try{localStorage.setItem('gastos-sec',sec)}catch(x){}render();scrollTo(0,0);return}
  if(d.msave)return runM();
@@ -3540,6 +3546,7 @@ async function boot(){
  render();liveFetch(true);liveLoop();
  if(SESSION&&!SESSION.offline)await loadRemote()}
 boot();
+let downT=null;document.addEventListener('pointerdown',e=>{downT=e.target},true);
 
 /* swipe lateral entre submenús del módulo */
 (()=>{let sx=0,sy=0,st=0,ok=false,edge=false;
