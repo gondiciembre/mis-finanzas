@@ -909,3 +909,6 @@ header.cmp .hrow{gap:8px}
 .hyrt{display:flex;justify-content:space-between;align-items:center;gap:8px}.hyrt>small{font:600 12px var(--sans);color:var(--mut)}
 .hyrd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:6px;font:600 12px var(--mono)}.hyrv{font:700 24px/1.1 var(--mono);letter-spacing:-.01em}
 .rsuq.sm{padding:3px 9px}.rsuq.sm b{font-size:15px}.rsuq.sm small{font-size:11px}
+.hyhd{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px;padding:14px 16px;border-radius:20px;border:1px solid var(--gl);background:linear-gradient(120deg,color-mix(in srgb,var(--acc) 14%,var(--panel)),var(--panel) 65%)}
+.hyda{display:flex;flex-direction:column;min-width:0}.hyda small{font:600 12px var(--sans);color:var(--mut);text-transform:uppercase;letter-spacing:.08em}.hyda b{font:700 24px/1.15 var(--sans);letter-spacing:-.01em;margin-top:2px}
+.hyhd .wxl{background:none;border:0;padding:0;gap:8px;text-align:right}.hyhd .wxi{font-size:34px}.wxtx{display:flex;flex-direction:column;align-items:flex-end}.hyhd .wxtx b{font:700 24px/1.1 var(--mono)}.wxtx small{font:500 12px var(--sans);color:var(--mut);white-space:nowrap}

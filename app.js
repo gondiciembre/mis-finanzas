@@ -2086,7 +2086,8 @@ function hoySet(fn){S.hoy=S.hoy||{};const o=hoyOrd();S.hoy.ord=o.map(x=>x.k);S.h
 function vHoy(){iolPoll(false);if(!LD)loanFetch(false);const N=nwCalc();nwRecord(N);const nm=NOWM(),m=N.m,d0=new Date(TODAY+'T12:00:00');
  const dia=d0.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});let P=null;try{P=S.inv?port():null}catch(e){}
  const dP=P&&P.T?P.D/(P.T-P.D)*100:null,ccl=cclE(),cj=m&&ccl?(ccl/m-1)*100:null,sm=n=>CURM=='usd'?(n<0?'−':'')+'US$ '+short(Math.abs(n)/m):(n<0?'−':'')+'$ '+short(Math.abs(n));
- let h=`<div class="hoyh wxrow"><span>${dia.charAt(0).toUpperCase()+dia.slice(1)}</span>${wxLine()}</div>`+curSeg()+closeCard();
+ const wdN=d0.toLocaleDateString('es-AR',{weekday:'long'}),dmN=d0.toLocaleDateString('es-AR',{day:'numeric',month:'long'});
+ let h=`<div class="hyhd"><div class="hyda"><small>${wdN.charAt(0).toUpperCase()+wdN.slice(1)}</small><b>${dmN}</b></div>${wxLine()}</div>`+curSeg()+closeCard();
  // este mes: disponible + avance + proyección
  const t=S.y[nm.y]?tot(nm.m,nm.y):null,B=S.y[nm.y]?bal(nm.m,nm.y):{real:0,est:0},b=B.real,pend=[];if(S.y[nm.y])S.y[nm.y].forEach(x=>{if(x.end!=null&&nm.m>=x.end)return;const a=x.a[nm.m]||0;if(a&&!x.p[nm.m])pend.push({n:x.n,a,in:x.s=='in'})});
  const pi=pend.filter(x=>x.in),pe=pend.filter(x=>!x.in),sPi=pi.reduce((a,x)=>a+x.a,0),sPe=pe.reduce((a,x)=>a+x.a,0),prog=t?Math.round((t.id+t.ed)/((t.i+t.e)||1)*100):0;
@@ -2217,7 +2218,7 @@ async function wxFetch(force){const L=S&&S.wx;if(!L||wxBusy)return;if(!force&&WX
   const j=await fetch(u).then(r=>r.json());if(j&&j.current){WX={k:L.lat+','+L.lon,ts:Date.now(),c:j.current,h:j.hourly,d:j.daily};try{localStorage.setItem('fin-wx',JSON.stringify(WX))}catch(e){}const el=$('#wxl');if(el)el.outerHTML=wxLine();if($('.sheet[data-wxs]'))wxSheet()}}catch(e){}wxBusy=false}
 function wxLine(){const L=S&&S.wx;if(!L)return`<button class="wxl" id="wxl" data-wxcfg="1" aria-label="Agregar el clima">＋ clima</button>`;
  if(!WX||!WX.c){wxFetch();return`<span class="wxl" id="wxl">…</span>`}if(Date.now()-WX.ts>15*60e3)setTimeout(()=>wxFetch(),50);
- const c=WX.c,i=wxI(c.weather_code,c.is_day),d=WX.d;return`<button class="wxl" id="wxl" data-wx="1" aria-label="Clima en ${esc(L.n)}: ${Math.round(c.temperature_2m)} grados, ${i[1]}"><span class="wxi">${i[0]}</span><b>${Math.round(c.temperature_2m)}°</b><span class="mutc">${d?Math.round(d.temperature_2m_max[0])+'° / '+Math.round(d.temperature_2m_min[0])+'°':''}</span></button>`}
+ const c=WX.c,i=wxI(c.weather_code,c.is_day),d=WX.d;return`<button class="wxl" id="wxl" data-wx="1" aria-label="Clima en ${esc(L.n)}: ${Math.round(c.temperature_2m)} grados, ${i[1]}"><span class="wxi">${i[0]}</span><span class="wxtx"><b>${Math.round(c.temperature_2m)}°</b><small>${esc(i[1])}${d?' · '+Math.round(d.temperature_2m_max[0])+'°/'+Math.round(d.temperature_2m_min[0])+'°':''}</small></span></button>`}
 function wxSheet(){const L=S.wx;if(!WX||!WX.c)return wxFetch(true);const c=WX.c,i=wxI(c.weather_code,c.is_day),H=WX.h,D=WX.d,now=Date.now();mfn=null;
  const hs=[];for(let k=0;k<H.time.length&&hs.length<12;k++){const t=Date.parse(H.time[k]+':00-03:00');if(t<now-36e5)continue;hs.push(k)}
  const DN=['dom','lun','mar','mié','jue','vie','sáb'];
