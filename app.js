@@ -999,13 +999,13 @@ function rtop(x,y,w,h,r){if(h<=0)return'';r=Math.min(r,w/2,h);return `M${x},${y+
 /* línea con área degradada; o={vals,tips,xl:[[i,label]],col,fy,H,base0,zero,aria} */
 function lineChart(o){const W=370,H=o.H||135,L=46,Rr=10,T=10,B=22,v=o.vals,n=v.length,col=o.col||'var(--c1)',id='lg'+(++GID);
  if(n<2)return'';let lo=Math.min(...v),hi=Math.max(...v);if(o.base0){lo=Math.min(0,lo);hi=Math.max(0,hi)}
- const pad=(hi-lo)*.06;const tk=ticks(lo-(o.base0?0:pad),hi+pad),A=tk[0],Bv=tk[tk.length-1];
+ const pad=(hi-lo)*.06;const tk=ticks(lo-(o.base0?0:pad),hi+pad,3),A=tk[0],Bv=tk[tk.length-1];
  const X=i=>L+i*(W-L-Rr)/(n-1),Y=q=>T+(1-(q-A)/(Bv-A))*(H-T-B),P=v.map((q,i)=>[X(i),Y(q)]),base=Y(Math.max(A,Math.min(0,Bv)));
  let s=`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${col};stop-opacity:.32"/><stop offset="1" style="stop-color:${col};stop-opacity:0"/></linearGradient></defs>`;
  tk.forEach(q=>{s+=`<line class="gl" x1="${L}" x2="${W-Rr}" y1="${Y(q)}" y2="${Y(q)}"/><text class="ax" x="${L-8}" y="${Y(q)+3}" text-anchor="end">${o.fy(q)}</text>`});
  if(o.zero&&A<0&&Bv>0)s+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--mut)" stroke-width="1" opacity=".6"/>`;
  const d=mono(P),bY=o.base0?Y(Math.max(A,0)):H-B;
- s+=`<path d="${d}L${P[n-1][0].toFixed(1)},${bY}L${P[0][0].toFixed(1)},${bY}Z" fill="url(#${id})"/><path d="${d}" fill="none" style="stroke:${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+ s+=`<path d="${d}L${P[n-1][0].toFixed(1)},${bY}L${P[0][0].toFixed(1)},${bY}Z" fill="url(#${id})" class="lar"/><path class="lnp" pathLength="1" d="${d}" fill="none" style="stroke:${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
  s+=`<circle cx="${P[n-1][0]}" cy="${P[n-1][1]}" r="4.5" style="fill:${col};stroke:var(--panel)" stroke-width="2"/>`;
  (o.xl||[]).forEach(([i,t])=>{s+=`<text class="ax" x="${X(i)}" y="${H-6}" text-anchor="${i==0?'start':i==n-1?'end':'middle'}">${t}</text>`});
  if(o.tips){const sw=(W-L-Rr)/(n-1);v.forEach((q,i)=>{s+=`<g class="hp" data-tip="${tipA(o.tips(i))}"><rect x="${X(i)-sw/2}" y="${T}" width="${sw}" height="${H-T-B}" fill="transparent"/><line class="xh" x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${H-B}"/><circle class="hd" cx="${X(i)}" cy="${P[i][1]}" r="4.5" style="fill:${col};stroke:var(--panel)" stroke-width="2"/></g>`})}
@@ -1013,16 +1013,16 @@ function lineChart(o){const W=370,H=o.H||135,L=46,Rr=10,T=10,B=22,v=o.vals,n=v.l
 /* barras: o={cats,series:[{n,col,vals,op}],stacked,fy,H,minW,top:fn(i)->label,tip:fn(i)->obj} */
 function barChart(o){const n=o.cats.length,W=Math.max(370,o.minW?n*o.minW+60:0),H=o.H||145,L=48,Rr=8,T=16,B=22,S=o.series;
  const tot=o.cats.map((_,i)=>o.stacked?S.reduce((a,s)=>a+(s.vals[i]||0),0):Math.max(...S.map(s=>s.vals[i]||0)));
- const tk=ticks(0,Math.max(1,...tot)),mx=tk[tk.length-1],Y=q=>T+(1-q/mx)*(H-T-B),bw=(W-L-Rr)/n;
+ const tk=ticks(0,Math.max(1,...tot),3),mx=tk[tk.length-1],Y=q=>T+(1-q/mx)*(H-T-B),bw=(W-L-Rr)/n;
  const g=o.stacked?1:S.length,wide=o.stacked||g==1,barW=Math.min(wide?30:14,bw*(wide?.62:.36)),grpW=barW*g+(g-1)*2;
  let s='';tk.forEach(q=>{s+=`<line class="gl" x1="${L}" x2="${W-Rr}" y1="${Y(q)}" y2="${Y(q)}"/><text class="ax" x="${L-8}" y="${Y(q)+3}" text-anchor="end">${o.fy(q)}</text>`});
  if(o.ref&&o.ref.v>0&&o.ref.v<=mx){const y=Y(o.ref.v);s+=`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" style="stroke:var(--fg)" stroke-width="1" stroke-dasharray="4 4" opacity=".45"/><text class="axl" x="${L+6}" y="${y-5}" text-anchor="start" style="fill:var(--fg);opacity:.75;paint-order:stroke;stroke:var(--bg);stroke-width:3px">${o.ref.t}</text>`}
  const every=Math.ceil(n/(W/34));
  o.cats.forEach((c,i)=>{const cx=L+bw*i+bw/2,x0=cx-grpW/2;let inner='';
   if(o.stacked){let y=Y(0);const segs=S.map(s=>({s,v:s.vals[i]||0})).filter(z=>z.v>0);segs.forEach((z,k)=>{const h=Math.max(1,(Y(0)-Y(z.v)));const top=k==segs.length-1;const gap=k>0?1.5:0;y-=h;
-    inner+=top?`<path d="${rtop(x0,y,barW,h-gap,4)}" style="fill:${z.s.col}" opacity="${(z.s.opi&&z.s.opi[i])||z.s.op||1}"/>`:`<rect x="${x0}" y="${y}" width="${barW}" height="${Math.max(0,h-gap)}" style="fill:${z.s.col}" opacity="${(z.s.opi&&z.s.opi[i])||z.s.op||1}"/>`});
+    inner+=top?`<path d="${rtop(x0,y,barW,h-gap,6)}" style="fill:${z.s.col}" opacity="${(z.s.opi&&z.s.opi[i])||z.s.op||1}"/>`:`<rect x="${x0}" y="${y}" width="${barW}" height="${Math.max(0,h-gap)}" style="fill:${z.s.col}" opacity="${(z.s.opi&&z.s.opi[i])||z.s.op||1}"/>`});
    if(o.top&&tot[i])inner+=`<text class="axl" x="${cx}" y="${y-5}" text-anchor="middle">${o.top(i)}</text>`}
-  else S.forEach((sr,k)=>{const q=sr.vals[i]||0;if(q<=0)return;const yy=Y(q);inner+=`<path d="${rtop(x0+k*(barW+2),yy,barW,Y(0)-yy,4)}" style="fill:${sr.col}" opacity="${(sr.opi&&sr.opi[i])||sr.op||1}"/>`});
+  else S.forEach((sr,k)=>{const q=sr.vals[i]||0;if(q<=0)return;const yy=Y(q);inner+=`<path d="${rtop(x0+k*(barW+2),yy,barW,Y(0)-yy,6)}" style="fill:${sr.col}" opacity="${(sr.opi&&sr.opi[i])||sr.op||1}"/>`});
   const tip=o.tip?` data-tip="${tipA(o.tip(i))}"`:'';
   s+=`<g class="bc"${tip}><rect class="band" x="${cx-bw/2+1}" y="${T}" width="${bw-2}" height="${H-T-B}" rx="6"/>${inner}${i%every==0?`<text class="ax" x="${cx}" y="${H-6}" text-anchor="middle">${c}</text>`:''}</g>`});
  const sv=`<svg viewBox="0 0 ${W} ${H}" ${W>370?`style="min-width:${Math.min(W,640)}px"`:''} role="img" aria-label="${esc(o.aria||'')}">${s}</svg>`;
@@ -2128,7 +2128,7 @@ function vHoy(){iolPoll(false);if(!LD)loanFetch(false);const N=nwCalc();nwRecord
  // ritmo de gasto: gasto estimado del mes contra el promedio de los 3 meses anteriores
  try{if(t&&t.e){const pr=[];for(let k=1;k<=3;k++){let y=nm.y,mo=nm.m-k;while(mo<0){mo+=12;y--}if(S.y[y]){const q=tot(mo,y).e;if(q)pr.push(q)}}
   if(pr.length){const av=pr.reduce((a,b)=>a+b,0)/pr.length,df=(t.e/av-1)*100,mx=Math.max(t.e,av)*1.08,cl=df>10?'neg':df<-5?'pos':'';
-   BK.rit=`<button class="hyc hyrit" data-grp="g"><div class="hyrh"><small>Gastos de ${MESL[nm.m].toLowerCase()}</small><span class="${cl}">${Math.abs(df)<3?'igual que tu promedio':(df>0?'▲ ':'▼ ')+String(Math.abs(df).toFixed(0))+'% '+(df>0?'más':'menos')+' que tu promedio'}</span></div>
+   BK.rit=`<button class="hyc hyrit" data-grp="g"><div class="hyrh"><small>Gastos de ${MESL[nm.m].toLowerCase()}</small><span class="${cl}">${Math.abs(df)<3?'igual que tu promedio':(df>0?'▲ ':'▼ ')+String(Math.abs(df).toFixed(0))+'% '+(df>0?'sobre':'bajo')+' tu promedio'}</span></div>
    <div class="hyrb"><i class="tot" style="width:${t.e/mx*100}%"></i><i class="pd" style="width:${t.ed/mx*100}%"></i><em style="left:${av/mx*100}%" title="Promedio"></em></div>
    <div class="hyrl"><span><b>${HIDE?'•••':sm(t.ed)}</b> pagado de ${HIDE?'•••':sm(t.e)}</span><span class="mutc">promedio ${HIDE?'•••':sm(av)}</span></div></button>`}}}catch(e){}
  // ¿conviene cancelar el crédito UVA? mismo indicador que la pantalla del crédito, con el MEP

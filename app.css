@@ -923,3 +923,22 @@ header.cmp .hrow{gap:8px}
 .hyuva b{display:block;font:700 17px var(--sans);margin:1px 0}.hyuva .mutc{display:block;font:500 11px var(--sans)}
 .hydot{flex:none;width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 5px color-mix(in srgb,currentColor 18%,transparent)}.hydot.up{background:var(--up);color:var(--up)}.hydot.dn{background:var(--dn);color:var(--dn)}.hydot.nt{background:#e0a526;color:#e0a526}
 .hyg3{position:relative;flex:none;width:64px;height:8px;border-radius:99px;background:linear-gradient(90deg,var(--up),#e0a526,var(--dn))}.hyg3 i{position:absolute;top:-3px;width:4px;height:14px;margin-left:-2px;border-radius:2px;background:var(--fg)}
+/* ---------- sistema común: bordes y espacios ---------- */
+:root{--r-card:20px;--r-tile:16px;--r-in:12px;--gap:12px}
+.card,.hero,.chart,.list,.grp,.gsec,.mcat,.msum,.hyhd,.hyrsu,.hyc,.hyev,.onkpis,.creco,.onc,.tmd,.mwk,.gpick,.gsts{border-radius:var(--r-card)}
+.hyt,.gti,.kpi,.hydl button,.cflow,.srcb,.ondbig div,.ondnext,.mrok,.msec>.msh,.shbig,.tct button,.fabg button,.toast{border-radius:var(--r-tile)}
+.hoymv div,.wxh>div,.dneed,.ibx,.gpi,.cs1,.cgrid div,.srcc,.mfg button,.cd,.hdg>div,.tmap,.mht,.mvi,.gcic,.oft{border-radius:var(--r-in)}
+.hyc,.hyrsu{padding:14px 16px}
+.hyrsu,.hyc,.hydl{margin-top:var(--gap)}
+/* ---------- gráficos: grilla suave y entrada animada ---------- */
+.gl{stroke:var(--line);stroke-dasharray:none;opacity:.55}
+.ax{fill:var(--dim);font:500 10.5px var(--mono)}
+@media (prefers-reduced-motion:no-preference){
+ #app.enter .bc path,#app.enter .bc rect:not(.band){transform-box:fill-box;transform-origin:50% 100%;animation:barUp .38s cubic-bezier(.2,.8,.3,1) both}
+ #app.enter .lnp{stroke-dasharray:1;animation:lnDraw .38s ease-out both}
+ #app.enter .lar{animation:fade .38s ease-out both}
+ @keyframes barUp{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+ @keyframes lnDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+ @keyframes fade{from{opacity:0}to{opacity:1}}
+}
+.hyrh span{white-space:nowrap}.hyrh small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
