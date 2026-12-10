@@ -2100,10 +2100,8 @@ function vHoy(){iolPoll(false);if(!LD)loanFetch(false);const N=nwCalc();nwRecord
   <button class="hyt" data-sec="c"><small>Cobros del mes</small><b>${HIDE?'•••':usd(cob)}</b><span>renta y RSU</span></button></div>`;
  // RSU sin vestear valuadas al precio de hoy de la acción
  try{const R=S.inv&&S.inv.rsu;if(R&&R.g&&RTK()){const px=rsuPx(),q=R.g.filter(g=>g.vd>=TODAY).reduce((a,g)=>a+g.q,0),ch=rsuCh(),v=q*px,nt=1-R.tax/100,dv=ch!=null?v-v/(1+ch/100):null;
-  if(q&&px)BK.rsu=`<button class="hyrsu" data-sec="r"><div class="hyrt"><small>RSU ${esc(RCO())} · hoy</small><span class="rsuq"><b>${nfu.format(q)}</b><small>sin vestear</small></span></div>
-  <div class="hyrv"><small>US$</small>${HIDE?'•••':nfu.format(Math.round(v))}</div>
-  <div class="hyrd"><span>${esc(RTK())} ${usd2(px)}${ch!=null?` <b class="${ch>=0?'pos':'neg'}">${ch>=0?'+':'−'}${String(Math.abs(ch).toFixed(2)).replace('.',',')}%</b>`:''}</span>${dv!=null&&!HIDE?`<span class="${dv>=0?'pos':'neg'}">${dv>=0?'+':'−'}${usd(Math.abs(dv))} hoy</span>`:''}</div>
-  <div class="hyrn">Neto de ${R.tax}%: <b>${HIDE?'•••':usd(v*nt)}</b>${HIDE?'':' · '+money(v*nt*cclE())}</div></button>`}}catch(e){}
+  if(q&&px)BK.rsu=`<button class="hyrsu" data-sec="r"><div class="hyrt"><small>RSU ${esc(RCO())} · neto hoy</small><span class="rsuq sm"><b>${nfu.format(q)}</b><small>sin vestear</small></span></div>
+  <div class="hyrd"><b class="hyrv">${HIDE?'•••':usd(v*nt)}</b>${dv!=null&&!HIDE?`<span class="${dv>=0?'pos':'neg'}">${dv>=0?'+':'−'}${usd(Math.abs(dv*nt))} · ${ch>=0?'+':'−'}${String(Math.abs(ch).toFixed(2)).replace('.',',')}%</span>`:''}</div></button>`}}catch(e){}
  // próximos 30 días
  const lim=addDays0(TODAY,30),ev=[];
  try{if(S.inv){flows().filter(f=>f.d<=lim).forEach(f=>ev.push({d:f.d,t:({r:'Renta',k:'Amortización',p:'Cupón nota',q:'Vence nota'})[f.ty]+' · '+f.t,v:usd(f.x),c:'up'}));rsuFlows().filter(f=>f.d<=lim).forEach(f=>ev.push({d:f.d,t:(f.ty=='v'?'Vesting':'Dividendo')+' RSU '+RTK(),v:usd(f.x),c:'up'}))}}catch(e){}
