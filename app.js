@@ -650,7 +650,7 @@ function fabGo(k){closeSheet();if(k=='docup')return docUpload();if(k=='srch')ret
 /* puntitos en la barra de abajo */
 function navDots(){if(!S||!SESSION)return;let g=false,i=false;try{g=docMonth(NOWK).some(x=>!x.ok&&!x.skip&&+TODAY.slice(8,10)>=x.day)||gDue().length>0||TCIN.length>0}catch(e){}
  try{if(S.inv){i=flows(TODAY).some(f=>f.d==TODAY)||(S.inv.rsu?rsuFlows(TODAY).some(f=>f.d==TODAY):false)}}catch(e){}
- const set=(k,on)=>{const b=document.querySelector('#nav>button[data-grp="'+k+'"]');if(b)b.classList.toggle('ndot',!!on)};set('x',g);set('i',i)}
+ const set=(k,on)=>{const b=document.querySelector('#nav>button[data-grp="'+k+'"]');if(b)b.classList.toggle('ndot',!!on)};set('x',g);set('i',false);/* cobro del día: el punto va en el submenú Cobros, no en Cartera */document.querySelectorAll('#sub [data-sec="c"],#nav [data-nv="c|"]').forEach(b=>b.classList.toggle('dot',!!i))}
 /* ---------- Gastos · Mes: por rubro, por día o calendario ---------- */
 let MVIEW=(()=>{try{const v=localStorage.getItem('fin-mview')||'res';return v=='cat'?'res':v}catch(e){return'res'}})(),CALD=null;
 function calEvents(k){const E=[],inM=d=>d&&d.slice(0,7)==k,k0=k+'-01';
