@@ -668,22 +668,18 @@ function calEvents(k){const E=[],inM=d=>d&&d.slice(0,7)==k,k0=k+'-01';
  try{if(k>=NOWK)docMonth(k).filter(x=>!x.ok&&!x.skip).forEach(x=>{const dd=Math.min(x.day||1,28);E.push({d:k+'-'+String(dd).padStart(2,'0'),t:'Llega '+x.n,v:'',c:'nt',doc:1,go:'gest'})})}catch(e){}
  return E.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)}
 const mviewSeg=()=>`<div class="mvw2"><div class="seg mvw">${[['res','Resumen'],['in','Ingresos'],['eg','Egresos']].map(([k,l])=>`<button class="${MVIEW==k?'on':''}" data-mview="${k}">${l}</button>`).join('')}</div><button class="mvi${MVIEW=='dia'?' on':''}" data-mview="dia" aria-label="Por día" title="Por día"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button class="mvi${MVIEW=='cal'?' on':''}" data-mview="cal" aria-label="Calendario" title="Calendario"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button></div>`;
-/* Mes · Resumen: disponible, lo que falta, ahorro, lo próximo y lo que cambió */
-function mesRes(by,dn,cap,inv,rate,done,b){const fp=R().filter(x=>!(x.end!=null&&mo>=x.end)&&x.a[mo]&&!x.p[mo]),pi=fp.filter(x=>x.s=='in').reduce((a,x)=>a+x.a[mo],0),pe=fp.filter(x=>x.s!='in').reduce((a,x)=>a+x.a[mo],0);
- const eT=R().filter(x=>x.s!='in'&&!(x.end!=null&&mo>=x.end)).reduce((a,x)=>a+(x.a[mo]||0),0),eD=R().filter(x=>x.s!='in'&&!(x.end!=null&&mo>=x.end)&&x.p[mo]).reduce((a,x)=>a+(x.a[mo]||0),0),iT=R().filter(x=>x.s=='in'&&!(x.end!=null&&mo>=x.end)).reduce((a,x)=>a+(x.a[mo]||0),0),iD=R().filter(x=>x.s=='in'&&!(x.end!=null&&mo>=x.end)&&x.p[mo]).reduce((a,x)=>a+(x.a[mo]||0),0);
- const bar=(k,l,d,t,c)=>`<button class="mrb" data-mview="${k}"><span><b>${l}</b><small>${t?(d>=t?'✓ '+(k=='in'?'todo cobrado':'todo pagado'):(k=='in'?'cobrado ':'pagado ')+'$ '+short(d)+' de $ '+short(t)):'sin montos'}</small></span><i class="mrbb"><i style="width:${t?Math.min(100,d/t*100):0}%;background:var(${c})"></i></i><em>›</em></button>`;
- return`<div class="card msum mres"><div class="k">Disponible · ${MESL[mo]}</div><div class="mrbig ${b.real<0?'neg':''}">${HIDE?'•••':(b.real<0?'−':'')+money(Math.abs(b.real))}</div>
- <div class="mrl">${pi?`Falta cobrar <b class="pos">$ ${short(pi)}</b>`:'<b class="pos">Todo cobrado</b>'} · ${pe?`falta pagar <b>$ ${short(pe)}</b>`:'<b class="pos">todo pagado</b>'}</div>
- ${bar('in','Ingresos',iD,iT,'--up')}${bar('eg','Egresos',eD,eT,'--eg')}
- <div class="mrsv"><span>${done?'Ahorro del mes':'Ahorro estimado'}</span><b class="${cap<0?'neg':'pos'}">${HIDE?'•••':(cap<0?'−':'')+'$ '+short(Math.abs(cap))}</b><small>${by.i?pc0(rate)+' del ingreso':''}${inv?' · invertido $ '+short(inv):''}</small></div></div>`}
-function mesResBody(){const k=ymK(yr,mo);let h='';
- const E=calEvents(k).filter(e=>!e.done&&e.c!='nt'),L=E.slice(0,6);
- const nd=R().filter(x=>!(x.end!=null&&mo>=x.end)&&x.a[mo]&&!x.p[mo]&&!E.some(e=>e.t.includes(x.n))).length;
- h+=`<div class="card" style="margin-top:12px"><div class="hoyt"><b>Lo próximo</b>${E.length>6?`<button class="btn" data-mview="dia">Ver todo</button>`:''}</div>${L.length?L.map(evRow).join(''):'<p class="note" style="margin:4px 0">Nada con fecha pendiente este mes.</p>'}${nd?`<button class="mrmore" data-mview="eg">+ ${nd} pendiente${nd>1?'s':''} sin fecha ›</button>`:''}</div>`;
- if(mo){const G={};R().forEach(x=>{if(x.s=='in'||x.end!=null&&mo>=x.end)return;const c=catOf(x);const g=G[c.id]=G[c.id]||{c,a:0,p:0};g.a+=x.a[mo]||0;g.p+=x.a[mo-1]||0});
-  const C=Object.values(G).filter(g=>g.a&&g.p&&Math.abs(g.a/g.p-1)>=.15).map(g=>({...g,d:(g.a/g.p-1)*100})).sort((a,b)=>Math.abs(b.a-b.p)-Math.abs(a.a-a.p)).slice(0,4);
-  if(C.length)h+=`<div class="card" style="margin-top:12px"><div class="hoyt"><b>Lo que cambió</b><span class="mutc" style="font-size:12px">vs ${MESL[mo-1].toLowerCase()}</span></div>${C.map(g=>`<div class="stat"><span><span class="gci">${catIco(g.c)}</span>${esc(g.c.n)}</span><b>$ ${short(g.a)} <small class="mutc">${g.d>0?'▲':'▼'} ${pc0(Math.abs(g.d))}</small></b></div>`).join('')}</div>`}
- return h}
+/* Mes · Resumen: el mes en grande, el disponible en cuenta y cuánto falta cobrar y pagar (mismo lenguaje que Inicio) */
+function mesRes(by,dn,cap,inv,rate,done,b){const live=x=>!(x.end!=null&&mo>=x.end),rs=R().filter(live),sum=(f)=>rs.filter(f).reduce((a,x)=>a+(x.a[mo]||0),0);
+ const iT=sum(x=>x.s=='in'),iD=sum(x=>x.s=='in'&&x.p[mo]),eT=sum(x=>x.s!='in'),eD=sum(x=>x.s!='in'&&x.p[mo]),pi=iT-iD,pe=eT-eD;
+ const nR=rs.filter(x=>x.a[mo]).length,nC=rs.filter(x=>x.a[mo]&&x.p[mo]).length,k=ymK(yr,mo),cur=k==NOWK,ld=new Date(yr,mo+1,0).getDate(),left=cur?ld-(+TODAY.slice(8,10)):0;
+ const st=cur?(left?`faltan ${left} ${left==1?'día':'días'}`:'último día'):k<NOWK?(nC>=nR&&nR?'mes cerrado ✓':'por cerrar'):'por venir',pc=nR?Math.round(nC/nR*100):0;
+ const pdR=eT?eD/eT:1,sg=n=>HIDE?'•••':(n<0?'−':'')+money(Math.abs(n)),ss=n=>HIDE?'•••':(n<0?'−':'')+'$ '+short(Math.abs(n));
+ const tile=(kk,l,p,d,t,c)=>`<button class="hyt mrt${p?'':' ok'}" data-mview="${kk}"><small>${l} ›</small><b class="${p?(kk=='in'?'pos':''):'pos'}">${p?ss(p):'✓'}</b><span>${t?(p?'de $ '+short(t)+' · '+Math.round(d/t*100)+'% '+(kk=='in'?'cobrado':'pagado'):(kk=='in'?'todo cobrado':'todo pagado')):'sin montos'}</span><i class="mrbb"><i style="width:${t?Math.min(100,d/t*100):0}%;background:var(${c})"></i></i></button>`;
+ return`<div class="mrhd${cur?' cur':''}"><div class="mrmo"><small>${yr} · ${st}</small><b>${MESL[mo]}</b></div><div class="mrpc"><b>${pc}%</b><small>${nC} de ${nR} confirmados</small></div></div>
+ <button class="hero hy1 mrhero" data-mview="dia"><div class="hyrw"><div style="flex:1;min-width:0"><div class="k">Disponible en cuenta</div><div class="hyb ${b.real<0?'neg':''}">${sg(b.real)}</div></div>${ring(pdR,Math.round(pdR*100)+'%','pagado',pdR>=1?'var(--up)':'var(--acc)')}</div>
+ <div class="hyr"><span>${done?'Ahorro':'Ahorro est.'} <b class="${cap<0?'neg':'pos'}">${ss(cap)}</b>${by.i?' · '+pc0(rate):''}</span><span>Fin de mes ≈ <b class="${b.est<0?'neg':'pos'}">${HIDE?'•••':(b.est>=0?'+':'')+ss(b.est)}</b></span></div></button>
+ <div class="hyg">${tile('in','Falta cobrar',pi,iD,iT,'--up')}${tile('eg','Falta pagar',pe,eD,eT,'--acc')}</div>
+ ${inv?`<div class="mrinv"><span>Ahorro e inversión</span><b>${ss(inv)}</b></div>`:''}`}
 function evRow(e){const late=e.c=='dn'&&!e.done&&e.d<TODAY;return`<button class="evr${e.done?' done':''}${e.c=='nt'?' nt':''}${late?' late':''}"${e.go?` data-docgo="${e.go}"`:''}><i class="evd ${late?'late':e.c}"></i><span class="evt">${esc(e.t)}${e.done?` <small>${e.c=='up'?'cobrado':'pagado'}</small>`:late?' <small class="neg">vencido</small>':''}</span><b class="${e.c=='up'?'pos':late?'neg':e.c=='nt'?'mutc':''}">${e.v?(e.c=='up'?'+':e.c=='dn'?'−':'')+e.v:''}</b></button>`}
 function vMesDia(){mchDraw();const k=ymK(yr,mo),E=calEvents(k),G={};E.forEach(e=>(G[e.d]=G[e.d]||[]).push(e));
  const pend=[];(S.y[yr]||[]).forEach(x=>{if(x.end!=null&&mo>=x.end)return;const a=x.a[mo]||0;if(a&&!x.p[mo]&&!E.some(e=>e.t.includes(x.n)))pend.push(x)});
@@ -853,7 +849,7 @@ function vMes(){
    <div class="bar"><i style="width:${pct}%;background:var(--c3)"></i></div>
    <div class="s">${cap<0?'Este mes los gastos superan a los ingresos.':inv?`${invD>=inv?'Destinaste':'Vas a destinar'} ${money(inv)} a ahorro e inversión (${pc0(rate>0?inv/by.i*100:0)} del ingreso) · ${left>=0?'te quedan '+money(left):'te pasaste por '+money(-left)}`:'Todavía no cargaste ahorro ni inversión este mes.'}</div>
    <div class="s" style="opacity:.75">${by.i?pc0(rate)+' del ingreso · ':''}Ingresos ${money(by.i)}${by.u?' (sin '+money(by.u)+' de uso de ahorros)':''} − gastos ${money(by.g)}${vest?` · incluye ${money(vest)} del vesting de ${RTK()}`:''}</div></div>`}
- if(MM=='res')return h+mesResBody();
+ if(MM=='res')return h;
  const all=R().map((x,i)=>[x,i]).filter(([x])=>!(x.end!=null&&mo>=x.end)&&(MM=='in')==(x.s=='in')),G={};
  all.forEach(([x,i])=>{const c=catOf(x);(G[c.id]=G[c.id]||{c,rs:[]}).rs.push([x,i])});
  const ord={i:0,u:1,g:2,a:3},L=cats(),ix=id=>{const j=L.findIndex(c=>c.id==id);return j<0?999:j};
