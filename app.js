@@ -668,6 +668,9 @@ function calEvents(k){const E=[],inM=d=>d&&d.slice(0,7)==k,k0=k+'-01';
  try{if(k>=NOWK)docMonth(k).filter(x=>!x.ok&&!x.skip).forEach(x=>{const dd=Math.min(x.day||1,28);E.push({d:k+'-'+String(dd).padStart(2,'0'),t:'Llega '+x.n,v:'',c:'nt',doc:1,go:'gest'})})}catch(e){}
  return E.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)}
 const mviewSeg=()=>`<div class="mvw2"><div class="seg mvw">${[['res','Resumen'],['in','Ingresos'],['eg','Egresos']].map(([k,l])=>`<button class="${MVIEW==k?'on':''}" data-mview="${k}">${l}</button>`).join('')}</div><button class="mvi${MVIEW=='dia'?' on':''}" data-mview="dia" aria-label="Por día" title="Por día"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button class="mvi${MVIEW=='cal'?' on':''}" data-mview="cal" aria-label="Calendario" title="Calendario"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button></div>`;
+/* encabezado del mes en grande (Resumen, Ingresos y Egresos) */
+function mrSt(){const k=ymK(yr,mo),cur=k==NOWK,ld=new Date(yr,mo+1,0).getDate(),left=cur?ld-(+TODAY.slice(8,10)):0;return cur?(left?`faltan ${left} ${left==1?'día':'días'}`:'último día'):k<NOWK?'mes pasado':'por venir'}
+function mrHead(st,rb,rs){return`<div class="mrhd"><div class="mrmo"><small>${rb?yr+' · ':''}${st}</small><b>${MESL[mo]}</b></div>${rb?`<div class="mrpc"><b>${rb}</b><small>${rs}</small></div>`:''}</div>`}
 /* Mes · Resumen: el mes en grande, el disponible en cuenta y cuánto falta cobrar y pagar (mismo lenguaje que Inicio) */
 function mesRes(by,dn,cap,inv,rate,done,b){const live=x=>!(x.end!=null&&mo>=x.end),rs=R().filter(live),sum=(f)=>rs.filter(f).reduce((a,x)=>a+(x.a[mo]||0),0);
  const iT=sum(x=>x.s=='in'),iD=sum(x=>x.s=='in'&&x.p[mo]),eT=sum(x=>x.s!='in'),eD=sum(x=>x.s!='in'&&x.p[mo]),pi=iT-iD,pe=eT-eD;
@@ -675,7 +678,7 @@ function mesRes(by,dn,cap,inv,rate,done,b){const live=x=>!(x.end!=null&&mo>=x.en
  const st=cur?(left?`faltan ${left} ${left==1?'día':'días'}`:'último día'):k<NOWK?(nC>=nR&&nR?'mes cerrado ✓':'por cerrar'):'por venir',pc=nR?Math.round(nC/nR*100):0;
  const pdR=eT?eD/eT:1,sg=n=>HIDE?'•••':(n<0?'−':'')+money(Math.abs(n)),ss=n=>HIDE?'•••':(n<0?'−':'')+'$ '+short(Math.abs(n));
  const tile=(kk,l,p,d,t,c)=>`<button class="hyt mrt${p?'':' ok'}" data-mview="${kk}"><small>${l} ›</small><b class="${p?(kk=='in'?'pos':''):'pos'}">${p?ss(p):'✓'}</b><span>${t?(p?'de $ '+short(t)+' en total':(kk=='in'?'todo cobrado':'todo pagado')):'sin montos'}</span><i class="mrbb"><i style="width:${t?Math.min(100,d/t*100):0}%;background:var(${c})"></i></i></button>`;
- return`<div class="mrhd${cur?' cur':''}"><div class="mrmo"><small>${yr} · ${st}</small><b>${MESL[mo]}</b></div><div class="mrpc"><b>${pc}%</b><small>${nC} de ${nR} confirmados</small></div></div>
+ return mrHead(st,pc+'%',nC+' de '+nR+' confirmados')+`
  <button class="hero hy1 mrhero" data-mview="dia"><div class="hyrw"><div style="flex:1;min-width:0"><div class="k">Disponible en cuenta</div><div class="hyb ${b.real<0?'neg':''}">${sg(b.real)}</div></div>${ring(pdR,Math.round(pdR*100)+'%','pagado',pdR>=1?'var(--up)':'var(--acc)')}</div>
  <div class="hyr"><span>${done?'Ahorro':'Ahorro est.'} <b class="${cap<0?'neg':'pos'}">${ss(cap)}</b>${by.i?' · '+pc0(rate):''}</span><span>Fin de mes ≈ <b class="${b.est<0?'neg':'pos'}">${HIDE?'•••':(b.est>=0?'+':'')+ss(b.est)}</b></span></div></button>
  <div class="hyg">${tile('in','Falta cobrar',pi,iD,iT,'--up')}${tile('eg','Falta pagar',pe,eD,eT,'--acc')}</div>
@@ -857,9 +860,9 @@ function vMes(){
  const col=gCol();
  const npend=all.filter(([x])=>x.a[mo]&&!x.p[mo]).length,ndone=all.filter(([x])=>x.a[mo]&&x.p[mo]).length;
  {const isI=MM=='in',sm=all.reduce((a,[x])=>a+(x.a[mo]||0),0),dd=all.reduce((a,[x])=>a+(x.p[mo]?x.a[mo]||0:0),0),rs=sm-dd;
-  h+=`<div class="card mtt ${isI?'in':'eg'}"><div class="mttk">${isI?'Ingresos':'Egresos'} · ${MESL[mo]}</div><div class="mttv">${HIDE?'•••':money(sm)}</div>
-  <div class="mttb"><i style="width:${sm?Math.min(100,dd/sm*100):0}%"></i></div>
-  <div class="mttr"><span><small>${isI?'Cobrado':'Pagado'}</small><b>${money(dd)}</b></span><span><small>${isI?'Falta cobrar':'Falta pagar'}</small><b class="${rs?(isI?'pos':''):'pos'}">${rs?money(rs):'✓ nada'}</b></span><span><small>Pendientes</small><b>${npend}</b></span></div></div>`}
+  const f=sm?dd/sm:1,pl=isI?'cobrado':'pagado',cl=isI?'var(--up)':'var(--acc)';
+  h+=mrHead((isI?'Ingresos':'Egresos')+' · '+mrSt())+`<div class="hero hy1 mrhero mtt2 ${isI?'in':'eg'}"><div class="hyrw"><div style="flex:1;min-width:0"><div class="k">${isI?'Ingresos del mes':'Egresos del mes'}</div><div class="hyb">${HIDE?'•••':money(sm)}</div></div>${ring(f,Math.round(f*100)+'%',pl,f>=1?'var(--up)':cl)}</div>
+  <div class="hyr"><span>${isI?'Cobrado':'Pagado'} <b>${HIDE?'•••':'$ '+short(dd)}</b></span><span>${isI?'Falta cobrar':'Falta pagar'} <b class="${rs?(isI?'pos':''):'pos'}">${rs?(HIDE?'•••':'$ '+short(rs)):'✓'}</b></span></div></div>`}
  h+=`<div class="mfil"><button class="${MFIL=='pend'?'on':''}" data-mfil="pend">Pendientes <i>${npend}</i></button><button class="${MFIL=='all'?'on':''}" data-mfil="all">Todos</button><button class="msr2${MQ!=null?' on':''}" data-mq="1" aria-label="Buscar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></div>${MQ!=null?`<input class="inp mqi" id="mqi" placeholder="Buscar concepto" value="${esc(MQ)}" autocomplete="off">`:''}`;
  /* vence esta semana (tarjetas y facturas con fecha, del mes que estás viendo) */
  if(0){const dw=new Date(TODAY+'T12:00:00Z').getUTCDay(),endW=addDays0(TODAY,(7-dw)%7),lim=addDays0(endW,7),W=[];const ixOf=n=>R().findIndex(z=>z.n==n);
