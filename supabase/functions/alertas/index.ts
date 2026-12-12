@@ -112,7 +112,7 @@ function rentAt(S: Any, C: Any, k: string) { if (k < C.start || (C.end && k > C.
 
 // ---------- reglas ----------
 type Alert = { key: string; cat: string; title: string; body: string; tag?: string; url?: string };
-const DEF = { on: { mv: true, fx: true, uva: true, cob: true, cobh: true, ont: true, rot: true, crd: true, res: true, tc: true, bill: true }, mv: 5, pm: 2, fx: 2, tir: 0.5, conc: 20, liq: 10, priv: true };
+const DEF = { on: { mv: true, fx: true, uva: true, cob: true, cobh: true, ont: true, rot: true, crd: true, res: true, tc: true, bill: true, ma: true }, mv: 5, pm: 2, fx: 2, tir: 0.5, conc: 20, liq: 10, priv: true };
 function rules(S: Any, cfg: Any, M: Any, st: Any): Alert[] {
   const A: Alert[] = [], now = nowART(), today = dISO(now), hh = now.getUTCHours() + now.getUTCMinutes() / 60, wd = now.getUTCDay(), mkt = wd >= 1 && wd <= 5 && hh >= 11 && hh <= 17.2;
   const on = { ...DEF.on, ...(cfg.on || {}) }, priv = cfg.priv !== false, money = (n: number) => priv ? "" : " (US$ " + nf(Math.round(n)) + ")", ars = (n: number) => priv ? "" : " · $ " + nf(Math.round(n));
@@ -233,6 +233,44 @@ function rules(S: Any, cfg: Any, M: Any, st: Any): Alert[] {
   return A;
 }
 
+// ---------- medias móviles: cruces 50/200 días y toques de la EMA de 100 semanas (una vez por día, después del cierre de Wall Street) ----------
+const USTK: Record<string, string> = { BRKB: "BRK-B", DISN: "DIS", GOGL: "GOOGL", BRKA: "BRK-A" };
+async function yHist(tk: string): Promise<{ d: string[]; c: number[] } | null> {
+  for (const host of ["query1", "query2"]) {
+    try {
+      const r = await fetch(`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(tk)}?range=5y&interval=1d`, { headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36" } });
+      if (!r.ok) continue; const j = await r.json(), R = j && j.chart && j.chart.result && j.chart.result[0]; if (!R || !R.timestamp) continue;
+      const q = R.indicators.quote[0], d: string[] = [], c: number[] = [];
+      R.timestamp.forEach((t: number, i: number) => { if (q.close[i] == null) return; d.push(new Date(t * 1000).toISOString().slice(0, 10)); c.push(q.close[i]); });
+      return { d, c };
+    } catch (_) { /* siguiente host */ }
+  }
+  return null;
+}
+const smaAt = (c: number[], n: number, i: number) => { if (i + 1 < n) return null; let s = 0; for (let k = i - n + 1; k <= i; k++) s += c[k]; return s / n; };
+function ema100w(d: string[], c: number[]) {
+  const W: number[] = []; let wk = "";
+  d.forEach((x, i) => { const t = new Date(x + "T12:00:00Z"), mon = dISO(new Date(t.getTime() - ((t.getUTCDay() + 6) % 7) * 864e5)); if (mon != wk) { W.push(c[i]); wk = mon; } else W[W.length - 1] = c[i]; });
+  if (W.length < 100) return null; const a = 2 / 101; let e = W.slice(0, 100).reduce((p, q) => p + q, 0) / 100; for (let i = 100; i < W.length; i++) e = W[i] * a + e * (1 - a); return e;
+}
+async function maAlerts(S: Any, cfg: Any, st: Any): Promise<Alert[]> {
+  const on = { ...DEF.on, ...(cfg.on || {}) }, I = S.inv, now = nowART(), today = dISO(now), hh = now.getUTCHours() + now.getUTCMinutes() / 60, wd = now.getUTCDay();
+  if (!I || !on.ma || wd < 1 || wd > 5 || hh < 19 || st.maDay == today) return [];
+  st.maDay = today; st.maNear = st.maNear || {};
+  const tk: Record<string, string> = {}; (I.pos || []).filter((h: Any) => h.k == "ced" && h.q > 0).forEach((h: Any) => tk[USTK[h.t] || h.t] = h.t); if (I.rsu && I.rsu.tk) tk[I.rsu.tk] = tk[I.rsu.tk] || I.rsu.tk + " (RSU)";
+  const A: Alert[] = [];
+  for (const [t, lab] of Object.entries(tk).slice(0, 30)) {
+    const H = await yHist(t); if (!H || H.c.length < 210) continue; const c = H.c, n = c.length - 1, ld = H.d[n], px = c[n];
+    const a50 = smaAt(c, 50, n)!, a200 = smaAt(c, 200, n)!, b50 = smaAt(c, 50, n - 1)!, b200 = smaAt(c, 200, n - 1)!, e = ema100w(H.d, c);
+    if (b50 <= b200 && a50 > a200) A.push({ key: `ma:${t}:gx:${ld}`, cat: "ma", title: `▲ ${lab}: cruce alcista`, body: `La media de 50 días (US$ ${nf(a50, 2)}) pasó arriba de la de 200 (US$ ${nf(a200, 2)}). Precio US$ ${nf(px, 2)}.`, tag: "ma-" + t, url: "#analisis" });
+    if (b50 >= b200 && a50 < a200) A.push({ key: `ma:${t}:dx:${ld}`, cat: "ma", title: `▼ ${lab}: cruce bajista`, body: `La media de 50 días (US$ ${nf(a50, 2)}) quedó debajo de la de 200 (US$ ${nf(a200, 2)}). Precio US$ ${nf(px, 2)}.`, tag: "ma-" + t, url: "#analisis" });
+    if (c[n - 1] <= b200 && px > a200) A.push({ key: `ma:${t}:u200:${ld}`, cat: "ma", title: `${lab} superó su media de 200 días`, body: `Cerró en US$ ${nf(px, 2)}, arriba de la media de 200 días (US$ ${nf(a200, 2)}).`, tag: "ma-" + t, url: "#analisis" });
+    if (c[n - 1] >= b200 && px < a200) A.push({ key: `ma:${t}:d200:${ld}`, cat: "ma", title: `${lab} perdió su media de 200 días`, body: `Cerró en US$ ${nf(px, 2)}, debajo de la media de 200 días (US$ ${nf(a200, 2)}).`, tag: "ma-" + t, url: "#analisis" });
+    if (e) { const near = Math.abs(px / e - 1) <= 0.02; if (near && !st.maNear[t]) A.push({ key: `ma:${t}:e100:${ld}`, cat: "ma", title: `${lab} tocó su EMA de 100 semanas`, body: `Cerró en US$ ${nf(px, 2)}, a ${nf(Math.abs(px / e - 1) * 100, 1)}% de la EMA de 100 semanas (US$ ${nf(e, 2)}).`, tag: "ma-" + t, url: "#analisis" }); st.maNear[t] = near; }
+  }
+  return A;
+}
+
 // ---------- noticias (Google Noticias en español, por tenencia) ----------
 const ent = (s: string) => s.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").trim();
 async function news(Q: Any[]) {
@@ -274,7 +312,7 @@ async function sendTo(uid: string, push: Any, list: Alert[], keys: Any) {
   await SB.from("docs").upsert({ user_id: uid, id: "alerts", data: { items, u: Date.now() }, updated_at: new Date().toISOString() }, { onConflict: "user_id,id" });
 }
 
-const FNVER = "2026-12-09";
+const FNVER = "2026-12-12";
 // ---------- Agua (Debitia): el 1° de cada mes lee el total de la cuenta y lo deja en el doc "agua" ----------
 async function aguaRun(uid: string, led: Any, force = false) {
   const A = led && led.agua; if (!A || !A.url || !/^https:\/\/[a-z0-9.-]*debitia\.com\//i.test(A.url)) return null;
@@ -298,7 +336,8 @@ async function runAll(dry = false, secOk = false) {
     const push = row.data || {}, cfg = { ...DEF, ...(push.cfg || {}) }; if (cfg.off) continue;
     const { data: led } = await SB.from("docs").select("data").eq("user_id", row.user_id).eq("id", "ledger").maybeSingle(); if (!led) continue;
     const sid = "u:" + row.user_id, st = (await getState(sid)) || { sent: {} }; st.sent = st.sent || {};
-    const fresh = rules(led.data, cfg, M, st).filter((a) => !st.sent[a.key]);
+    let maA: Alert[] = []; if (!dry) { try { maA = await maAlerts(led.data, cfg, st); } catch (_) { /* sin medias esta vez */ } }
+    const fresh = [...rules(led.data, cfg, M, st), ...maA].filter((a) => !st.sent[a.key]);
     const cut = Date.now() - 40 * 864e5; for (const k of Object.keys(st.sent)) if (st.sent[k] < cut) delete st.sent[k];
     fresh.forEach((a) => st.sent[a.key] = Date.now());
     if (fresh.length && !dry && (push.subs || []).length) await sendTo(row.user_id, push, fresh, keys);
