@@ -483,7 +483,7 @@ function fixedList(){const out=[],k12=mAdd(NOWK,-12),inf=(()=>{try{return infAcc
  out.forEach(o=>{o.ch=o.old?(o.a/o.old-1)*100:null;o.hot=o.ch!=null&&inf?o.a/o.old>inf*1.05:false});return{L:out.sort((a,b)=>b.a-a.a),inf}}
 /* Fijos y suscripciones (una sola pantalla): fijos de Gastos + cargos que se repiten en las tarjetas, separando seguros e impuestos */
 const subKind=g=>{const t=(g.name+' '+((g.last&&g.last.raw)||'')).toUpperCase();return/AFIP|ARCA\b|\bVEP\b|ARBA|AGIP|RENTAS|MUNICIP|IMPUEST|PATENTE/.test(t)?'imp':/SEG(URO|\b|\.)|ASEGUR|MERCANT|SANCOR|ALLIANZ|ZURICH|MAPFRE|FEDERACION PAT|LA CAJA|RIVADAVIA|PROVINCIA SEG|LA SEGUNDA|MERIDIONAL|SWISS MEDICAL SEG/.test(t)?'seg':'sus'};
-function fixAll(){const {L:F0,inf}=fixedList(),F=F0.filter(x=>x.src=='Gastos');let S0=[];try{S0=subsDetect(true)}catch(e){}const SB=S0.filter(g=>!g.hid),H=S0.filter(g=>g.hid);
+function fixAll(){const {L:F0,inf}=fixedList(),F=F0.filter(x=>x.src=='Gastos'&&x.a>0);let S0=[];try{S0=subsDetect(true)}catch(e){}const SB=S0.filter(g=>!g.hid),H=S0.filter(g=>g.hid);
  const tf=F.reduce((a,x)=>a+x.a,0),ts=SB.reduce((a,g)=>a+g.mon,0);return{F,SB,H,inf,tf,ts,tot:tf+ts}}
 function vFix(){const {F,SB,H,inf,tf,ts,tot}=fixAll(),hot=F.filter(x=>x.hot),infP=inf?(inf-1)*100:null,hv=v=>HIDE?'•••':v;
  let h=sumHero({k:'Fijos y suscripciones · por mes',big:HV('$ '+short(tot)),sub:`${F.length+SB.length} conceptos · ${money(tot*12)} por año`,st:[['Fijos de Gastos','$ '+short(tf)],['En tarjetas','$ '+short(ts)],['Subieron más que la inflación',String(hot.length),hot.length?'neg':'pos']]});
@@ -688,13 +688,13 @@ function mesRes(by,dn,cap,inv,rate,done,b){const live=x=>!(x.end!=null&&mo>=x.en
  <div class="hyg">${tile('in','Falta cobrar',pi,iD,iT,'--up')}${tile('eg','Falta pagar',pe,eD,eT,'--acc')}</div>
  ${inv?`<div class="mrinv"><span>Invertido</span><b>${ss(inv)}</b></div>`:''}`}
 function evRow(e){const late=e.c=='dn'&&!e.done&&e.d<TODAY;return`<button class="evr${e.done?' done':''}${e.c=='nt'?' nt':''}${late?' late':''}"${e.go?` data-docgo="${e.go}"`:''}><i class="evd ${late?'late':e.c}"></i><span class="evt">${esc(e.t)}${e.done?` <small>${e.c=='up'?'cobrado':'pagado'}</small>`:late?' <small class="neg">vencido</small>':''}</span><b class="${e.c=='up'?'pos':late?'neg':e.c=='nt'?'mutc':''}">${e.v?(e.c=='up'?'+':e.c=='dn'?'−':'')+e.v:''}</b></button>`}
-function vMesDia(){mchDraw();const k=ymK(yr,mo),E=calEvents(k).filter(e=>!(e.done&&/^(US)?\$ 0(,0+)?$/.test(String(e.v||'').trim()))),G={};E.forEach(e=>(G[e.d]=G[e.d]||[]).push(e));
+function vMesDia(){mchDraw();const k=ymK(yr,mo),E=calEvents(k).filter(e=>!(e.done&&/^(US)?\$\s*0(,0+)?$/.test(String(e.v||'').trim()))),G={};E.forEach(e=>(G[e.d]=G[e.d]||[]).push(e));
  const pend=[];(S.y[yr]||[]).forEach(x=>{if(x.end!=null&&mo>=x.end)return;const a=x.a[mo]||0;if(a&&!x.p[mo]&&!E.some(e=>e.t.includes(x.n)))pend.push(x)});
  let h=mviewSeg();if(!E.length&&!pend.length)return h+`<div class="card">${emptyS(EIC.cal,'Nada con fecha en '+MESL[mo].toLowerCase(),'Acá aparecen tarjetas, facturas, cobros de renta y RSU, sueldo y documentos esperados.')}</div>`;
  h+=`<div class="tml">${Object.keys(G).sort().map(d=>{const dd=new Date(d+'T12:00:00'),past=d<TODAY,today=d==TODAY;return`<div class="tmd${past?' past':''}${today?' today':''}"><div class="tmh"><b>${d.slice(8,10)}</b><small>${today?'hoy':dd.toLocaleDateString('es-AR',{weekday:'short'}).replace('.','')}</small></div><div class="tmb">${G[d].map(evRow).join('')}</div></div>`}).join('')}</div>`;
  if(pend.length)h+=`<div class="card" style="margin-top:12px"><div class="hoyt"><b>Sin fecha · pendientes</b><span class="mutc" style="font-size:12px">${pend.length}</span></div>${pend.map(x=>`<div class="stat"><span>${esc(x.n)}</span><b class="${x.s=='in'?'pos':''}">${money(x.a[mo])}</b></div>`).join('')}</div>`;
  return h}
-function vMesCal(){mchDraw();const k=ymK(yr,mo),E=calEvents(k).filter(e=>!(e.done&&/^(US)?\$ 0(,0+)?$/.test(String(e.v||'').trim()))),G={};E.forEach(e=>(G[+e.d.slice(8,10)]=G[+e.d.slice(8,10)]||[]).push(e));
+function vMesCal(){mchDraw();const k=ymK(yr,mo),E=calEvents(k).filter(e=>!(e.done&&/^(US)?\$\s*0(,0+)?$/.test(String(e.v||'').trim()))),G={};E.forEach(e=>(G[+e.d.slice(8,10)]=G[+e.d.slice(8,10)]||[]).push(e));
  const first=new Date(yr,mo,1),nd=new Date(yr,mo+1,0).getDate(),off=(first.getDay()+6)%7,td=TODAY.slice(0,7)==k?+TODAY.slice(8,10):0;
  if(!CALD||CALD.k!=k)CALD={k,d:td||(Object.keys(G).map(Number).sort((a,b)=>a-b)[0]||1)};
  let g='';for(let i=0;i<off;i++)g+='<span></span>';for(let d=1;d<=nd;d++){const L=G[d]||[],cs=[...new Set(L.map(e=>e.c))];g+=`<button class="cd${d==td?' td':''}${d==CALD.d?' on':''}${L.length&&L.every(e=>e.done)?' dn':''}" data-cald="${d}"><b>${d}</b><span>${cs.map(c=>`<i class="${c}"></i>`).join('')}</span></button>`}
