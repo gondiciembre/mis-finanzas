@@ -34,7 +34,8 @@ function parse(t){t=String(t).replace(/[\s$]/g,'').replace(/^US/,'');if(!t)retur
 
 /* ---------- gastos ---------- */
 function tot(m,y=yr){let i=0,id=0,e=0,ed=0,pend=0,n=0;for(const x of S.y[y]){const a=x.a[m]||0,d=x.p[m];if(a>0){n++;if(!d)pend++}if(x.s=='in'){i+=a;if(d)id+=a}else{e+=a;if(d)ed+=a}}return{i,id,e,ed,pend,n}}
-function bal(m,y=yr){let o=S.o[y]||0,real=o,est=o;for(let k=0;k<=m;k++){const t=tot(k,y);est+=t.i-t.e;real+=t.id-t.ed}return{real,est}}
+function oReal(y){const o=S.o[y]||0;if(!S.y[y-1]||(S.oman&&S.oman[y])||(typeof bilCfg=='function'&&bilCfg().on))return o;return Math.round(bal(11,y-1).real)}
+function bal(m,y=yr){let o=S.o[y]||0,real=oReal(y),est=o;for(let k=0;k<=m;k++){const t=tot(k,y);est+=t.i-t.e;real+=t.id-t.ed}return{real,est}}
 function ensure(y){if(S.y[y])return;const ks=Object.keys(S.y).map(Number).sort();const pk=S.y[y-1]?y-1:ks[ks.length-1];S.y[y]=(S.y[pk]||[]).filter(x=>x.end==null&&x.rep!==false).map(x=>({s:x.s,n:x.n,a:x.rep?Array(12).fill([...x.a].reverse().find(v=>v)||0):x.a.slice(),p:Array(12).fill(0),...(x.rep?{rep:true}:{})}));S.o[y]=S.y[y-1]?Math.round(bal(11,y-1).est):0}
 
 
