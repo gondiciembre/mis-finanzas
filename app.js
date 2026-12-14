@@ -123,6 +123,10 @@ function loanAutoQ(){if(!LD||!LD.uva)return false;const L=loan();if(!L.uva0||!L.
  Object.keys(S.y).forEach(y=>{if(+y<+from.slice(0,4))return;const [x,nw]=rowIn(y,name);if(!x)return;if(nw)ch=true;
   for(let m=0;m<12;m++){const k=ymK(+y,m);if(k<from||x.p[m])continue;const v=k<firstK||k>lastK?0:Math.round(c*LD.uva*grow(k));if((x.a[m]||0)!=v){x.a[m]=v;ch=true}}
   x.uva=1});return ch}
+/* Saldo inicial: cada año arranca con el cierre proyectado del anterior (salvo que se haya editado a mano) */
+function oAuto(){if(bilCfg().on)return false;let ch=false;const ys=Object.keys(S.y).map(Number).sort((a,b)=>a-b),man=S.oman||{};
+ for(let i=1;i<ys.length;i++){const y=ys[i];if(!S.y[y-1]||man[y])continue;const v=Math.round(bal(11,y-1).est);if((S.o[y]||0)!=v){S.o[y]=v;ch=true}}
+ return ch}
 /* Billetera: desde BIL.from, se lleva todo lo que queda disponible al cierre de cada mes (proyectado) */
 const BIL_DEF={on:false,name:'',from:''};
 const bilCfg=()=>({...BIL_DEF,...(S.bil||{})});
@@ -186,7 +190,7 @@ function autoRow(x){try{return!!(x.ipc||x.tc||x.bl||x.uva||x.alq||x.dom||x.pat||
 const isMan=(x,m)=>!!(x&&x.man&&x.man[m]!=null);
 function setMan(x,m,v){if(!autoRow(x)&&!(x.man&&x.man[m]!=null))return;x.man=x.man||{};x.man[m]=v}
 function manRestore(){let ch=false;Object.values(S.y).forEach(R=>R.forEach(x=>{if(!x.man)return;for(const k in x.man){const m=+k,v=x.man[k];if(v==null)continue;if((x.a[m]||0)!=v){x.a[m]=v;ch=true}}}));return ch}
-function loanAuto(){if(!S||!S.y)return false;let ch=false;try{if(S.bills){const o=JSON.stringify(S.bills.cfg);billS();if(JSON.stringify(S.bills.cfg)!=o)ch=true}}catch(e){}try{ch=bilFix()}catch(e){}try{ch=rentAuto()||ch}catch(e){}try{ch=loanAutoQ()||ch}catch(e){}try{ch=rsuAuto()||ch}catch(e){}try{ch=sacAuto()||ch}catch(e){}try{ch=patAuto()||ch}catch(e){}try{ch=srcAuto()||ch}catch(e){}try{ch=bilAuto()||ch}catch(e){}try{ch=domAuto()||ch}catch(e){}try{ch=ipcAuto()||ch}catch(e){}try{ch=aguaAuto()||ch}catch(e){}try{ch=payAuto()||ch}catch(e){}try{ch=tcAuto()||ch}catch(e){}try{ch=rcAuto()||ch}catch(e){}try{ch=fxAuto()||ch}catch(e){}try{ch=billAuto()||ch}catch(e){}try{ch=manRestore()||ch}catch(e){}try{ch=msumAuto()||ch}catch(e){}if(ch)save();return ch}
+function loanAuto(){if(!S||!S.y)return false;let ch=false;try{if(S.bills){const o=JSON.stringify(S.bills.cfg);billS();if(JSON.stringify(S.bills.cfg)!=o)ch=true}}catch(e){}try{ch=bilFix()}catch(e){}try{ch=rentAuto()||ch}catch(e){}try{ch=loanAutoQ()||ch}catch(e){}try{ch=rsuAuto()||ch}catch(e){}try{ch=sacAuto()||ch}catch(e){}try{ch=patAuto()||ch}catch(e){}try{ch=srcAuto()||ch}catch(e){}try{ch=bilAuto()||ch}catch(e){}try{ch=domAuto()||ch}catch(e){}try{ch=ipcAuto()||ch}catch(e){}try{ch=aguaAuto()||ch}catch(e){}try{ch=payAuto()||ch}catch(e){}try{ch=tcAuto()||ch}catch(e){}try{ch=rcAuto()||ch}catch(e){}try{ch=fxAuto()||ch}catch(e){}try{ch=billAuto()||ch}catch(e){}try{ch=manRestore()||ch}catch(e){}try{ch=msumAuto()||ch}catch(e){}try{ch=oAuto()||ch}catch(e){}if(ch)save();return ch}
 function loanMath(L,uva){const r=L.tna/1200,n=L.n,P=L.uva0,c=P*r/(1-Math.pow(1+r,-n));
  let k=0;const d0=new Date(L.first+'T12:00:00');for(let i=0;i<n;i++){const d=new Date(d0);d.setMonth(d0.getMonth()+i);if(d.toISOString().slice(0,10)<=TODAY)k++;else break}
  const g=Math.pow(1+r,k),bal=P*g-c*(g-1)/r,intRest=c*(n-k)-bal;
@@ -1413,7 +1417,7 @@ async function putLedger(){if(!SB||!SESSION||!S)return;if(ledBusy){ledAgain=true
 async function pullLedger(){if(!SB||!SESSION||!S||SESSION.offline)return;try{const r=await SB.from('docs').select('updated_at').eq('id','ledger').maybeSingle();if(!r.data||r.data.updated_at==BASEAT)return;
  const f=await SB.from('docs').select('data,updated_at').eq('id','ledger').maybeSingle();if(!f.data)return;const more=mergeIn(f.data.data,f.data.updated_at);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}loanAuto();render();if(more)save()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'){pullLedger();tcInList();aguaLoad()}});
-function save(){if(!S)return;S.u=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+function save(){if(!S)return;try{if(S.y)oAuto()}catch(e){}S.u=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
  clearTimeout(ledT);ledT=setTimeout(putLedger,700)}
 let histT=null;
 function recordHist(T,m){if(!HIST||!Q||!Q.ts||!T||!LIVE.ok)return;const d=new Date(Q.ts),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -3550,7 +3554,7 @@ document.addEventListener('click',e=>{
  if(d.mo!==undefined){mo=+d.mo;if(d.go)tab=d.go;return render()}
  if(d.tab){tab=d.tab;return render()}
  if(d.yr){yr+=+d.yr;if(!S.y[yr])ensure(yr),save();return render()}
- if(d.open){mod('Saldo inicial '+yr,'ARS al 1 de enero',[['f0','Saldo',S.o[yr]||0]],v=>{S.o[yr]=parse(v[0])});return}
+ if(d.open){mod('Saldo inicial '+yr,'ARS al 1 de enero',[['f0','Saldo (vacío = automático)',S.o[yr]||0]],v=>{const t=String(v[0]).trim();S.oman=S.oman||{};if(!t&&S.y[yr-1]){delete S.oman[yr];S.o[yr]=Math.round(bal(11,yr-1).est)}else{S.o[yr]=parse(t);if(S.y[yr-1])S.oman[yr]=1}});return}
  if(d.start){S={u:Date.now(),o:{[yr]:0},y:{[yr]:[]},inv:null};save();render()}
 });
 document.addEventListener('keydown',e=>{if(mfn){if(e.key=='Enter')runM();if(e.key=='Escape')closeSheet();return}if(!sh)return;if(e.key=='Escape')closeSheet();if(e.key=='Enter')saveSheet()});
