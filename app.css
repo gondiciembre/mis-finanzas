@@ -1032,3 +1032,11 @@ header.cmp .hrow{gap:8px}
 /* sensación de app nativa en iPhone: sin barra de scroll de la página (iOS la respeta en el elemento raíz) y sin el menú de mantener apretado ni selección de texto en botones y navegación */
 html{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
 button,.btn,[role=button],#nav,#tabs,.seg,.chips,.gchips,img,svg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* respuesta al tocar (solo pantallas táctiles): lo que se aprieta se achica apenas, como en iOS. Las filas que se deslizan (.row) quedan afuera para no pisar el gesto */
+@media (hover:none){
+ .li,.btn,.hero[role=button],.card[data-sec],.stat[data-sec]{transition:transform .16s cubic-bezier(.2,.8,.2,1),background-color .2s,border-color .2s,opacity .2s}
+ .li:active,.btn:active,.hero[role=button]:active,.card[data-sec]:active,.stat[data-sec]:active{transform:scale(.975)}
+ .chip{transition:background .3s,transform .16s cubic-bezier(.2,.8,.2,1)}.seg button{transition:color .2s,background .25s,box-shadow .25s,transform .16s cubic-bezier(.2,.8,.2,1)}
+ .chip:active,.gchip:active,.seg button:active{transform:scale(.94)}
+}
+@media (prefers-reduced-motion:reduce){.li:active,.btn:active,.hero[role=button]:active,.card[data-sec]:active,.stat[data-sec]:active,.chip:active,.gchip:active,.seg button:active{transform:none}}
