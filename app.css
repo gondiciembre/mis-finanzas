@@ -1023,3 +1023,9 @@ header.cmp .hrow{gap:8px}
 .cnvv{font:700 20px var(--mono);letter-spacing:-.02em;text-align:right;white-space:nowrap}
 .cnvv span{display:block;margin-top:2px;font:600 11px var(--sans);letter-spacing:0;color:var(--up)}
 .cnvr.best{background:var(--up-s);border-color:color-mix(in srgb,var(--up) 35%,transparent)}
+/* tu inflación (Fijos) */
+.ipr{display:grid;grid-template-columns:78px minmax(0,1fr) 64px;align-items:center;gap:10px;margin-top:10px;font:500 13px var(--sans);color:var(--mut)}
+.ipr b{font:700 16px var(--mono);text-align:right;color:var(--fg)}.ipr b.neg{color:var(--dn)}.ipr b.pos{color:var(--up)}
+.ipb{height:8px;border-radius:5px;background:color-mix(in srgb,var(--fg) 7%,transparent);overflow:hidden}
+.ipb i{display:block;height:100%;border-radius:5px;background:var(--acc)}.ipb i.hi{background:var(--dn)}.ipb i.ipc{background:var(--mut)}
+.ips{margin:12px 0 0;font-size:14px;line-height:1.45}
