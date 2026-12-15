@@ -1741,6 +1741,23 @@ function dq(k,side){const A=arbS(),o=A.ov&&A.ov[k+'_'+side];if(o!=null&&o!=='')r
 function arbCalc(sell,buy,amt,fee){const a=dq(sell,'c').p,b=dq(buy,'v').p;if(!a||!b)return null;const f=1-(fee||0)/100;
  const ars=amt*a*f,back=ars/b*f,g=back-amt;return{a,b,ars,back,g,pc:g/amt*100}}
 function selDol(id,val,lab){return `<label class="lab" for="${id}">${lab}</label><select class="inp" id="${id}" data-arbsel="${id}">${Object.keys(DOLK).map(k=>`<option value="${k}"${k==val?' selected':''}>${DOLK[k][0]}</option>`).join('')}</select>`}
+/* ---------- convertidor: pesos ⇄ dólar oficial, MEP y blue (pesos→US$ al precio de venta, US$→pesos al de compra) ---------- */
+const CNVK=['oficial','mep','blue'];let CNV={d:'ars',a:100000};try{CNV=Object.assign(CNV,JSON.parse(localStorage.getItem('fin-cnv')||'{}'))}catch(e){}
+const cnvSave=()=>{try{localStorage.setItem('fin-cnv',JSON.stringify(CNV))}catch(e){}};
+const cnvF=(n,d)=>n.toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
+function cnvRows(){const toU=CNV.d=='ars',a=CNV.a||0,R=CNVK.map(k=>{const q=dq(k,toU?'v':'c').p;return{k,q,r:q&&a?(toU?a/q:a*q):null}}),best=Math.max(...R.map(x=>x.r||0));
+ return R.map(x=>`<div class="cnvr${x.r&&x.r==best&&a?' best':''}"><div><b>${DOLK[x.k][0]}</b><small>${x.q?(toU?'vendedor ':'comprador ')+'$ '+cnvF(x.q,2):'sin cotización'}</small></div><div class="cnvv">${x.r==null?'—':(toU?'US$ ':'$ ')+cnvF(x.r,toU?2:0)}${x.r&&x.r==best&&a?`<span>${toU?'más dólares':'más pesos'}</span>`:''}</div></div>`).join('')}
+function vCnv(){const toU=CNV.d=='ars';
+ return`<div class="sec"><div class="sh"><h2>Convertidor</h2><span class="m">con las cotizaciones de arriba</span></div><div class="card cnv">
+ <div class="seg cnvseg"><button data-cnvd="ars"${toU?' class="on"':''}>Pesos → Dólares</button><button data-cnvd="usd"${toU?'':' class="on"'}>Dólares → Pesos</button></div>
+ <label class="cnvin"><span id="cnvc">${toU?'$':'US$'}</span><input id="cnva" inputmode="decimal" autocomplete="off" value="${CNV.a?cnvF(CNV.a,CNV.a%1?2:0):''}" placeholder="0" aria-label="Monto"></label>
+ <div id="cnvo">${cnvRows()}</div></div></div>`}
+document.addEventListener('input',e=>{if(e.target&&e.target.id=='cnva'){const el=e.target;if(e.data=='.'&&el.value.split(',').length<2){const k=el.selectionStart-1;if(el.value[k]=='.')el.value=el.value.slice(0,k)+','+el.value.slice(k+1)}const raw=el.value.replace(/[^\d,]/g,''),[i,...dd]=raw.split(','),dec=dd.length?','+dd.join('').slice(0,2):'',n=i.replace(/^0+(?=\d)/,'');
+ const before=el.value.slice(0,el.selectionStart).replace(/[^\d,]/g,'').length;el.value=(n?cnvF(+n,0):dd.length?'0':'')+dec;
+ let p=0,c=0;while(p<el.value.length&&c<before){if(/[\d,]/.test(el.value[p]))c++;p++}try{el.setSelectionRange(p,p)}catch(x){}
+ CNV.a=parse(el.value);cnvSave();$('#cnvo').innerHTML=cnvRows()}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cnvd]');if(!b||CNV.d==b.dataset.cnvd)return;CNV.d=b.dataset.cnvd;cnvSave();
+ document.querySelectorAll('[data-cnvd]').forEach(x=>x.classList.toggle('on',x==b));$('#cnvc').textContent=CNV.d=='ars'?'$':'US$';$('#cnvo').innerHTML=cnvRows()});
 /* ---------- Mis operaciones con dólares: compras y ventas → Gastos ("Compra Dolares" / "Venta Moneda Extranjera") ---------- */
 const FXROW={c:{n:'Compra Dolares',s:'iv',c:'aho'},v:{n:'Venta Moneda Extranjera',s:'in',c:'uso'}};
 const fxS=()=>{if(!S.fx)S.fx={ops:[]};S.fx.ops=S.fx.ops||[];return S.fx};
@@ -1794,6 +1811,7 @@ function vDol(){const A=arbS(),r=arbCalc(A.sell,A.buy,A.amt,A.fee),f2=n=>n==null
   return `<div class="card kpi"><div class="k"><span>${DOLK[k][0]}</span><span>${src&&src.f?fds(src.f.slice(0,10))+' '+new Date(src.f).toTimeString().slice(0,5):''}</span></div>
   <div class="dq"><button data-arbov="${k}_c"><small>Compra</small><b>${f2(c.p)}</b>${c.man?'<span class="src w">MAN</span>':''}</button><button data-arbov="${k}_v"><small>Venta</small><b>${f2(v.p)}</b>${v.man?'<span class="src w">MAN</span>':''}</button></div>
   <div class="s">spread ${sp==null?'—':pc0(sp)}</div></div>`}).join('')+'</div>';
+ h+=vCnv();
  h+=fxOpsView();
  h+=`<div class="sec"><div class="sh"><h2>Arranco con dólares</h2><span class="m">vendo dólares en un mercado y los recompro en otro</span></div><div class="grid g2c">
  <div class="card"><div class="arbf">${selDol('arbsell',A.sell,'Vendo USD a (tipo comprador)')}<div class="s mutc" style="margin-top:6px">Te pagan ${f2(dq(A.sell,'c').p)} por dólar</div>
