@@ -1030,7 +1030,7 @@ header.cmp .hrow{gap:8px}
 .ipb i{display:block;height:100%;border-radius:5px;background:var(--acc)}.ipb i.hi{background:var(--dn)}.ipb i.ipc{background:var(--mut)}
 .ips{margin:12px 0 0;font-size:14px;line-height:1.45}
 /* sensación de app nativa en iPhone: sin barra de scroll de la página (iOS la respeta en el elemento raíz) y sin el menú de mantener apretado ni selección de texto en botones y navegación */
-html{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
+/* html{scrollbar-width:none} sacado: en iPhone hacía que la barra de abajo se despegara en Gastos → Mes → Resumen */
 button,.btn,[role=button],#nav,#tabs,.seg,.chips,.gchips,img,svg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 /* respuesta al tocar (solo pantallas táctiles): lo que se aprieta se achica apenas, como en iOS. Las filas que se deslizan (.row) quedan afuera para no pisar el gesto */
 @media (hover:none){
