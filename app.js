@@ -104,6 +104,16 @@ const f2u=n=>n.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDi
 /* ---------- proyección: inflación estimada, contratos de alquiler ---------- */
 const ymK=(y,m)=>y+'-'+String(m+1).padStart(2,'0');
 const mAdd=(k,n)=>{const y=+k.slice(0,4),m=+k.slice(5,7)-1+n;return ymK(y+Math.floor(m/12),((m%12)+12)%12)};
+/* mes escrito a mano → 'AAAA-MM'. Safari en la Mac (y otros) muestra los campos de mes como texto común: acepta 2026-03, 03/2026, 3-26, mar 2026, marzo de 2026 o una fecha completa */
+const YMMES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function ymIn(t){t=String(t||'').trim().toLowerCase();if(!t)return'';let m,y,mm;
+ if(m=/^(\d{4})[-\/.](\d{1,2})(?:[-\/.]\d{1,2})?$/.exec(t)){y=+m[1];mm=+m[2]}
+ else if(m=/^(?:\d{1,2}[-\/.])?(\d{1,2})[-\/.](\d{4}|\d{2})$/.exec(t)){mm=+m[1];y=+m[2]}
+ else if(m=/^([a-záéíóú]{3,})\.?\s*(?:de\s+|[-\/]\s*)?(\d{4}|\d{2})$/.exec(t)){const k=YMMES.indexOf(m[1].normalize('NFD').replace(/[\u0300-\u036f]/g,'').slice(0,3).replace('set','sep'));if(k<0)return'';mm=k+1;y=+m[2]}
+ else return'';if(y<100)y+=2000;return mm>=1&&mm<=12&&y>=1990&&y<=2100?ymK(y,mm-1):''}
+/* donde el navegador no tiene selector de mes, el campo queda como texto: lo paso a AAAA-MM antes de guardar y muestro un ejemplo */
+document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('button,[role=button]'))return;document.querySelectorAll('input[type=month]').forEach(el=>{if(el.type!='month'){const k=ymIn(el.value);if(k)el.value=k}})},true);
+new MutationObserver(()=>{document.querySelectorAll('#ov input[type=month]:not([placeholder])').forEach(el=>{if(el.type!='month')el.placeholder='mm/aaaa'})}).observe(document.getElementById('ov')||document.body,{childList:true,subtree:true});
 const mDiff=(a,b)=>(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5,7)-+a.slice(5,7));
 const mLab2=(k,i)=>i==0||k.slice(5,7)=='01'?MES[+k.slice(5,7)-1]+" '"+k.slice(2,4):MES[+k.slice(5,7)-1];
 const mLab=k=>MES[+k.slice(5,7)-1]+" '"+k.slice(2,4),mFull=k=>MESL[+k.slice(5,7)-1]+' '+k.slice(0,4);
@@ -308,9 +318,15 @@ function rentEdit(i){const C=i>=0?S.rents[i]:{name:'',start:NOWK,end:mAdd(NOWK,2
  <div><label for="rc3">Monto inicial</label><input class="inp" type="text" inputmode="decimal" id="rc3" value="${C.amt||''}"></div><div><label for="rc4">Ajusta cada (meses)</label><input class="inp" type="text" inputmode="numeric" id="rc4" value="${C.every||3}"></div>
  <div><label for="rc5">Monto vigente (opcional)</label><input class="inp" type="text" inputmode="decimal" id="rc5" value="${C.cur||''}"></div><div><label for="rc6">Vigente desde</label><input class="inp" type="month" id="rc6" value="${C.curF||''}"></div></div>
  <div class="btns">${i>=0?`<button data-rentdel="${i}" style="color:var(--dn)">Eliminar</button>`:''}<button data-close="1">Cancelar</button><button class="pr" data-rentsave="${i}">Guardar</button></div></div></div>`}
-function rentSave(i){const v=id=>$(id).value.trim(),C={name:v('#rc0'),start:v('#rc1'),end:v('#rc2'),amt:parse(v('#rc3')),every:Math.max(1,Math.round(parse(v('#rc4')))||3)};
- const cur=parse(v('#rc5')),cf=v('#rc6');if(cur&&/^\d{4}-\d{2}$/.test(cf)){C.cur=cur;C.curF=cf}
- if(!C.name||!/^\d{4}-\d{2}$/.test(C.start)||!C.amt){toast('Completá el ingreso, el inicio y el monto inicial.');return}if(C.end&&C.end<C.start){toast('El fin tiene que ser posterior al inicio.');return}
+function rentSave(i){const v=id=>$(id).value.trim(),C={name:v('#rc0'),start:ymIn(v('#rc1')),end:ymIn(v('#rc2')),amt:parse(v('#rc3')),every:Math.max(1,Math.round(parse(v('#rc4')))||3)};
+ const cur=parse(v('#rc5')),cf=ymIn(v('#rc6'));if(cur&&cf){C.cur=cur;C.curF=cf}
+ /* cada campo con su aviso: antes un solo mensaje para los tres no decía cuál fallaba */
+ const bad=(id,msg)=>{const el=$(id);if(el){el.classList.add('inpbad');el.setAttribute('aria-invalid','true');el.addEventListener('input',()=>{el.classList.remove('inpbad');el.removeAttribute('aria-invalid')},{once:true});try{el.focus()}catch(e){}}toast(msg,{type:'warn'})};
+ if(!C.name)return bad('#rc0','Falta el nombre del ingreso en Gastos.');
+ if(!C.start)return bad('#rc1','No entiendo el inicio: usá mes y año, por ejemplo 03/2026.');
+ if(v('#rc2')&&!C.end)return bad('#rc2','No entiendo el fin: usá mes y año, por ejemplo 02/2028.');
+ if(!C.amt)return bad('#rc3','Falta el monto inicial.');
+ if(C.end&&C.end<C.start)return bad('#rc2','El fin tiene que ser posterior al inicio.');
  S.rents=S.rents||[];if(i>=0)S.rents[i]=C;else S.rents.push(C);closeSheet();loanAuto();save();render();toast('Contrato guardado · Gastos actualizado')}
 function rentDel(i){if(rentDel.arm!==i){rentDel.arm=i;toast('Tocá Eliminar de nuevo para confirmar');return}rentDel.arm=null;S.rents.splice(i,1);closeSheet();save();render()}
 /* ---------- Autos: cambio de auto (venta del actual + compra del nuevo) ---------- */
