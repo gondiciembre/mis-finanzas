@@ -1732,6 +1732,19 @@ function logoHTML(x){const syms=logoSyms(x),st=syms.map(logoSt),ok=syms.filter((
  const ini=x.c=='lq'?(/^ARS/.test(t)?'$':/^USD/.test(t)?'U$':t.slice(0,2)):t.replace(/[^A-Z0-9]/gi,'').slice(0,2).toUpperCase();
  return logoBox(ok,ini,x.c,st.some(v=>v==null)?syms:null)}
 
+
+/* ---------- pre y after-market de los CEDEAR: el subyacente en EE.UU. contra su último cierre (Yahoo, vía la función "earnings") ---------- */
+let EXT={at:0,d:{}},EXTbusy=false;try{EXT=JSON.parse(localStorage.getItem('fin-ext')||'null')||EXT}catch(e){}
+const extTk=h=>h&&h.k=='ced'?String(LOGO_FIX[String(h.t).toUpperCase()]||h.t).toUpperCase():'';
+/* horario de Nueva York: pre 4:00–9:30, after 16:00–20:00; fuera de rueda queda el último after hasta que abre el pre */
+function nyClock(){try{const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()),g=t=>(p.find(x=>x.type==t)||{}).value;return{wd:g('weekday'),hm:(g('hour')=='24'?'00':g('hour'))+':'+g('minute')}}catch(e){return{wd:'',hm:''}}}
+const extOn=()=>{const c=nyClock();return !(c.wd!='Sat'&&c.wd!='Sun'&&c.hm>='09:30'&&c.hm<'16:00')};
+async function extFetch(){if(EXTbusy||!SB||!SESSION||!S||!S.inv||!extOn())return;if(Date.now()-(EXT.at||0)<12e4)return;
+ const tks=[...new Set(S.inv.pos.map(extTk).filter(Boolean))];if(!tks.length)return;EXTbusy=true;
+ try{const r=await fnCallN('earnings',{op:'ext',tickers:tks});const d={};((r&&r.data)||[]).forEach(v=>{if(v&&v.s&&v.ses&&v.p!=null)d[v.s]={ses:v.ses,p:v.p,px:v.px,t:v.t}});EXT={at:Date.now(),d};try{localStorage.setItem('fin-ext',JSON.stringify(EXT))}catch(e){}}catch(e){EXT.at=Date.now()}
+ EXTbusy=false;if(sec=='i'&&!$('.sheet')&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))){const y=scrollY;render();scrollTo(0,y)}}
+function extTag(h){if(!extOn())return'';const v=EXT.d&&EXT.d[extTk(h)];if(!v||Date.now()/1e3-(v.t||0)>20*3600)return'';const pre=v.ses=='pre';
+ return `<span class="xh ${sgn(v.p)}" title="${pre?'Pre-market':'After-market'} de ${esc(extTk(h))} en EE.UU.: US$ ${String(v.px).replace('.',',')}"><svg viewBox="0 0 24 24" aria-hidden="true">${pre?'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M3 12h2M19 12h2M5.6 18.4L7 17M17 7l1.4-1.4"/>':'<path d="M20 13.5A8 8 0 1 1 10.5 4a6.2 6.2 0 0 0 9.5 9.5z"/>'}</svg>${pre?'PRE':'AFTER'} ${pct(v.p,1)}</span>`}
 /* ---------- vista Cartera ---------- */
 const iolLive=()=>{try{return iolOn()&&IOLst.st=='ok'&&Date.now()-IOLst.at<4*60e3}catch(e){return false}};
 function liveBar(){const st=iolLive()?['up','IOL tiempo real · '+hhmm(IOLst.at)]:LIVE.st=='run'?['nt','Actualizando…']:LIVE.st=='ok'?['up','En vivo · '+hhmm(LIVE.at)]:Q&&Q.ts?['nt','Cotización '+hhmm(Q.ts)]:['nt','Sin cotización'];
@@ -1739,7 +1752,7 @@ function liveBar(){const st=iolLive()?['up','IOL tiempo real · '+hhmm(IOLst.at)
 function iCol(){try{return JSON.parse(localStorage.getItem('fin-icol')||'[]')}catch(e){return[]}}
 function iColSet(a){try{localStorage.setItem('fin-icol',JSON.stringify(a))}catch(e){}const y=scrollY;render();scrollTo(0,y)}
 let IFIL='all',ISORT=(()=>{try{return localStorage.getItem('fin-isort')||'v'}catch(e){return'v'}})(),IQ=null;
-function vInv(){iolPoll(false);if(S.inv){const nz=zeroToClosed();if(nz){save();setTimeout(()=>toast(nz==1?'La tenencia en 0 pasó a Tenencias cerradas, al final de Cartera':nz+' tenencias en 0 pasaron a Tenencias cerradas, al final de Cartera'),300)}}const I=S.inv;const CCI=tcInOf('cart'),ccb=CCI.length?`<button class="card tcinb" data-tcin="cart" style="margin-bottom:10px"><span><b>Llegó el resumen de tu comitente desde Compartir</b><small>Tocá para revisar los cambios y actualizar la cartera</small></span><span class="pill up">Revisar</span></button>`:'';if(!I)return ccb+none('Todavía no hay datos de inversiones.');
+function vInv(){iolPoll(false);extFetch();if(S.inv){const nz=zeroToClosed();if(nz){save();setTimeout(()=>toast(nz==1?'La tenencia en 0 pasó a Tenencias cerradas, al final de Cartera':nz+' tenencias en 0 pasaron a Tenencias cerradas, al final de Cartera'),300)}}const I=S.inv;const CCI=tcInOf('cart'),ccb=CCI.length?`<button class="card tcinb" data-tcin="cart" style="margin-bottom:10px"><span><b>Llegó el resumen de tu comitente desde Compartir</b><small>Tocá para revisar los cambios y actualizar la cartera</small></span><span class="pill up">Revisar</span></button>`:'';if(!I)return ccb+none('Todavía no hay datos de inversiones.');
  const P=port(),{T,D,by,m}=P,cost=I.cost||0,res=T*m-cost,np=P.items.filter(x=>x.np);
  recordHist(T,m);
  const inc=flows().filter(f=>f.ty=='r'&&f.d<=addY(TODAY,1)).reduce((a,f)=>a+f.x,0);
@@ -1760,7 +1773,7 @@ function vInv(){iolPoll(false);if(S.inv){const nz=zeroToClosed();if(nz){save();s
    const pxs=x.cash?'—':x.np?'s/p':f2(x.px);
    const qty=x.cash?(x.cur=='USD'?x.vA/m:x.vA).toLocaleString('es-AR',{maximumFractionDigits:2}):x.h.q.toLocaleString('es-AR');
    const tagN=x.cur=='ARS'?' · ARS':'';
-   const inner=`<div class="t1 tlw">${logoHTML(x)}<div class="tlt"><div class="tk">${esc(x.t)} ${tagS}</div><div class="nm">${esc(x.n)}${tagN} · ${qty}${x.h&&x.h.per>1?' VN':''}</div></div></div>
+   const inner=`<div class="t1 tlw">${logoHTML(x)}<div class="tlt"><div class="tk">${esc(x.t)} ${tagS}${x.h?extTag(x.h):''}</div><div class="nm">${esc(x.n)}${tagN} · ${qty}${x.h&&x.h.per>1?' VN':''}</div></div></div>
    <div class="c nm2">${esc(x.n)}${tagN}</div><div class="c">${qty}</div><div class="c">${pxs}${x.h&&x.h.per>1?'<small class="mutc"> /100</small>':''}</div><div class="c"><b>${x.np?'<span class="mutc">s/p</span>':usd(x.v)}</b></div><div class="c ${x.ch==null?'mutc':sgn(x.ch)}">${x.ch==null?'—':pct(x.ch,2)}</div><div class="c mutc">${pc0(x.v/T*100)}</div>
    <div class="vv">${x.np?'<b class="mutc">Sin precio</b><small>'+(x.h.k=='est'?'VN US$ '+nfu.format(x.h.q):'tocá para cargar')+'</small>':`<b>${usd(x.v)}</b><small><span class="${x.ch==null?'':sgn(x.ch)}">${x.ch==null?(x.cash?'liquidez':'sin variación'):pct(x.ch,2)+(x.v&&x.ch!=null?' · '+(x.ch>=0?'+':'−')+usd(Math.abs(x.v-x.v/(1+x.ch/100))):'')}</span>${x.cr!=null?` · <span class="${x.cr>=0?'pos':'neg'}" title="Resultado contra tu precio promedio de compra">total ${pct(x.cr,1)}</span>`:''}</small>`}</div><div class="iwb"><i style="width:${Math.min(100,x.v/(Math.max(...xs.map(z=>z.v||0))||1)*100)}%;background:${CL[k][1]}"></i><span>${pc0(x.v/T*100)}</span></div>`;
    const tkA=esc(String(x.u||x.t).toUpperCase()+'|'+String(x.t).toUpperCase());return x.i>=0?`<button class="hr" data-hp="${x.i}" data-tk="${tkA}">${inner}</button>`:`<button class="hr" data-cash="${x.ci}" data-tk="${tkA}">${inner}</button>`}).join('')+'</div>'});
@@ -1769,7 +1782,7 @@ function vInv(){iolPoll(false);if(S.inv){const nz=zeroToClosed();if(nz){save();s
  h+=`<div style="margin-top:18px">${histChart(T)}</div>`;
  h+=`<button class="add" data-ccup="1" style="margin-top:12px;width:100%">+ Cargar resumen de la comitente (PDF)</button>${I.asof?`<div class="m" style="text-align:center;margin-top:4px">Cantidades al ${fd(I.asof)}</div>`:''}`;
  h+=closedList();
- return h+`<div class="note">Precios en D (dólar MEP) directos de BYMA vía ${esc(Q&&Q.src||'rendimientos.co')}; los bonos y ONs cotizan cada 100 VN. Se actualizan al abrir la app y cada minuto mientras está abierta. Sin cotización en D (TMVE8, BPB8D, FCI, notas): pesos ÷ MEP o último resumen de Cocos. ${np.length?np.length+' sin precio no suman al total. ':''}${cost?'Resultado contra lo invertido ('+money(cost)+'), tocalo para cambiarlo.':''} Tocá una tenencia para cambiar la cantidad, registrar una compra o venta, o cerrarla: las cerradas quedan en el historial.</div>`}
+ return h+`<div class="note">Precios en D (dólar MEP) directos de BYMA vía ${esc(Q&&Q.src||'rendimientos.co')}; los bonos y ONs cotizan cada 100 VN. Se actualizan al abrir la app y cada minuto mientras está abierta. Fuera de la rueda de EE.UU., los CEDEAR muestran el pre-market (☀ PRE) o el after-market (☾ AFTER) de la acción en Wall Street contra su último cierre: anticipa cómo puede abrir el CEDEAR. Sin cotización en D (TMVE8, BPB8D, FCI, notas): pesos ÷ MEP o último resumen de Cocos. ${np.length?np.length+' sin precio no suman al total. ':''}${cost?'Resultado contra lo invertido ('+money(cost)+'), tocalo para cambiarlo.':''} Tocá una tenencia para cambiar la cantidad, registrar una compra o venta, o cerrarla: las cerradas quedan en el historial.</div>`}
 
 /* ---------- dólar: arbitraje entre tipos de cambio ---------- */
 const DOLK={mep:['MEP','bolsa'],ccl:['CCL','contadoconliqui'],oficial:['Oficial','oficial'],blue:['Blue','blue']};

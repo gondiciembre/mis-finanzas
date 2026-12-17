@@ -2,6 +2,7 @@
 // op "cal" (o sin op): calendario de rendimientos.co/api/earnings (no permite leerlo desde otra web y trae ~800 KB):
 //   sin duplicados ni empresas de menos de US$ 50 M, compacto.
 // op "res": por fecha, EPS estimado y real, sorpresa y EPS de hace un año (calendario público de Nasdaq).
+// op "ext": pre-market y after-market de acciones de EE.UU. (Yahoo) contra el último cierre.
 // op "px": reacción del precio a cada reporte (Yahoo Finance): antes del reporte y después, con pre/after-market si todavía no hubo rueda.
 // Solo responde a usuarios con sesión iniciada en la app.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -100,6 +101,24 @@ async function px(s: string, d: string, w: string) {
   return v;
 }
 
+/* ---------- pre y after-market (Yahoo) ---------- */
+async function ext(s: string) {
+  return cached("ext|" + s, 90e3, async () => {
+    const R = await chart(s.replace(/\./g, "-"), "range=1d&interval=1m&includePrePost=true");
+    if (!R || !R.timestamp || !R.meta) return { s, err: 1 };
+    const M = R.meta, P = M.currentTradingPeriod || {}, rs = P.regular && P.regular.start, re = P.regular && P.regular.end;
+    const c: number[] = R.indicators.quote[0].close || [], ts: number[] = R.timestamp;
+    let i = c.length - 1; while (i >= 0 && c[i] == null) i--;
+    if (i < 0 || !rs || !re) return { s };
+    const t = ts[i], ses = t < rs ? "pre" : t >= re ? "post" : "";
+    if (!ses) return { s, ses: "" };
+    // pre: contra el cierre anterior; after: contra el cierre de hoy
+    const ref = ses == "pre" ? (M.chartPreviousClose ?? M.previousClose ?? M.regularMarketPrice) : M.regularMarketPrice;
+    if (!ref) return { s };
+    return { s, ses, px: Math.round(c[i] * 1e4) / 1e4, ref, p: Math.round((c[i] / ref - 1) * 1e4) / 100, t };
+  });
+}
+
 Deno.serve(async (req) => {
   if (req.method == "OPTIONS") return new Response("ok", { headers: CORS });
   const auth = (req.headers.get("authorization") || "").replace(/^Bearer /i, "");
@@ -114,6 +133,11 @@ Deno.serve(async (req) => {
       const by: Record<string, Any> = {}, err: Record<string, string> = {};
       await Promise.all(ds.map(async (d) => { try { by[d] = await res(d); } catch (e) { err[d] = String((e as Error).message || e); } }));
       return json({ ok: true, by, err });
+    }
+    if (op == "ext") {
+      const tks = [...new Set(((body.tickers || []) as string[]).map((t) => String(t).toUpperCase()).filter((t) => /^[A-Z0-9.\-]{1,10}$/.test(t)))].slice(0, 40);
+      if (!tks.length) return json({ error: "Faltan tickers." }, 400);
+      return json({ ok: true, data: await Promise.all(tks.map((t) => ext(t).catch(() => ({ s: t, err: 1 })))) });
     }
     if (op == "px") {
       const d = String(body.d || ""); if (!ISO.test(d)) return json({ error: "Fecha inválida." }, 400);
