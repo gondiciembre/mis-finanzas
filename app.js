@@ -127,7 +127,11 @@ const contractFor=(name,k)=>(S.rents||[]).find(C=>C.name==name&&k>=C.start&&(!C.
 function rowIn(y,name,tplDef){let x=S.y[y].find(z=>z.n==name);if(x)return[x,false];const tpl=Object.values(S.y).map(R=>R.find(z=>z.n==name)).find(Boolean)||tplDef;if(!tpl)return[null,false];
  x={s:tpl.s,n:name,a:Array(12).fill(0),p:Array(12).fill(false)};if(tpl.c)x.c=tpl.c;S.y[y].push(x);return[x,true]}
 function rentAuto(){let ch=false;(S.rents||[]).forEach(C=>{if(!C.name||!C.start||!C.amt)return;Object.keys(S.y).forEach(y=>{for(let m=0;m<12;m++){const k=ymK(+y,m);if(k<NOWK||k<C.start||(C.end&&k>C.end))continue;
-  const [x,nw]=rowIn(y,C.name,{s:'in',c:'ren'});if(!x)return;if(nw)ch=true;x.alq=1;if(x.p[m])continue;const v=Math.round(rentAt(C,k));if((x.a[m]||0)!=v){x.a[m]=v;ch=true}}})});return ch}
+  const [x,nw]=rowIn(y,C.name,{s:'in',c:'ren'});if(!x)return;if(nw)ch=true;x.alq=1;if(x.p[m])continue;const v=Math.round(rentAt(C,k));if((x.a[m]||0)!=v){x.a[m]=v;ch=true}}})});
+ /* meses sin contrato vigente (antes del inicio o después del fin): la fila de ese alquiler queda en 0, salvo lo cobrado o fijado a mano */
+ const nms=[...new Set((S.rents||[]).filter(C=>C.name&&C.start&&C.amt).map(C=>C.name))];
+ nms.forEach(n=>Object.keys(S.y).forEach(y=>{const x=S.y[y].find(z=>z.n==n);if(!x)return;for(let m=0;m<12;m++){const k=ymK(+y,m);if(k<NOWK||x.p[m]||isMan(x,m)||contractFor(n,k))continue;if(x.a[m]){x.a[m]=0;ch=true}}}));
+ return ch}
 function loanAutoQ(){if(!LD||!LD.uva)return false;const L=loan();if(!L.uva0||!L.first)return false;if(L.auto===false)return false;const from=L.autoFrom||'2027-01',name=L.costs[0];if(!name)return false;
  const r=L.tna/1200,c=L.uva0*r/(1-Math.pow(1+r,-L.n)),d0=new Date(L.first+'T12:00:00'),last=new Date(d0);last.setMonth(d0.getMonth()+L.n-1);
  const lastK=ymK(last.getFullYear(),last.getMonth()),firstK=L.first.slice(0,7);let ch=false;
@@ -911,7 +915,7 @@ function vMes(){
   if(sk!=curSec){if(curSec){flushC();h+=`</div>`}curSec=sk;const s=secT[sk],key='__'+sk;secClosed=false;const rest=s.sum-s.dn;
    h+=`<div class="msec ${sk}">`}
   if(secClosed)continue;
-  const vis=rs.filter(([x])=>{const a=x.a[mo]||0;if(x.rsu&&!a)return false;/* vesting y dividendos: solo los meses en que cobrás */if((x.sac||x.n==SAC_CFG.row)&&mo!=6&&mo!=11)return false;/* SAC: solo julio y diciembre */if(MQ&&!x.n.toLowerCase().includes(MQ.toLowerCase()))return false;return MFIL=='pend'?a&&!x.p[mo]:MFIL=='paid'?x.p[mo]&&a:true});if((MFIL!='all'||MQ)&&!vis.length)continue;
+  const vis=rs.filter(([x])=>{const a=x.a[mo]||0;if(x.rsu&&!a)return false;/* vesting y dividendos: solo los meses en que cobrás */if((x.sac||x.n==SAC_CFG.row)&&mo!=6&&mo!=11)return false;/* SAC: solo julio y diciembre */if(x.alq&&!a&&!contractFor(x.n,ymK(yr,mo)))return false;/* alquiler: solo los meses con contrato vigente */if(MQ&&!x.n.toLowerCase().includes(MQ.toLowerCase()))return false;return MFIL=='pend'?a&&!x.p[mo]:MFIL=='paid'?x.p[mo]&&a:true});if((MFIL!='all'||MQ)&&!vis.length)continue;
   const sum=rs.reduce((a,[x])=>a+(x.a[mo]||0),0),dn=rs.reduce((a,[x])=>a+(x.p[mo]?x.a[mo]||0:0),0),rest=sum-dn,pend=rs.filter(([x])=>x.a[mo]&&!x.p[mo]).length,closed=col.includes(gOk(c.id))||(!pend&&MFIL=='all'&&!MQ&&!opnM.includes(gOk(c.id)));
   if(!sum&&!MQ)continue;
   cb+=`<div class="sec gsec gc2${closed?' closed':''}${pend?'':' ok'}" style="--cc:${cc}"><button class="gsh" data-gtg="${esc(c.id)}" aria-expanded="${!closed}"><span class="gcic" style="--cc:${cc}" aria-hidden="true">${catIco(c)}</span><span class="gn2"><b>${esc(c.n)}</b><small>${pend?pend+(pend>1?' pendientes':' pendiente'):'✓ al día'}${rest&&dn?' · total $ '+short(sum):''}</small></span>
