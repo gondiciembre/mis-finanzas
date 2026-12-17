@@ -670,7 +670,7 @@ const curSeg=()=>`<div class="curseg" role="group" aria-label="Moneda"><span>Ver
 function dayCtx(P,dp){if(dp==null||!P||!P.items)return'';const o=[];
  try{const ks=Object.keys((HIST&&HIST.pts)||{}).filter(k=>k.slice(0,7)==NOWK&&k<TODAY).sort(),ch=[];for(let i=1;i<ks.length;i++){const a=HIST.pts[ks[i-1]][0],b=HIST.pts[ks[i]][0];if(a&&b)ch.push((b/a-1)*100)}
   if(ch.length>=3){if(dp>0&&dp>Math.max(...ch))o.push('mejor día del mes');else if(dp<0&&dp<Math.min(...ch))o.push('peor día del mes')}}catch(e){}
- try{const L=P.items.filter(x=>x.ch!=null&&x.v&&!x.cash).map(x=>({x,c:x.v-x.v/(1+x.ch/100)})).filter(z=>dp>=0?z.c>0:z.c<0).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c));
+ try{const L=P.items.filter(x=>x.ch!=null&&x.v&&!x.cash&&x.c!='es')/* contratos (estructurados): sin mercado secundario, no cuentan */.map(x=>({x,c:x.v-x.v/(1+x.ch/100)})).filter(z=>dp>=0?z.c>0:z.c<0).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c));
   if(L.length){const z=L[0];o.push((dp>=0?'empujó ':'pesó ')+(z.x.u||z.x.t)+' '+(z.x.ch>=0?'+':'−')+String(Math.abs(z.x.ch).toFixed(1)).replace('.',',')+'%')}}catch(e){}
  return esc(o.join(' · '))}
 /* tema y modo privado automático */
