@@ -3036,6 +3036,7 @@ function vMon(){
   <div class="list"><button class="mlk" data-sec="k"><span>Earnings · próximos reportes</span><span>Ver calendario ›</span></button></div></div></div>`;
  return h+'<div class="note">Mismas fuentes que rendimientos.co/#monitor: sus APIs de mercado (futuros, tasas del Tesoro, commodities, monedas y cripto con la serie de 28 días), acciones de EE.UU. con mayor movimiento. Tocá una fila para verla grande.</div>'}
 /* ---------- Earnings: calendario de resultados de EE.UU. (mismos datos que rendimientos.co/earnings) ---------- */
+let EARNR={by:{},at:{}},EARNP={},EKRbusy=false,EKPbusy={};try{EARNR=JSON.parse(localStorage.getItem('fin-earnr')||'null')||EARNR;EARNP=JSON.parse(localStorage.getItem('fin-earnp')||'{}')}catch(e){}
 let EARN=null,EARNbusy=false,EKV='w',EKD=null,EKW=0,EKM=0,EKALL=false;
 try{EARN=JSON.parse(localStorage.getItem('fin-earn')||'null');if(EARN&&!EARN.ts)EARN=null}catch(e){}
 const EKMES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],EKDW=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],EKDWL=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
@@ -3063,15 +3064,40 @@ async function earnFetch(force){if(EARNbusy||!SB||!SESSION)return;const a=ekMon(
   EARN={ts:Date.now(),from:a,to:b,by};try{localStorage.setItem('fin-earn',JSON.stringify(EARN))}catch(e){}
  }catch(e){EARN=EARN||{ts:0,by:{}};EARN.et=Date.now();EARN.em=String((e&&e.message)||e)}
  EARNbusy=false;if(sec=='k'&&!$('.sheet')){const y=scrollY;render();scrollTo(0,y)}}
+/* resultados (Nasdaq): EPS real vs estimado. Hoy se refresca cada 15 min (antes y después de cada rueda), los días pasados hasta que estén todos */
+const ekSave=()=>{try{localStorage.setItem('fin-earnr',JSON.stringify(EARNR));localStorage.setItem('fin-earnp',JSON.stringify(EARNP))}catch(e){}};
+function ekResNeed(k){const a=EARNR.at[k]||0,age=Date.now()-a;if(k>TODAY)return age>6*36e5;if(k==TODAY)return age>15*6e4;if(!a)return true;
+ const R=EARNR.by[k]||{},miss=((EARN&&EARN.by[k])||[]).some(x=>x.c>=1e3&&(!R[x.s]||R[x.s][0]==null));return miss&&age>30*6e4&&k>=ekAdd(TODAY,-21)}
+async function resFetch(ks){if(EKRbusy||!SB||!SESSION)return;ks=[...new Set(ks)].filter(ekResNeed).slice(0,12);if(!ks.length)return;EKRbusy=true;
+ try{const r=await fnCallN('earnings',{op:'res',dates:ks});const B=(r&&r.by)||{};ks.forEach(k=>{if(B[k]){EARNR.by[k]=B[k];EARNR.at[k]=Date.now()}else EARNR.at[k]=Date.now()});
+  const lim=ekAdd(TODAY,-40);Object.keys(EARNR.by).forEach(k=>{if(k<lim){delete EARNR.by[k];delete EARNR.at[k]}});ekSave()}catch(e){ks.forEach(k=>EARNR.at[k]=Date.now())}
+ EKRbusy=false;if(sec=='k'&&!$('.sheet')){const y=scrollY;render();scrollTo(0,y)}}
+/* reacción del precio (Yahoo): antes del reporte → después; si todavía no hubo rueda, pre o after-market */
+async function pxFetch(k,xs){if(EKPbusy[k]||!SB||!SESSION||k>TODAY)return;const P=EARNP[k]||{};xs=xs.filter(x=>{const v=P[x.s];return !v||(!v.fin&&Date.now()-(v.at||0)>5*6e4)}).slice(0,30);if(!xs.length)return;EKPbusy[k]=1;
+ try{const r=await fnCallN('earnings',{op:'px',d:k,items:xs.map(x=>({s:x.s,w:ekSes(x.t)=='amc'?'a':'b'}))});const Q=EARNP[k]=EARNP[k]||{};((r&&r.data)||[]).forEach(v=>{if(v&&v.s)Q[v.s]={...v,at:Date.now()}});
+  const lim=ekAdd(TODAY,-40);Object.keys(EARNP).forEach(z=>{if(z<lim)delete EARNP[z]});ekSave()}catch(e){}
+ delete EKPbusy[k];if(sec=='k'){const sh=$('.ekst');if(sh&&sh.dataset.k==k)ekOpen(k,sh.dataset.s);else if(!$('.sheet')){const y=scrollY;render();scrollTo(0,y)}}}
+const ekR=(k,s)=>(EARNR.by[k]||{})[s]||null,ekP=(k,s)=>{const v=(EARNP[k]||{})[s];return v&&v.p!=null?v:null};
+/* ya pasó la hora del reporte (en hora argentina; sin horario: antes de la apertura → 11:30, después del cierre → 18:00) */
+const ekPast=(k,x)=>{if(k<TODAY)return true;if(k>TODAY)return false;const ss=ekSes(x.t),t=ekART(k,x.t)||(ss=='amc'?ekART(k,'16:00'):ekART(k,'09:30')),n=new Date();return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')>=t};
+const ekDone=(k,x)=>{const r=ekR(k,x.s);return !!(r&&r[0]!=null)};
+const f2d=n=>n==null?'—':(n<0?'−':'')+'US$ '+Math.abs(n).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const ekLogo=s=>logoHTML({t:s,c:'rv'});
-const ekTile=(x,k,own)=>`<button class="ekt${own[ekN(x.s)]?' own':''}" data-ekx="${k}|${esc(x.s)}">${ekLogo(x.s)}<b>${esc(x.s)}</b><small>${ekCap(x.c)}</small></button>`;
+const ekTile=(x,k,own)=>{const r=ekR(k,x.s),p=ekP(k,x.s),dn=r&&r[0]!=null;
+ const sm=p?`<small class="ekpx ${sgn(p.p)}">${pct(p.p,1)}${p.fin?'':'<i>·</i>'}</small>`:dn&&r[2]!=null?`<small class="ekpx ${sgn(r[2])}">EPS ${r[2]>=0?'▲':'▼'}</small>`:`<small>${ekCap(x.c)}</small>`;
+ return `<button class="ekt${own[ekN(x.s)]?' own':''}${dn?' done':''}" data-ekx="${k}|${esc(x.s)}">${ekLogo(x.s)}${dn?`<span class="ekok ${r[2]==null?'':r[2]>=0?'up':'dn'}" aria-label="ya reportó">${r[2]==null?'✓':r[2]>=0?'▲':'▼'}</span>`:''}<b>${esc(x.s)}</b>${sm}</button>`};
 function ekDefDay(){const by=EARN.by,k0=ekAdd(ekMon(TODAY),EKW*7);let k=EKW?k0:TODAY;for(let i=0;i<7;i++){const d=ekD(k).getDay();if(d&&d<6&&(by[k]||[]).length)return k;k=ekAdd(k,1)}return EKW?k0:TODAY}
 function vEarn(){earnFetch(false);
  if(!EARN||!EARN.by||!Object.keys(EARN.by).length)return EARN&&EARN.et?none('No pude traer el calendario'+(EARN.em?' ('+esc(EARN.em)+')':'')+'. Probá de nuevo en un rato.')+'<div style="margin-top:10px"><button class="btn" data-ekr="1">Reintentar</button></div>':'<div class="card">'+skel(6)+'</div>';
  const by=EARN.by,own=ekOwn(),wk0=ekMon(TODAY);if(!EKD)EKD=ekDefDay();
+ {const ks=[];for(let i=-10;i<=6;i++){const k=ekAdd(TODAY,i),w=ekD(k).getDay();if(w&&w<6&&by[k])ks.push(k)}const wk=EKV=='w'?[0,1,2,3,4].map(i=>ekAdd(ekAdd(wk0,EKW*7),i)):[];resFetch([EKD,...wk.filter(k=>by[k]),...ks.filter(k=>k<=TODAY).reverse(),...ks.filter(k=>k>TODAY)])}
+ if(EKD<=TODAY)pxFetch(EKD,(by[EKD]||[]).filter(x=>(x.c>=1e3||own[ekN(x.s)])&&(ekDone(EKD,x)||ekPast(EKD,x))));
  let h='';
  /* tus tenencias que reportan */
- const mine=[];Object.keys(by).sort().forEach(k=>{if(k<TODAY)return;by[k].forEach(x=>{if(own[ekN(x.s)])mine.push([k,x])})});
+ const mine=[],past=[];Object.keys(by).sort().forEach(k=>{if(k<ekAdd(TODAY,-7))return;by[k].forEach(x=>{if(!own[ekN(x.s)])return;(ekPast(k,x)||ekDone(k,x)?past:mine).push([k,x])})});
+ past.reverse();[...new Set(past.map(z=>z[0]))].forEach(k=>pxFetch(k,past.filter(z=>z[0]==k).map(z=>z[1])));
+ if(past.length)h+=`<div class="card ekmine"><div class="hoyt"><b>Ya reportaron</b><span class="mutc">últimos 7 días</span></div>${past.map(([k,x])=>{const r=ekR(k,x.s),p=ekP(k,x.s);
+  return `<button class="ekmr" data-ekx="${k}|${esc(x.s)}">${ekLogo(x.s)}<span class="l"><b>${esc(x.s)}</b><small>${ekFd(k)}${r&&r[0]!=null?' · EPS '+f2d(r[0])+(r[1]!=null?' vs '+f2d(r[1]):''):' · esperando el dato'}</small></span>${p?`<span class="ekin ${sgn(p.p)}">${pct(p.p,1)}${p.fin?'':' · '+(p.live=='after'?'after':p.live=='pre'?'pre':'en vivo')}</span>`:r&&r[2]!=null?`<span class="ekin ${sgn(r[2])}">EPS ${pct(r[2],0)}</span>`:''}</button>`}).join('')}</div>`;
  if(mine.length)h+=`<div class="card ekmine"><div class="hoyt"><b>Reportan tus tenencias</b><span class="mutc">${mine.length}</span></div>${mine.slice(0,6).map(([k,x])=>{const n=Math.round((ekD(k)-ekD(TODAY))/864e5),s=ekSes(x.t);
   return `<button class="ekmr" data-ekx="${k}|${esc(x.s)}">${ekLogo(x.s)}<span class="l"><b>${esc(x.s)}</b><small>${ekFd(k)} · ${EKSES[s][0].toLowerCase()}${x.ok?'':' · estimada'}</small></span><span class="ekin${n<=1?' hot':''}">${n==0?'hoy':n==1?'mañana':'en '+n+' días'}</span></button>`}).join('')}</div>`;
  /* semana o mes */
@@ -3089,18 +3115,28 @@ function vEarn(){earnFetch(false);
    return `<button class="ekc${k==EKD?' on':''}${k<TODAY?' past':''}${k==TODAY?' td':''}" data-ekd="${k}" style="${p?`background:color-mix(in srgb,var(--acc) ${p}%,var(--panel2))`:''}"><span>${+k.slice(8)}</span>${L.length?ekLogo(L[0].s):''}<small>${L.length||''}</small>${hv?'<em></em>':''}</button>`}).join('')}</div></div>`}
  /* el día elegido */
  const L=by[EKD]||[],d=ekD(EKD),big=L.filter(x=>x.c>=1e3||own[ekN(x.s)]),sh=EKALL?L:big,nb=L.filter(x=>x.c>=1e4).length;
- h+=`<div class="card ekday"><div class="ekdh"><div><span class="eyebrow">${EKD==TODAY?'Hoy':EKD==ekAdd(TODAY,1)?'Mañana':EKDWL[d.getDay()]}</span><h3>${d.getDate()} de ${EKMES[d.getMonth()]}</h3></div><div class="r"><b>${L.length}</b><small>${L.length==1?'empresa':'empresas'}${nb?' · '+nb+' de +US$ 10 B':''}</small></div></div>`;
+ h+=`<div class="card ekday"><div class="ekdh"><div><span class="eyebrow">${EKD==TODAY?'Hoy':EKD==ekAdd(TODAY,1)?'Mañana':EKDWL[d.getDay()]}</span><h3>${d.getDate()} de ${EKMES[d.getMonth()]}</h3></div><div class="r"><b>${L.length}</b><small>${(()=>{const n=L.filter(x=>ekDone(EKD,x)).length;return n?(n==L.length?'ya reportaron todas':'ya reportaron '+n):(L.length==1?'empresa':'empresas')+(nb?' · '+nb+' de +US$ 10 B':'')})()}</small></div></div>`;
  if(!L.length)h+='<p class="note" style="margin:6px 0 0">Ese día no reporta ninguna empresa.</p>';
  else{['bmo','dur','amc','tbd'].forEach(s=>{const xs=sh.filter(x=>ekSes(x.t)==s);if(!xs.length)return;h+=`<div class="eksh"><span class="ekic">${EKSES[s][1]}</span>${EKSES[s][0]}<small>${xs.length}</small></div><div class="ekg">${xs.map(x=>ekTile(x,EKD,own)).join('')}</div>`});
   if(!sh.length)h+='<p class="note" style="margin:6px 0 0">Ese día solo reportan empresas chicas.</p>';
   if(L.length>big.length)h+=`<button class="lnk ekmore" data-ekall="1">${EKALL?'Ver solo las de más de US$ 1 B':'Ver también las '+(L.length-big.length)+' más chicas'}</button>`}
  h+='</div>';
- return h+`<div class="note">Mismos datos que rendimientos.co/earnings: empresas de EE.UU. que presentan resultados en los próximos 3 meses, ordenadas por capitalización (sin las de menos de US$ 50 M). La barra de cada día muestra cuánto pesa lo que reporta. Con borde dorado, las que tenés (cartera, notas y RSU). Tocá una empresa para ver el horario en hora argentina. <button class="lnk" data-ekr="1">Actualizar</button></div>`}
-function ekOpen(k,s){const x=((EARN&&EARN.by[k])||[]).find(z=>z.s==s);if(!x)return;mfn=null;const own=ekOwn()[ekN(s)],ss=ekSes(x.t),ar=ekART(k,x.t),d=ekD(k),n=Math.round((d-ekD(TODAY))/864e5);
+ return h+`<div class="note">Mismos datos que rendimientos.co/earnings: empresas de EE.UU. que presentan resultados en los próximos 3 meses, ordenadas por capitalización (sin las de menos de US$ 50 M). La barra de cada día muestra cuánto pesa lo que reporta. Con borde dorado, las que tenés (cartera, notas y RSU). Las que ya reportaron muestran ▲/▼ (EPS mejor o peor que lo esperado) y cuánto se movió el precio: del cierre previo al cierre del día si reportó antes de la apertura, o del cierre del día al de la rueda siguiente si reportó después (mientras tanto, el pre o after-market; el punto indica que todavía no es el cierre). Resultados de Nasdaq, precios de Yahoo. Tocá una empresa para ver el detalle. <button class="lnk" data-ekr="1">Actualizar</button></div>`}
+function ekOpen(k,s){const x=((EARN&&EARN.by[k])||[]).find(z=>z.s==s);if(!x)return;mfn=null;const own=ekOwn()[ekN(s)],ss=ekSes(x.t),ar=ekART(k,x.t),d=ekD(k),n=Math.round((d-ekD(TODAY))/864e5),r=ekR(k,s),pv=(EARNP[k]||{})[s];
+ if((dn||ekPast(k,x))&&(!pv||!pv.fin))setTimeout(()=>pxFetch(k,[x]),0);
  const st=(a,b,c)=>`<div class="stat"><span>${a}</span><b${c?` class="${c}"`:''}>${b}</b></div>`;
- $('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet ekst" role="dialog" aria-modal="true"><div class="ekhd">${ekLogo(s)}<div><h2>${esc(s)}</h2><div class="m">${ekQ(x.q)}</div></div>${own?'<span class="ekown">En tu cartera</span>':''}</div>
- <div class="list">${st('Fecha',EKDWL[d.getDay()]+' '+d.getDate()+' de '+EKMES[d.getMonth()]+(n>=0&&n<=1?' · '+(n?'mañana':'hoy'):n>1?' · en '+n+' días':''))}${st('Momento',EKSES[ss][0])}${ar?st('Hora',x.t+' en Nueva York · '+ar+' en Argentina'):''}${st('Capitalización',ekCap(x.c)||'—')}${st('Fecha',x.ok?'Confirmada':'Estimada',x.ok?'pos':'mutc').replace('<span>Fecha','<span>Estado')}</div>
- <p class="note">${ss=='bmo'?'Publica antes de que abra Wall Street (a las '+ekART(k,'09:30')+' en Argentina): el precio reacciona desde la apertura.':ss=='amc'?'Publica después del cierre: el movimiento se ve en el after-hours y al día siguiente en la apertura (y en el CEDEAR).':ss=='dur'?'Publica con el mercado abierto.':'La empresa todavía no confirmó el horario.'}</p>
+ const dn=r&&r[0]!=null;
+ let res='';
+ if(dn)res=`<div class="eksub">Resultado</div><div class="list">${st('EPS real',f2d(r[0]),r[1]!=null?sgn(r[0]-r[1]):'')}${r[1]!=null?st('EPS esperado',f2d(r[1])+(r[3]?' <small class="mutc">· '+r[3]+' analistas</small>':'')):''}${r[2]!=null?st('Sorpresa',(r[2]>=0?'Mejor':'Peor')+' de lo esperado · '+pct(r[2],1),sgn(r[2])):''}${r[4]!=null?st('Hace un año',f2d(r[4])+(r[0]!=null&&r[4]?' <small class="mutc">· '+pct((r[0]/Math.abs(r[4])-Math.sign(r[4]))*100,0)+'</small>':'')):''}</div>`;
+ else if(r&&(r[1]!=null||r[4]!=null))res=`<div class="eksub">${ekPast(k,x)?'Esperando el dato':'Lo que espera el mercado'}</div><div class="list">${r[1]!=null?st('EPS esperado',f2d(r[1])+(r[3]?' <small class="mutc">· '+r[3]+' analistas</small>':'')):''}${r[4]!=null?st('EPS hace un año',f2d(r[4])):''}</div>`;
+ let pxh='';
+ if(pv&&pv.b!=null){const wl=ss=='amc'?['Cierre del día del reporte',pv.fin?'Cierre de la rueda siguiente':pv.live=='after'?'After-market ahora':pv.live=='pre'?'Pre-market ahora':'Rueda siguiente, ahora']:['Cierre anterior',pv.fin?'Cierre del día del reporte':pv.live=='pre'?'Pre-market ahora':'En la rueda, ahora'];
+  pxh=`<div class="eksub">Reacción del precio</div><div class="ekrx"><div><small>${wl[0]}</small><b>${f2d(pv.b)}</b></div><span class="ar">→</span><div><small>${wl[1]}</small><b>${pv.a!=null?f2d(pv.a):'—'}</b></div>${pv.p!=null?`<span class="ekin ${sgn(pv.p)}">${pct(pv.p,2)}</span>`:''}</div>`}
+ else if(dn||ekPast(k,x))pxh=`<div class="eksub">Reacción del precio</div><p class="note" style="margin:4px 0 0">${pv&&pv.pend?'Todavía no hay precio después del reporte.':'Buscando precios…'}</p>`;
+ $('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet ekst" data-k="${k}" data-s="${esc(s)}" role="dialog" aria-modal="true"><div class="ekhd">${ekLogo(s)}<div><h2>${esc(s)}</h2><div class="m">${ekQ(x.q)}</div></div>${own?'<span class="ekown">En tu cartera</span>':''}</div>
+ ${pxh}${res}
+ <div class="eksub">Cuándo</div><div class="list">${st('Fecha',EKDWL[d.getDay()]+' '+d.getDate()+' de '+EKMES[d.getMonth()]+(n>=0&&n<=1?' · '+(n?'mañana':'hoy'):n>1?' · en '+n+' días':''))}${st('Momento',EKSES[ss][0])}${ar?st('Hora',x.t+' en Nueva York · '+ar+' en Argentina'):''}${st('Capitalización',ekCap(x.c)||'—')}${st('Estado',x.ok?'Confirmada':'Estimada',x.ok?'pos':'mutc')}</div>
+ ${dn?'':`<p class="note">${ss=='bmo'?'Publica antes de que abra Wall Street (a las '+ekART(k,'09:30')+' en Argentina): el precio reacciona desde la apertura.':ss=='amc'?'Publica después del cierre: el movimiento se ve en el after-market y al día siguiente en la apertura (y en el CEDEAR).':ss=='dur'?'Publica con el mercado abierto.':'La empresa todavía no confirmó el horario.'}</p>`}
  <div class="btns"><button data-close="1">Cerrar</button></div></div></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ekv],[data-ekd],[data-eknav],[data-ekx],[data-ekall],[data-ekr]');if(!b)return;e.preventDefault();e.stopPropagation();const v=b.dataset,y=scrollY;
  if(v.ekx){const i=v.ekx.indexOf('|');ekOpen(v.ekx.slice(0,i),v.ekx.slice(i+1));return}
