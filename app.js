@@ -622,7 +622,7 @@ function yearHeat(){const G={};R().forEach(x=>{if(x.s=='in')return;const c=catOf
  return`<div class="chart" style="margin-top:12px"><h3>Mapa de calor del año</h3><div class="cs">Más intenso = más gasto en ese rubro · tocá un mes para verlo</div><div class="hmw"><div class="hm" style="grid-template-columns:minmax(96px,1.3fr) repeat(12,1fr)"><span></span>${MES.map((m,i)=>`<button class="hmh" data-mo="${i}" data-go="mes">${m[0]}</button>`).join('')}
  ${rows.map(({c,v})=>{const mx=Math.max(...v)||1;return`<span class="hmn">${catIco(c)} ${esc(c.n)}</span>`+v.map((q,i)=>`<button class="hmc" data-mo="${i}" data-go="mes" style="--a:${q?(.12+.88*q/mx).toFixed(2):0}" data-tip="${tipA({t:c.n+' · '+MESL[i],r:[['','Total',money(q)]]})}"></button>`).join('')}).join('')}</div></div></div>`}
 /* cartera: mapa por peso y variación */
-function treemap(items){const L=items.filter(x=>x.v>0&&!x.cash&&x.c!='es')/* sin contratos (estructurados) */.sort((a,b)=>b.v-a.v);if(L.length<2)return'';const W=360,H=220,tot=L.reduce((a,x)=>a+x.v,0),out=[];
+function treemap(items){const L=items.filter(x=>x.v>0&&!x.cash&&!noMkt(x))/* sin contratos ni fondos */.sort((a,b)=>b.v-a.v);if(L.length<2)return'';const W=360,H=220,tot=L.reduce((a,x)=>a+x.v,0),out=[];
  (function sq(list,x,y,w,h){if(!list.length)return;if(list.length==1){out.push({it:list[0],x,y,w,h});return}const s=list.reduce((a,z)=>a+z.v,0);let acc=0,k=0;for(;k<list.length-1;k++){acc+=list[k].v;if(acc>=s/2)break}const A=list.slice(0,k+1),Bl=list.slice(k+1),fa=A.reduce((a,z)=>a+z.v,0)/s;
   if(w>=h){sq(A,x,y,w*fa,h);sq(Bl,x+w*fa,y,w*(1-fa),h)}else{sq(A,x,y,w,h*fa);sq(Bl,x,y+h*fa,w,h*(1-fa))}})(L,0,0,W,H);
  const col=c=>c==null?'rgba(127,140,170,.35)':c>=0?`color-mix(in srgb,var(--up) ${Math.min(100,30+Math.abs(c)*22)}%,var(--panel2))`:`color-mix(in srgb,var(--dn) ${Math.min(100,30+Math.abs(c)*22)}%,var(--panel2))`;
@@ -670,7 +670,7 @@ const curSeg=()=>`<div class="curseg" role="group" aria-label="Moneda"><span>Ver
 function dayCtx(P,dp){if(dp==null||!P||!P.items)return'';const o=[];
  try{const ks=Object.keys((HIST&&HIST.pts)||{}).filter(k=>k.slice(0,7)==NOWK&&k<TODAY).sort(),ch=[];for(let i=1;i<ks.length;i++){const a=HIST.pts[ks[i-1]][0],b=HIST.pts[ks[i]][0];if(a&&b)ch.push((b/a-1)*100)}
   if(ch.length>=3){if(dp>0&&dp>Math.max(...ch))o.push('mejor día del mes');else if(dp<0&&dp<Math.min(...ch))o.push('peor día del mes')}}catch(e){}
- try{const L=P.items.filter(x=>x.ch!=null&&x.v&&!x.cash&&x.c!='es')/* contratos (estructurados): sin mercado secundario, no cuentan */.map(x=>({x,c:x.v-x.v/(1+x.ch/100)})).filter(z=>dp>=0?z.c>0:z.c<0).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c));
+ try{const L=P.items.filter(x=>x.ch!=null&&x.v&&!x.cash&&!noMkt(x))/* contratos y fondos: sin mercado secundario, no cuentan */.map(x=>({x,c:x.v-x.v/(1+x.ch/100)})).filter(z=>dp>=0?z.c>0:z.c<0).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c));
   if(L.length){const z=L[0];o.push((dp>=0?'empujó ':'pesó ')+(z.x.u||z.x.t)+' '+(z.x.ch>=0?'+':'−')+String(Math.abs(z.x.ch).toFixed(1)).replace('.',',')+'%')}}catch(e){}
  return esc(o.join(' · '))}
 /* tema y modo privado automático */
@@ -1146,6 +1146,8 @@ const DTK={BPOB8:'BPB8D',GOOGL:'GOGLD',PETR:'PETRD'};
 const NOD={TMVE8:1,COCORMA:1,ALLLF:1};
 const KN={ced:'CEDEAR',on:'ON',bono:'Bono',fci:'FCI',est:'Estructurado'};
 const dtk=h=>{if(h.k=='est'||h.k=='fci'||NOD[h.t])return h.t;if(DTK[h.t])return DTK[h.t];if(h.k=='on'&&/O$/.test(h.t))return h.t.slice(0,-1)+'D';return h.t+'D'};
+/* sin mercado secundario: contratos (estructurados) y fondos (FCI) */
+const noMkt=x=>x.c=='es'||!!(x.h&&(x.h.k=='fci'||x.h.k=='est'||ARS_ASSET[x.h.t]));
 const meta=h=>META[h.t]||[h.k=='ced'?(CRYPTO[h.t]?'cr':'rv'):h.k=='est'?'es':h.k=='fci'?'lq':'rf','Otros',h.k=='ced'?'EE.UU.':'Argentina'];
 const TY={r:'Renta',k:'Capital',p:'Cupón condicional',q:'Capital al vencimiento',v:'Vesting RSU (neto)',d:'Dividendo RSU (neto)'};
 
