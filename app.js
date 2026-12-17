@@ -1625,7 +1625,7 @@ async function openNotif(keep){if(!FNCODE)fetch('./supabase/functions/alertas/in
  <li><b>Programar la revisión.</b> En <b>SQL Editor</b> pegá esto y tocá <b>Run</b>. Ya tiene la dirección de tu proyecto.<br><button class="btn" data-npush="cpsql">Copiar SQL</button></li>
  <li><b>Activar.</b> Volvé acá y tocá <b>Activar en este dispositivo</b> en cada iPhone o compu donde quieras recibirlas.</li></ol></details>
  </div></div>`;seenAlerts()}
-function goHash(h){h=String(h||location.hash).replace(/^#/,'');let tg='';if(h.includes('~'))[h,tg]=h.split('~');const M={noticias:['w'],retiro:['j'],hoy:['h'],patrimonio:['p'],ons:['o'],autos:['g','auto'],cartera:['i'],analisis:['a'],cobros:['c'],pasivos:['c'],notas:['e'],rsu:['r'],dolar:['d'],mundo:['m'],credito:['g','uva'],alquiler:['g','alq'],gastos:['g','mes'],tarjetas:['g','tc'],cierre:['h','','cierre'],fijos:['g','fij'],estado:['n2'],facturas:['g','fac'],recibos:['g','sue'],comitente:['g','com'],personal:['g','dom'],avisos:['n']}[h];if(!M||!S)return;
+function goHash(h){h=String(h||location.hash).replace(/^#/,'');let tg='';if(h.includes('~'))[h,tg]=h.split('~');const M={noticias:['w'],retiro:['j'],hoy:['h'],patrimonio:['p'],ons:['o'],autos:['g','auto'],cartera:['i'],analisis:['a'],cobros:['c'],pasivos:['c'],notas:['e'],rsu:['r'],dolar:['d'],mundo:['m'],earnings:['k'],credito:['g','uva'],alquiler:['g','alq'],gastos:['g','mes'],tarjetas:['g','tc'],cierre:['h','','cierre'],fijos:['g','fij'],estado:['n2'],facturas:['g','fac'],recibos:['g','sue'],comitente:['g','com'],personal:['g','dom'],avisos:['n']}[h];if(!M||!S)return;
  if(M[0]=='n2'){openStatus();}else if(M[0]=='n'){openInbox();}else{sec=M[0];if(M[1])tab=M[1];try{localStorage.setItem('gastos-sec',sec)}catch(e){}closeSheet();render();scrollTo(0,0);const mt=/^(mv|conc|cob)-(.+)$/.exec(tg);if(mt&&sec=='i')focusTk(mt[2]);if(tg=='in')tcInList().then(()=>tcInLoad());if(h=='cierre')closeSheet2()}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 addEventListener('hashchange',()=>goHash());
 /* ---------- IOL: cotizaciones en tiempo real (vía función "iol" de tu Supabase) ---------- */
@@ -3031,12 +3031,84 @@ function vMon(){
   tb+=xs.map(x=>{const q=p28(x),col=q==null||q>=0?'var(--up)':'var(--dn)';return `<button class="mrw${x.id==msel?' on':''}" data-mrow="${x.id}"><span class="mi"><b>${MLAB[x.id]||esc(x.id).toUpperCase()}</b><small>${esc(x.n)}</small></span><span class="num">${mfmt(x,x.p)}</span><span class="num ${sgn(x.c||0)}">${x.c==null?'—':(x.c>=0?'▲ ':'▼ ')+pct(x.c,2)}</span><span class="num ${q==null?'mutc':sgn(q)}">${q==null?'—':pct(q,1)}</span><span class="msp">${spark(x.sp&&x.sp.slice(-40),70,22,col)}</span></button>`}).join('')});
  tb+='</div>';
  const hot=(MON.hot||[]).map(x=>`<div class="li"><div class="l1"><b>${esc(x.s)}</b><small>${esc(x.n||'')}</small></div><div class="r1"><b>US$ ${f2(x.p)}</b><small class="${sgn(x.c||0)}">${x.c==null?'':(x.c>=0?'▲ ':'▼ ')+pct(x.c,2)}</small></div></div>`).join('');
- const ek=Object.keys(MON.earn||{}).sort(),DW=['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'];
- const ear=ek.map(k=>{const d=new Date(k+'T12:00:00');return `<div class="ed"><span class="eyebrow">${DW[d.getDay()]} ${k.slice(8)} ${MES[+k.slice(5,7)-1].toUpperCase()}</span><div class="et">${MON.earn[k].slice(0,14).map(s=>`<span class="tag" style="--ac:var(--fg)">${esc(s)}</span>`).join('')}</div></div>`}).join('');
  h+=`<div class="mgrid" style="margin-top:12px"><div style="min-width:0">${tb}</div><div class="mside">${bigChart(sel)}${sel&&sel.id!='btc'?bigChart(btc):bigChart(W.find(x=>x.id=='spx'))}
   <div class="list"><div class="mh"><span>Hot USA · mayor movimiento</span><span>${(MON.hot||[]).length}</span></div>${hot||'<div class="li"><small class="mutc">Sin datos</small></div>'}</div>
-  ${ek.length?`<div class="list"><div class="mh"><span>Earnings · próximos reportes</span><span>${ek.reduce((a,k)=>a+MON.earn[k].length,0)}</span></div><div class="eds">${ear}</div></div>`:''}</div></div>`;
- return h+'<div class="note">Mismas fuentes que rendimientos.co/#monitor: sus APIs de mercado (futuros, tasas del Tesoro, commodities, monedas y cripto con la serie de 28 días), acciones de EE.UU. con mayor movimiento y calendario de resultados. Tocá una fila para verla grande.</div>'}
+  <div class="list"><button class="mlk" data-sec="k"><span>Earnings · próximos reportes</span><span>Ver calendario ›</span></button></div></div></div>`;
+ return h+'<div class="note">Mismas fuentes que rendimientos.co/#monitor: sus APIs de mercado (futuros, tasas del Tesoro, commodities, monedas y cripto con la serie de 28 días), acciones de EE.UU. con mayor movimiento. Tocá una fila para verla grande.</div>'}
+/* ---------- Earnings: calendario de resultados de EE.UU. (mismos datos que rendimientos.co/earnings) ---------- */
+let EARN=null,EARNbusy=false,EKV='w',EKD=null,EKW=0,EKM=0,EKALL=false;
+try{EARN=JSON.parse(localStorage.getItem('fin-earn')||'null')}catch(e){}
+const EKMES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],EKDW=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],EKDWL=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const ekISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const ekD=k=>new Date(k+'T12:00:00');
+const ekAdd=(k,n)=>{const d=ekD(k);d.setDate(d.getDate()+n);return ekISO(d)};
+const ekMon=k=>{const d=ekD(k);d.setDate(d.getDate()-(d.getDay()+6)%7);return ekISO(d)};
+const ekN=s=>String(s||'').toUpperCase().replace(/[.\-\/ ]/g,'');
+const ekCap=c=>!c?'':c>=1e6?'US$ '+(c/1e6).toLocaleString('es-AR',{maximumFractionDigits:1})+' T':c>=1e3?'US$ '+Math.round(c/1e3)+' B':'US$ '+c+' M';
+/* horario: antes de la apertura (BMO), durante la rueda, después del cierre (AMC) — la hora viene en hora de Nueva York */
+const ekSes=t=>!t||t=='00:00'?'tbd':t<'09:30'?'bmo':t>='16:00'?'amc':'dur';
+const EKSES={bmo:['Antes de la apertura','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'],dur:['Durante la rueda','<svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>'],amc:['Después del cierre','<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'],tbd:['Sin horario confirmado','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>']};
+const ekOff=k=>{try{const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',timeZoneName:'shortOffset'}).formatToParts(ekD(k)).find(x=>x.type=='timeZoneName').value;const m=/GMT([+-]\d+)/.exec(p);return m?+m[1]:-5}catch(e){return -5}};
+const ekART=(k,t)=>{if(!t||t=='00:00')return'';const [h,m]=t.split(':').map(Number);const x=((h-3-ekOff(k))%24+24)%24;return String(x).padStart(2,'0')+':'+String(m).padStart(2,'0')};
+const ekQ=q=>{const [y,p]=String(q||'').split(' ');if(!y)return'';const P=/^q(\d)$/i.exec(p),H=/^h(\d)$/i.exec(p);return (P?'T'+P[1]:H?'S'+H[1]:/fy/i.test(p)?'Anual':String(p||'').toUpperCase())+' · ejercicio '+y};
+const ekFd=k=>{const d=ekD(k);return EKDW[d.getDay()].toLowerCase()+' '+d.getDate()+' '+MES[d.getMonth()].toLowerCase()};
+/* lo que tenés: CEDEARs y acciones de la cartera, subyacentes de las notas y la acción de tus RSU */
+function ekOwn(){const o={},I=S&&S.inv;if(RTK())o[ekN(RTK())]=1;if(I){(I.pos||[]).forEach(h=>{const t=String(h.t||'').toUpperCase();if(t)o[ekN(LOGO_FIX[t]||t)]=1});(I.est||[]).forEach(e=>(e.u||[]).forEach(x=>{if(x&&x.tk)o[ekN(x.tk)]=1}))}return o}
+async function earnFetch(force){if(EARNbusy)return;const a=ekMon(TODAY);
+ if(!force&&EARN&&EARN.from==a&&Date.now()-(EARN.ts||0)<6*36e5)return;if(!force&&EARN&&EARN.et&&Date.now()-EARN.et<12e4)return;
+ EARNbusy=true;try{const b=ekAdd(TODAY,95),r=await J('earnings?start='+a+'&end='+b),by={};
+  Object.keys(r||{}).forEach(k=>{if(!/^\d{4}-\d\d-\d\d$/.test(k)||!Array.isArray(r[k]))return;const seen={};
+   by[k]=r[k].filter(x=>x&&x.symbol&&!seen[x.symbol]&&(seen[x.symbol]=1)).map(x=>({s:String(x.symbol),t:String(x.earningsTime||'').slice(0,5),c:Math.round((+x.marketCap||0)/1e6),q:String(x.sk||'').split('#').slice(1).join(' '),ok:x.isDateConfirmed!==false})).sort((p,q)=>q.c-p.c)});
+  EARN={ts:Date.now(),from:a,to:b,by};try{localStorage.setItem('fin-earn',JSON.stringify(EARN))}catch(e){}
+ }catch(e){EARN=EARN||{ts:0,by:{}};EARN.et=Date.now()}
+ EARNbusy=false;if(sec=='k'&&!$('.sheet')){const y=scrollY;render();scrollTo(0,y)}}
+const ekLogo=s=>logoHTML({t:s,c:'rv'});
+const ekTile=(x,k,own)=>`<button class="ekt${own[ekN(x.s)]?' own':''}" data-ekx="${k}|${esc(x.s)}">${ekLogo(x.s)}<b>${esc(x.s)}</b><small>${ekCap(x.c)}</small></button>`;
+function ekDefDay(){const by=EARN.by,k0=ekAdd(ekMon(TODAY),EKW*7);let k=EKW?k0:TODAY;for(let i=0;i<7;i++){const d=ekD(k).getDay();if(d&&d<6&&(by[k]||[]).length)return k;k=ekAdd(k,1)}return EKW?k0:TODAY}
+function vEarn(){earnFetch(false);
+ if(!EARN||!EARN.by||!Object.keys(EARN.by).length)return EARN&&EARN.et?none('No pude traer el calendario de rendimientos.co. Probá de nuevo en un rato.')+'<div style="margin-top:10px"><button class="btn" data-ekr="1">Reintentar</button></div>':'<div class="card">'+skel(6)+'</div>';
+ const by=EARN.by,own=ekOwn(),wk0=ekMon(TODAY);if(!EKD)EKD=ekDefDay();
+ let h='';
+ /* tus tenencias que reportan */
+ const mine=[];Object.keys(by).sort().forEach(k=>{if(k<TODAY)return;by[k].forEach(x=>{if(own[ekN(x.s)])mine.push([k,x])})});
+ if(mine.length)h+=`<div class="card ekmine"><div class="hoyt"><b>Reportan tus tenencias</b><span class="mutc">${mine.length}</span></div>${mine.slice(0,6).map(([k,x])=>{const n=Math.round((ekD(k)-ekD(TODAY))/864e5),s=ekSes(x.t);
+  return `<button class="ekmr" data-ekx="${k}|${esc(x.s)}">${ekLogo(x.s)}<span class="l"><b>${esc(x.s)}</b><small>${ekFd(k)} · ${EKSES[s][0].toLowerCase()}${x.ok?'':' · estimada'}</small></span><span class="ekin${n<=1?' hot':''}">${n==0?'hoy':n==1?'mañana':'en '+n+' días'}</span></button>`}).join('')}</div>`;
+ /* semana o mes */
+ const per=EKV=='w'?(()=>{const a=ekAdd(wk0,EKW*7),b=ekAdd(a,4),A=ekD(a),B=ekD(b);return A.getMonth()==B.getMonth()?A.getDate()+' – '+B.getDate()+' '+MES[B.getMonth()].toLowerCase():A.getDate()+' '+MES[A.getMonth()].toLowerCase()+' – '+B.getDate()+' '+MES[B.getMonth()].toLowerCase()})():(()=>{const d=ekD(TODAY);d.setDate(1);d.setMonth(d.getMonth()+EKM);return EKMES[d.getMonth()].replace(/^./,c=>c.toUpperCase())+' '+d.getFullYear()})();
+ const mx=EKV=='w'?13:3,cur=EKV=='w'?EKW:EKM;
+ h+=`<div class="ekbarr"><div class="seg ekseg"><button class="${EKV=='w'?'on':''}" data-ekv="w">Semana</button><button class="${EKV=='m'?'on':''}" data-ekv="m">Mes</button></div>
+ <div class="eknav"><button data-eknav="-1" aria-label="Anterior"${cur<=0?' disabled':''}>‹</button><span>${per}</span><button data-eknav="1" aria-label="Siguiente"${cur>=mx?' disabled':''}>›</button></div></div>`;
+ if(EKV=='w'){const a=ekAdd(wk0,EKW*7),ks=[0,1,2,3,4].map(i=>ekAdd(a,i)),cs=ks.map(k=>(by[k]||[]).reduce((s,x)=>s+x.c,0)),M=Math.max(...cs.map(c=>Math.sqrt(c)),1);
+  h+=`<div class="card ekwk">${ks.map((k,i)=>{const L=by[k]||[],d=ekD(k),hv=L.some(x=>own[ekN(x.s)]);
+   return `<button class="ekdy${k==EKD?' on':''}${k<TODAY?' past':''}${k==TODAY?' td':''}" data-ekd="${k}"><span>${EKDW[d.getDay()]}</span><b>${d.getDate()}</b><i class="ekbt"><i style="height:${L.length?Math.max(6,Math.round(Math.sqrt(cs[i])/M*100)):0}%"></i></i><small>${L.length||'–'}</small>${hv?'<em aria-label="reporta una tenencia"></em>':''}</button>`}).join('')}</div>`}
+ else{const d0=ekD(TODAY);d0.setDate(1);d0.setMonth(d0.getMonth()+EKM);const y=d0.getFullYear(),m=d0.getMonth(),n=new Date(y,m+1,0).getDate(),cells=[];
+  for(let i=1;i<=n;i++){const d=new Date(y,m,i,12),w=d.getDay();if(w==0||w==6)continue;if(!cells.length)for(let j=1;j<w;j++)cells.push(null);cells.push(ekISO(d))}
+  const cs=cells.map(k=>k?(by[k]||[]).reduce((s,x)=>s+x.c,0):0),M=Math.max(...cs.map(c=>Math.sqrt(c)),1);
+  h+=`<div class="card ekmo"><div class="ekmh">${['L','M','M','J','V'].map(x=>`<span>${x}</span>`).join('')}</div><div class="ekmg">${cells.map((k,i)=>{if(!k)return'<span></span>';const L=by[k]||[],p=L.length?Math.round(8+Math.sqrt(cs[i])/M*52):0,hv=L.some(x=>own[ekN(x.s)]);
+   return `<button class="ekc${k==EKD?' on':''}${k<TODAY?' past':''}${k==TODAY?' td':''}" data-ekd="${k}" style="${p?`background:color-mix(in srgb,var(--acc) ${p}%,var(--panel2))`:''}"><span>${+k.slice(8)}</span>${L.length?ekLogo(L[0].s):''}<small>${L.length||''}</small>${hv?'<em></em>':''}</button>`}).join('')}</div></div>`}
+ /* el día elegido */
+ const L=by[EKD]||[],d=ekD(EKD),big=L.filter(x=>x.c>=1e3||own[ekN(x.s)]),sh=EKALL?L:big,nb=L.filter(x=>x.c>=1e4).length;
+ h+=`<div class="card ekday"><div class="ekdh"><div><span class="eyebrow">${EKD==TODAY?'Hoy':EKD==ekAdd(TODAY,1)?'Mañana':EKDWL[d.getDay()]}</span><h3>${d.getDate()} de ${EKMES[d.getMonth()]}</h3></div><div class="r"><b>${L.length}</b><small>${L.length==1?'empresa':'empresas'}${nb?' · '+nb+' de +US$ 10 B':''}</small></div></div>`;
+ if(!L.length)h+='<p class="note" style="margin:6px 0 0">Ese día no reporta ninguna empresa.</p>';
+ else{['bmo','dur','amc','tbd'].forEach(s=>{const xs=sh.filter(x=>ekSes(x.t)==s);if(!xs.length)return;h+=`<div class="eksh"><span class="ekic">${EKSES[s][1]}</span>${EKSES[s][0]}<small>${xs.length}</small></div><div class="ekg">${xs.map(x=>ekTile(x,EKD,own)).join('')}</div>`});
+  if(!sh.length)h+='<p class="note" style="margin:6px 0 0">Ese día solo reportan empresas chicas.</p>';
+  if(L.length>big.length)h+=`<button class="lnk ekmore" data-ekall="1">${EKALL?'Ver solo las de más de US$ 1 B':'Ver también las '+(L.length-big.length)+' más chicas'}</button>`}
+ h+='</div>';
+ return h+`<div class="note">Mismos datos que rendimientos.co/earnings: empresas de EE.UU. que presentan resultados en los próximos 3 meses, ordenadas por capitalización. La barra de cada día muestra cuánto pesa lo que reporta. Con borde dorado, las que tenés (cartera, notas y RSU). Tocá una empresa para ver el horario en hora argentina. <button class="lnk" data-ekr="1">Actualizar</button></div>`}
+function ekOpen(k,s){const x=((EARN&&EARN.by[k])||[]).find(z=>z.s==s);if(!x)return;mfn=null;const own=ekOwn()[ekN(s)],ss=ekSes(x.t),ar=ekART(k,x.t),d=ekD(k),n=Math.round((d-ekD(TODAY))/864e5);
+ const st=(a,b,c)=>`<div class="stat"><span>${a}</span><b${c?` class="${c}"`:''}>${b}</b></div>`;
+ $('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet ekst" role="dialog" aria-modal="true"><div class="ekhd">${ekLogo(s)}<div><h2>${esc(s)}</h2><div class="m">${ekQ(x.q)}</div></div>${own?'<span class="ekown">En tu cartera</span>':''}</div>
+ <div class="list">${st('Fecha',EKDWL[d.getDay()]+' '+d.getDate()+' de '+EKMES[d.getMonth()]+(n>=0&&n<=1?' · '+(n?'mañana':'hoy'):n>1?' · en '+n+' días':''))}${st('Momento',EKSES[ss][0])}${ar?st('Hora',x.t+' en Nueva York · '+ar+' en Argentina'):''}${st('Capitalización',ekCap(x.c)||'—')}${st('Fecha',x.ok?'Confirmada':'Estimada',x.ok?'pos':'mutc').replace('<span>Fecha','<span>Estado')}</div>
+ <p class="note">${ss=='bmo'?'Publica antes de que abra Wall Street (a las '+ekART(k,'09:30')+' en Argentina): el precio reacciona desde la apertura.':ss=='amc'?'Publica después del cierre: el movimiento se ve en el after-hours y al día siguiente en la apertura (y en el CEDEAR).':ss=='dur'?'Publica con el mercado abierto.':'La empresa todavía no confirmó el horario.'}</p>
+ <div class="btns"><button data-close="1">Cerrar</button></div></div></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ekv],[data-ekd],[data-eknav],[data-ekx],[data-ekall],[data-ekr]');if(!b)return;e.preventDefault();e.stopPropagation();const v=b.dataset,y=scrollY;
+ if(v.ekx){const i=v.ekx.indexOf('|');ekOpen(v.ekx.slice(0,i),v.ekx.slice(i+1));return}
+ if(v.ekr){earnFetch(true);toast('Actualizando el calendario…');return}
+ if(v.ekv){if(EKV==v.ekv)return;EKV=v.ekv;if(EKV=='m'){const a=ekD(TODAY),b=ekD(EKD);EKM=Math.max(0,Math.min(3,(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth()))}else{EKW=Math.max(0,Math.min(13,Math.round((ekD(ekMon(EKD))-ekD(ekMon(TODAY)))/(7*864e5))))}}
+ else if(v.ekd){EKD=v.ekd;EKALL=false}
+ else if(v.eknav){const s=+v.eknav;if(EKV=='w'){EKW=Math.max(0,Math.min(13,EKW+s));EKD=ekDefDay()}else{EKM=Math.max(0,Math.min(3,EKM+s));const d=ekD(TODAY);d.setDate(1);d.setMonth(d.getMonth()+EKM);let k=EKM?ekISO(d):TODAY;for(let i=0;i<31&&!((EARN.by[k]||[]).length);i++)k=ekAdd(k,1);EKD=(EARN.by[k]||[]).length?k:EKM?ekISO(d):TODAY}EKALL=false}
+ else if(v.ekall)EKALL=!EKALL;
+ try{haptic()}catch(x){}render();scrollTo(0,y)});
 
 /* ---------- vista Análisis ---------- */
 function donut(parts,tot){let a=-Math.PI/2,s='';const R=66,r=46,cx=75,cy=75;
@@ -3403,11 +3475,11 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id=='iqi'){IQ=e.targ
 (()=>{try{if(!/iPhone|iPad/.test(navigator.userAgent))return;const p=document.createElement('span');p.style.cssText='font:-apple-system-body;position:absolute;visibility:hidden';p.textContent='x';document.documentElement.appendChild(p);const f=parseFloat(getComputedStyle(p).fontSize)||17;p.remove();const k=Math.min(1.25,Math.max(1,f/17));if(k>1.03)document.documentElement.style.setProperty('zoom',String(k))}catch(e){}})();
 /* encabezado fijo: siempre igual en todas las secciones (sin compactarse al bajar) */
 function setHH(){const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px')}addEventListener('resize',setHH);
-const GRP={h:['h'],g:['g'],i:['i','a','c','r','e'],m:['d','m','o','w'],x:['p','j']},SUBL={h:'Hoy',w:'Noticias',p:'Patrimonio',j:'Retiro',i:'Resumen',a:'Análisis',c:'Cobros',r:'RSU',e:'Notas',d:'Dólar',m:'Mundo',o:'ONs'};
+const GRP={h:['h'],g:['g'],i:['i','a','c','r','e'],m:['d','m','k','o','w'],x:['p','j']},SUBL={h:'Hoy',w:'Noticias',p:'Patrimonio',j:'Retiro',i:'Resumen',a:'Análisis',c:'Cobros',r:'RSU',e:'Notas',d:'Dólar',m:'Mundo',k:'Earnings',o:'ONs'};
 const isGest=()=>tab=='gest'||GSUB.includes(tab);
 const grpOf=s=>s=='g'&&isGest()?'x':Object.keys(GRP).find(k=>GRP[k].includes(s))||'i';
 let lastSub={};try{lastSub=JSON.parse(localStorage.getItem('fin-sub')||'{}')}catch(e){}
-const TT={w:['Mercados','Noticias'],j:['Gestión','Retiro'],h:['Inicio','Hola'],p:['Gestión','Patrimonio'],g:['Finanzas personales','Gastos'],i:['Inversiones','Cartera'],a:['Inversiones','Análisis'],c:['Inversiones','Cobros'],r:['Compensación','RSU'],e:['Inversiones','Notas'],o:['Mercados','ONs y bonos'],m:['Mercados','Monitor'],d:['Mercados','Dólar']};
+const TT={w:['Mercados','Noticias'],j:['Gestión','Retiro'],h:['Inicio','Hola'],p:['Gestión','Patrimonio'],g:['Finanzas personales','Gastos'],i:['Inversiones','Cartera'],a:['Inversiones','Análisis'],c:['Inversiones','Cobros'],r:['Compensación','RSU'],e:['Inversiones','Notas'],o:['Mercados','ONs y bonos'],m:['Mercados','Monitor'],k:['Mercados','Earnings'],d:['Mercados','Dólar']};
 function stInfo(){const k=SB?(SESSION?(navigator.onLine===false?'off':SYNC):'local'):'local';const mm={db:['ok','Sincronizado',''],local:['bad','Sin sesión · datos de este dispositivo','sin sesión'],err:['bad','Error al sincronizar','sin sincronizar'],wait:['','Conectando…',''],off:['bad',DIRTY?'Sin conexión · tus cambios se suben al volver':'Sin conexión · últimos datos guardados','sin conexión']}[k]||['','',''];
  const mk=iolLive()?['ok','IOL tiempo real · '+hhmm(IOLst.at)]:LIVE.st=='run'?['','Actualizando precios…']:LIVE.st=='ok'?['ok','Precios en vivo · '+hhmm(LIVE.at)]:LIVE.st=='err'?['bad','Sin conexión al mercado']:Q&&Q.ts?['','Precios de las '+hhmm(Q.ts)]:['',''];
  return{c:!SB?'bad':mm[0]=='bad'||mk[0]=='bad'?'bad':mm[0]=='ok'?'ok':'',sync:!SB?'Sin configurar':mm[1]+(SYNC=='err'&&navigator.onLine!==false&&SYNCERR?' ('+SYNCERR+')':''),mkt:mk[1],mc:mk[0],short:!SB?'sin configurar':mm[2]||(mk[0]=='bad'?'sin mercado':'')}}
@@ -3438,7 +3510,7 @@ function render(){/* escribiendo en el convertidor: no rehacer la pantalla (se i
  if(!S.y[yr])ensure(yr);
  $('#py').disabled=!S.y[yr-1];
  const dvk=sec+'|'+tab+'|'+(typeof TCO!='undefined'?TCO:''),dK=()=>{const c={};return[...app.querySelectorAll('details')].map(d=>{const t=(d.querySelector('summary')||{}).textContent||'';c[t]=(c[t]||0)+1;return[d,t+'#'+c[t]]})},dOpen=app.dataset.dvk==dvk?dK().filter(x=>x[0].open).map(x=>x[1]):[];
- app.innerHTML=g?(tab=='gest'?vGest():GSUB.includes(tab)?gBack()+(tab=='uva'?vLoan():tab=='alq'?vRent():tab=='auto'?vCars():tab=='dom'?vDom():tab=='tc'?vTc():tab=='fij'||tab=='sus'?vFix():tab=='aho'?vAho():tab=='sue'?vSue():tab=='com'?vCom():vFac()):tab=='mes'?(MVIEW=='dia'?vMesDia():MVIEW=='cal'?vMesCal():mviewSeg()+vMes()):tab=='anio'?vAnio():tab=='uva'?vLoan():tab=='alq'?vRent():tab=='auto'?vCars():tab=='dom'?vDom():tab=='tc'?vTc():tab=='fac'?vFac():vGA()):sec=='i'?vInv():sec=='a'?vAna():sec=='c'||sec=='y'?vCash():sec=='r'?vRsu():sec=='h'?vHoy():sec=='p'?vNW():sec=='j'?vRet():sec=='w'?vNews():sec=='m'?vMon():sec=='o'?vOns():sec=='d'?vDol():vEst();
+ app.innerHTML=g?(tab=='gest'?vGest():GSUB.includes(tab)?gBack()+(tab=='uva'?vLoan():tab=='alq'?vRent():tab=='auto'?vCars():tab=='dom'?vDom():tab=='tc'?vTc():tab=='fij'||tab=='sus'?vFix():tab=='aho'?vAho():tab=='sue'?vSue():tab=='com'?vCom():vFac()):tab=='mes'?(MVIEW=='dia'?vMesDia():MVIEW=='cal'?vMesCal():mviewSeg()+vMes()):tab=='anio'?vAnio():tab=='uva'?vLoan():tab=='alq'?vRent():tab=='auto'?vCars():tab=='dom'?vDom():tab=='tc'?vTc():tab=='fac'?vFac():vGA()):sec=='i'?vInv():sec=='a'?vAna():sec=='c'||sec=='y'?vCash():sec=='r'?vRsu():sec=='h'?vHoy():sec=='p'?vNW():sec=='j'?vRet():sec=='w'?vNews():sec=='m'?vMon():sec=='k'?vEarn():sec=='o'?vOns():sec=='d'?vDol():vEst();
  app.dataset.dvk=dvk;try{navDots()}catch(e){}try{cntRun()}catch(e){}try{noteFold()}catch(e){}if(dOpen.length)dK().forEach(([d,key])=>{if(dOpen.includes(key))d.open=true});
  $('#mch').hidden=!(g&&(tab=='mes'||tab=='tc'||tab=='dom'||tab=='fac')&&S&&SESSION);$('#ypr').hidden=!(g&&tab=='mes'&&S&&SESSION);
  const c=document.querySelector('#mch:not([hidden]) .chip.on')||app.querySelector('.chip.on');if(c){const pr=c.parentElement,ck=sec+tab+yr+'|'+mo+'|'+innerWidth+'|'+(pr&&pr.id);if(pr&&pr.scrollWidth>pr.clientWidth&&pr.dataset.ck!=ck){pr.dataset.ck=ck;pr.scrollLeft=c.offsetLeft-pr.offsetLeft-pr.clientWidth/2+c.offsetWidth/2}}
