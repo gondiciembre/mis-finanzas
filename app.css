@@ -1042,3 +1042,11 @@ button,.btn,[role=button],#nav,#tabs,.seg,.chips,.gchips,img,svg{-webkit-touch-c
  .chip:active,.gchip:active,.seg button:active{transform:scale(.94)}
 }
 @media (prefers-reduced-motion:reduce){.li:active,.btn:active,.hero[role=button]:active,.card[data-sec]:active,.stat[data-sec]:active,.chip:active,.gchip:active,.seg button:active{transform:none}}
+
+/* diseño 17/12: notas plegables, Otros en el mapa, números alineados */
+.note.nfd{display:none}
+.nfo{display:inline-flex;align-items:center;gap:5px;margin-top:10px;padding:4px 0;border:0;background:none;color:var(--mut);font:500 12.5px var(--sans);cursor:pointer}
+.nfo span{font-size:14px;color:var(--acc)}.nfo.on{color:var(--fg)}
+.nfo+.note{margin-top:4px}
+.tmc.oth{background-image:repeating-linear-gradient(135deg,transparent 0 6px,rgba(127,140,170,.12) 6px 7px)}
+.hyb,.hyt b,.tmc,.am,.yrn b,.mht b,[data-cnt]{font-variant-numeric:tabular-nums}
