@@ -1639,7 +1639,7 @@ function iolSyms(){const s=new Set();((S.inv&&S.inv.pos)||[]).forEach(h=>{if(h.k
 /* horario de BYMA (lun a vie, 10:30 a 17:30 hora de Argentina, con margen): fuera de ese horario los precios no se mueven, así que se consulta como mucho cada 30 minutos */
 function byOpen(){try{const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/Argentina/Buenos_Aires',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),g=t=>(p.find(x=>x.type==t)||{}).value;if(g('weekday')=='Sat'||g('weekday')=='Sun')return false;const hm=+g('hour')*60+ +g('minute');return hm>=630&&hm<=1050}catch(e){return true}}
 async function iolPoll(force){if(!iolOn()||!SESSION||IOLst.st=='run')return;if(!force&&Date.now()-IOLst.at<(byOpen()?25e3:30*60e3))return;IOLst={...IOLst,st:'run'};
- try{const r=await fnCallN('iol',{op:'quotes',symbols:iolSyms()});const now=Date.now();Object.entries(r.quotes||{}).forEach(([k,q])=>IOLQ[k]={...q,at:now});IOLst={st:'ok',at:now,n:r.n||0,err:''};try{localStorage.setItem('fin-iolq',JSON.stringify(IOLQ))}catch(e){}}
+ try{const b=ekAdd(TODAY,95);const r=await fnCallN('iol',{op:'quotes',symbols:iolSyms()});const now=Date.now();Object.entries(r.quotes||{}).forEach(([k,q])=>IOLQ[k]={...q,at:now});IOLst={st:'ok',at:now,n:r.n||0,err:''};try{localStorage.setItem('fin-iolq',JSON.stringify(IOLQ))}catch(e){}}
  catch(e){IOLst={st:'err',at:Date.now(),err:e.message||String(e),n:0}}
  const ae=document.activeElement;if(S&&!$('#ov').innerHTML&&!(ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName))&&['i','a','c','e','o'].includes(sec)){const y=scrollY;render();scrollTo(0,y)}else if($('#iolst'))iolSheet(true)}
 setInterval(()=>{if(document.visibilityState=='visible')iolPoll(false)},30e3);
@@ -3037,7 +3037,7 @@ function vMon(){
  return h+'<div class="note">Mismas fuentes que rendimientos.co/#monitor: sus APIs de mercado (futuros, tasas del Tesoro, commodities, monedas y cripto con la serie de 28 días), acciones de EE.UU. con mayor movimiento. Tocá una fila para verla grande.</div>'}
 /* ---------- Earnings: calendario de resultados de EE.UU. (mismos datos que rendimientos.co/earnings) ---------- */
 let EARN=null,EARNbusy=false,EKV='w',EKD=null,EKW=0,EKM=0,EKALL=false;
-try{EARN=JSON.parse(localStorage.getItem('fin-earn')||'null')}catch(e){}
+try{EARN=JSON.parse(localStorage.getItem('fin-earn')||'null');if(EARN&&!EARN.ts)EARN=null}catch(e){}
 const EKMES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],EKDW=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],EKDWL=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 const ekISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const ekD=k=>new Date(k+'T12:00:00');
@@ -3054,19 +3054,20 @@ const ekQ=q=>{const [y,p]=String(q||'').split(' ');if(!y)return'';const P=/^q(\d
 const ekFd=k=>{const d=ekD(k);return EKDW[d.getDay()].toLowerCase()+' '+d.getDate()+' '+MES[d.getMonth()].toLowerCase()};
 /* lo que tenés: CEDEARs y acciones de la cartera, subyacentes de las notas y la acción de tus RSU */
 function ekOwn(){const o={},I=S&&S.inv;if(RTK())o[ekN(RTK())]=1;if(I){(I.pos||[]).forEach(h=>{const t=String(h.t||'').toUpperCase();if(t)o[ekN(LOGO_FIX[t]||t)]=1});(I.est||[]).forEach(e=>(e.u||[]).forEach(x=>{if(x&&x.tk)o[ekN(x.tk)]=1}))}return o}
-async function earnFetch(force){if(EARNbusy)return;const a=ekMon(TODAY);
+async function earnFetch(force){if(EARNbusy||!SB||!SESSION)return;const a=ekMon(TODAY);
  if(!force&&EARN&&EARN.from==a&&Date.now()-(EARN.ts||0)<6*36e5)return;if(!force&&EARN&&EARN.et&&Date.now()-EARN.et<12e4)return;
- EARNbusy=true;try{const b=ekAdd(TODAY,95),r=await J('earnings?start='+a+'&end='+b),by={};
-  Object.keys(r||{}).forEach(k=>{if(!/^\d{4}-\d\d-\d\d$/.test(k)||!Array.isArray(r[k]))return;const seen={};
-   by[k]=r[k].filter(x=>x&&x.symbol&&!seen[x.symbol]&&(seen[x.symbol]=1)).map(x=>({s:String(x.symbol),t:String(x.earningsTime||'').slice(0,5),c:Math.round((+x.marketCap||0)/1e6),q:String(x.sk||'').split('#').slice(1).join(' '),ok:x.isDateConfirmed!==false})).sort((p,q)=>q.c-p.c)});
+ EARNbusy=true;try{const by={},b=ekAdd(TODAY,95);
+  /* rendimientos.co no deja leer su calendario desde otra web: lo trae tu función "earnings" de Supabase, ya compacto */
+  const r=await fnCallN('earnings',{start:a,end:b});
+  Object.keys((r&&r.by)||{}).forEach(k=>{if(!/^\d{4}-\d\d-\d\d$/.test(k)||!Array.isArray(r.by[k]))return;by[k]=r.by[k].map(x=>({s:String(x[0]),t:String(x[1]||''),c:+x[2]||0,q:String(x[3]||''),ok:!!x[4]}))});
   EARN={ts:Date.now(),from:a,to:b,by};try{localStorage.setItem('fin-earn',JSON.stringify(EARN))}catch(e){}
- }catch(e){EARN=EARN||{ts:0,by:{}};EARN.et=Date.now()}
+ }catch(e){EARN=EARN||{ts:0,by:{}};EARN.et=Date.now();EARN.em=String((e&&e.message)||e)}
  EARNbusy=false;if(sec=='k'&&!$('.sheet')){const y=scrollY;render();scrollTo(0,y)}}
 const ekLogo=s=>logoHTML({t:s,c:'rv'});
 const ekTile=(x,k,own)=>`<button class="ekt${own[ekN(x.s)]?' own':''}" data-ekx="${k}|${esc(x.s)}">${ekLogo(x.s)}<b>${esc(x.s)}</b><small>${ekCap(x.c)}</small></button>`;
 function ekDefDay(){const by=EARN.by,k0=ekAdd(ekMon(TODAY),EKW*7);let k=EKW?k0:TODAY;for(let i=0;i<7;i++){const d=ekD(k).getDay();if(d&&d<6&&(by[k]||[]).length)return k;k=ekAdd(k,1)}return EKW?k0:TODAY}
 function vEarn(){earnFetch(false);
- if(!EARN||!EARN.by||!Object.keys(EARN.by).length)return EARN&&EARN.et?none('No pude traer el calendario de rendimientos.co. Probá de nuevo en un rato.')+'<div style="margin-top:10px"><button class="btn" data-ekr="1">Reintentar</button></div>':'<div class="card">'+skel(6)+'</div>';
+ if(!EARN||!EARN.by||!Object.keys(EARN.by).length)return EARN&&EARN.et?none('No pude traer el calendario'+(EARN.em?' ('+esc(EARN.em)+')':'')+'. Probá de nuevo en un rato.')+'<div style="margin-top:10px"><button class="btn" data-ekr="1">Reintentar</button></div>':'<div class="card">'+skel(6)+'</div>';
  const by=EARN.by,own=ekOwn(),wk0=ekMon(TODAY);if(!EKD)EKD=ekDefDay();
  let h='';
  /* tus tenencias que reportan */
@@ -3094,7 +3095,7 @@ function vEarn(){earnFetch(false);
   if(!sh.length)h+='<p class="note" style="margin:6px 0 0">Ese día solo reportan empresas chicas.</p>';
   if(L.length>big.length)h+=`<button class="lnk ekmore" data-ekall="1">${EKALL?'Ver solo las de más de US$ 1 B':'Ver también las '+(L.length-big.length)+' más chicas'}</button>`}
  h+='</div>';
- return h+`<div class="note">Mismos datos que rendimientos.co/earnings: empresas de EE.UU. que presentan resultados en los próximos 3 meses, ordenadas por capitalización. La barra de cada día muestra cuánto pesa lo que reporta. Con borde dorado, las que tenés (cartera, notas y RSU). Tocá una empresa para ver el horario en hora argentina. <button class="lnk" data-ekr="1">Actualizar</button></div>`}
+ return h+`<div class="note">Mismos datos que rendimientos.co/earnings: empresas de EE.UU. que presentan resultados en los próximos 3 meses, ordenadas por capitalización (sin las de menos de US$ 50 M). La barra de cada día muestra cuánto pesa lo que reporta. Con borde dorado, las que tenés (cartera, notas y RSU). Tocá una empresa para ver el horario en hora argentina. <button class="lnk" data-ekr="1">Actualizar</button></div>`}
 function ekOpen(k,s){const x=((EARN&&EARN.by[k])||[]).find(z=>z.s==s);if(!x)return;mfn=null;const own=ekOwn()[ekN(s)],ss=ekSes(x.t),ar=ekART(k,x.t),d=ekD(k),n=Math.round((d-ekD(TODAY))/864e5);
  const st=(a,b,c)=>`<div class="stat"><span>${a}</span><b${c?` class="${c}"`:''}>${b}</b></div>`;
  $('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet ekst" role="dialog" aria-modal="true"><div class="ekhd">${ekLogo(s)}<div><h2>${esc(s)}</h2><div class="m">${ekQ(x.q)}</div></div>${own?'<span class="ekown">En tu cartera</span>':''}</div>
