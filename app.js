@@ -3136,9 +3136,9 @@ function vEarn(){earnFetch(false);
  h+='</div>';
  return h+`<div class="note">Mismos datos que rendimientos.co/earnings: empresas de EE.UU. que presentan resultados en los próximos 3 meses, ordenadas por capitalización (sin las de menos de US$ 50 M). La barra de cada día muestra cuánto pesa lo que reporta. Con borde dorado, las que tenés (cartera, notas y RSU). Las que ya reportaron muestran ▲/▼ (EPS mejor o peor que lo esperado) y cuánto se movió el precio: del cierre previo al cierre del día si reportó antes de la apertura, o del cierre del día al de la rueda siguiente si reportó después (mientras tanto, el pre o after-market; el punto indica que todavía no es el cierre). Resultados de Nasdaq, precios de Yahoo. Tocá una empresa para ver el detalle. <button class="lnk" data-ekr="1">Actualizar</button></div>`}
 function ekOpen(k,s){const x=((EARN&&EARN.by[k])||[]).find(z=>z.s==s);if(!x)return;mfn=null;const own=ekOwn()[ekN(s)],ss=ekSes(x.t),ar=ekART(k,x.t),d=ekD(k),n=Math.round((d-ekD(TODAY))/864e5),r=ekR(k,s),pv=(EARNP[k]||{})[s];
+ const dn=r&&r[0]!=null;
  if((dn||ekPast(k,x))&&(!pv||!pv.fin))setTimeout(()=>pxFetch(k,[x]),0);
  const st=(a,b,c)=>`<div class="stat"><span>${a}</span><b${c?` class="${c}"`:''}>${b}</b></div>`;
- const dn=r&&r[0]!=null;
  let res='';
  if(dn)res=`<div class="eksub">Resultado</div><div class="list">${st('EPS real',f2d(r[0]),r[1]!=null?sgn(r[0]-r[1]):'')}${r[1]!=null?st('EPS esperado',f2d(r[1])+(r[3]?' <small class="mutc">· '+r[3]+' analistas</small>':'')):''}${r[2]!=null?st('Sorpresa',(r[2]>=0?'Mejor':'Peor')+' de lo esperado · '+pct(r[2],1),sgn(r[2])):''}${r[4]!=null?st('Hace un año',f2d(r[4])+(r[0]!=null&&r[4]?' <small class="mutc">· '+pct((r[0]/Math.abs(r[4])-Math.sign(r[4]))*100,0)+'</small>':'')):''}</div>`;
  else if(r&&(r[1]!=null||r[4]!=null))res=`<div class="eksub">${ekPast(k,x)?'Esperando el dato':'Lo que espera el mercado'}</div><div class="list">${r[1]!=null?st('EPS esperado',f2d(r[1])+(r[3]?' <small class="mutc">· '+r[3]+' analistas</small>':'')):''}${r[4]!=null?st('EPS hace un año',f2d(r[4])):''}</div>`;
