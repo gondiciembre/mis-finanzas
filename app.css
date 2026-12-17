@@ -233,7 +233,8 @@ h1{font-size:24px;line-height:1.15;margin:4px 0 0;font-weight:700;letter-spacing
 .gh+.hr,.thd+.hr{border-top:0}
 button.hr:hover{background:var(--panel2)}
 .hr .t1{min-width:0}
-.hr .tk{font:700 14px var(--code);letter-spacing:-.01em;display:flex;align-items:center;gap:6px}
+.hr .tk{font:700 14px var(--code);letter-spacing:-.01em;display:flex;align-items:center;flex-wrap:wrap;gap:3px 6px;min-width:0}
+.hr .tk .xh{margin-left:0}
 .hr .nm{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hr .vv{text-align:right}
 .hr .vv b{display:block;font:700 15px var(--mono)}
