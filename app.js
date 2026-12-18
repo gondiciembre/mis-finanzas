@@ -1326,7 +1326,8 @@ async function liveFetch(force){
   sob.forEach(x=>{if(x.price_usd){usd[x.symbol+'D']=[x.price_usd,x.pct_change];kk[x.symbol+'D']='bono'}});
   const nk=needKeys(),usm={};usa.forEach(x=>{if(nk.us[x.symbol]&&x.c)usm[x.symbol]=[x.c,x.pct_change]});
   const ts=Date.now();
-  Q={v:2,ts,src:'rendimientos.co (BYMA · data912)',mep:cot.mep&&cot.mep.price,ccl:cot.ccl&&cot.ccl.price,ofi:cot.oficial&&cot.oficial.price,rp:cot.riesgoPais&&cot.riesgoPais.value,usd,ars,us:usm};
+  Q={v:2,ts,src:'rendimientos.co (BYMA · data912) · dólar MEP Cocos y oficial BNA de comparadolar.ar',mep:cot.mep&&cot.mep.price,ccl:cot.ccl&&cot.ccl.price,ofi:cot.oficial&&cot.oficial.price,rp:cot.riesgoPais&&cot.riesgoPais.value,usd,ars,us:usm};
+  cdxApply();
   if(!Q.mep&&S&&S.inv)Q.mep=S.inv.mep;
   CAT={ts,usd,k:kk,ced:Object.keys(ars).join(',')};
   LIVE.st='ok';LIVE.ok=true;LIVE.at=ts;LIVE.err='';
@@ -1785,11 +1786,27 @@ function vInv(){iolPoll(false);extFetch();if(S.inv){const nz=zeroToClosed();if(n
  return h+`<div class="note">Precios en D (dólar MEP) directos de BYMA vía ${esc(Q&&Q.src||'rendimientos.co')}; los bonos y ONs cotizan cada 100 VN. Se actualizan al abrir la app y cada minuto mientras está abierta. Fuera de la rueda de EE.UU., los CEDEAR muestran el pre-market (☀ PRE) o el after-market (☾ AFTER) de la acción en Wall Street contra su último cierre: anticipa cómo puede abrir el CEDEAR. Sin cotización en D (TMVE8, BPB8D, FCI, notas): pesos ÷ MEP o último resumen de Cocos. ${np.length?np.length+' sin precio no suman al total. ':''}${cost?'Resultado contra lo invertido ('+money(cost)+'), tocalo para cambiarlo.':''} Tocá una tenencia para cambiar la cantidad, registrar una compra o venta, o cerrarla: las cerradas quedan en el historial.</div>`}
 
 /* ---------- dólar: arbitraje entre tipos de cambio ---------- */
-const DOLK={mep:['MEP','bolsa'],ccl:['CCL','contadoconliqui'],oficial:['Oficial','oficial'],blue:['Blue','blue']};
+const DOLK={mep:['MEP Cocos','bolsa'],ccl:['CCL','contadoconliqui'],oficial:['Oficial BNA','oficial'],blue:['Blue','blue']};
 const DOLX={mayorista:['Mayorista','mayorista'],cripto:['Cripto','cripto'],tarjeta:['Tarjeta','tarjeta']};
 let DOL=null;try{DOL=JSON.parse(localStorage.getItem('fin-dol')||'null')}catch(e){}
-async function dolFetch(){try{const r=await fetch('https://dolarapi.com/v1/dolares',{cache:'no-store'});if(!r.ok)throw 0;const a=await r.json(),t={};
- a.forEach(x=>{t[x.casa]={c:x.compra,v:x.venta,f:x.fechaActualizacion}});DOL={ts:Date.now(),t};try{localStorage.setItem('fin-dol',JSON.stringify(DOL))}catch(e){}}catch(e){}}
+/* Tipo de cambio de toda la app: MEP de Cocos y oficial de Banco Nación, de comparadolar.ar (api.comparadolar.ar/usd).
+   Reemplazan al MEP y al oficial de dolarapi y de rendimientos; CCL, blue y el resto siguen como estaban.
+   Si el navegador no puede leer comparadolar.ar directo, lo trae la función "earnings" de Supabase. */
+let CDX=null;try{CDX=JSON.parse(localStorage.getItem('fin-cdx')||'null')}catch(e){}
+async function cdxFetch(){let a=null;
+ try{const r=await fetch('https://api.comparadolar.ar/usd',{cache:'no-store'});if(r.ok)a=await r.json()}catch(e){}
+ if(!Array.isArray(a)&&SB&&SESSION){try{const r=await fnCallN('earnings',{op:'fx'});a=r&&r.data}catch(e){}}
+ if(!Array.isArray(a))return CDX;
+ const g=k=>a.find(x=>x&&x.slug==k),q=x=>x&&+x.bid>0&&+x.ask>0?{c:+x.bid,v:+x.ask,f:x.lastSeenAt||new Date().toISOString(),p:+x.pct_variation||0}:null;
+ const n={ts:Date.now(),mep:q(g('cocos')),ofi:q(g('banco-nacion'))};
+ if(n.mep||n.ofi){CDX={ts:n.ts,mep:n.mep||(CDX&&CDX.mep)||null,ofi:n.ofi||(CDX&&CDX.ofi)||null};try{localStorage.setItem('fin-cdx',JSON.stringify(CDX))}catch(e){}}return CDX}
+/* MEP para valuar (un solo número): la venta de Cocos, lo que cuesta comprar el dólar */
+function cdxApply(){if(!CDX)return;if(!DOL||!DOL.t)DOL={ts:CDX.ts,t:{}};if(CDX.mep)DOL.t.bolsa={c:CDX.mep.c,v:CDX.mep.v,f:CDX.mep.f};if(CDX.ofi)DOL.t.oficial={c:CDX.ofi.c,v:CDX.ofi.v,f:CDX.ofi.f};
+ if(Q&&Q.v){if(CDX.mep)Q.mep=CDX.mep.v;if(CDX.ofi)Q.ofi=CDX.ofi.v}}
+cdxApply();
+async function dolFetch(){const cx=cdxFetch();try{const r=await fetch('https://dolarapi.com/v1/dolares',{cache:'no-store'});if(!r.ok)throw 0;const a=await r.json(),t={};
+ a.forEach(x=>{t[x.casa]={c:x.compra,v:x.venta,f:x.fechaActualizacion}});DOL={ts:Date.now(),t};}catch(e){}
+ try{await cx}catch(e){}cdxApply();if(DOL)try{localStorage.setItem('fin-dol',JSON.stringify(DOL))}catch(e){}}
 const arbS=()=>{if(!S.arb)S.arb={sell:'mep',buy:'oficial',amt:1000,fee:0,ov:{}};const A=S.arb;if(!A.ps)A.ps={buy:'oficial',sell:'mep',amt:1000000};return A};
 /* arrancando en pesos: compro dólares en un mercado (pago su venta) y los vendo en otro (cobro su compra) */
 function arbCalcP(buy,sell,amt,fee){const b=dq(buy,'v').p,a=dq(sell,'c').p;if(!a||!b)return null;const f=1-(fee||0)/100;const usd=amt/b*f,back=usd*a*f,g=back-amt;return{a,b,usd,back,g,pc:g/amt*100}}

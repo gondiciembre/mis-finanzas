@@ -2,6 +2,7 @@
 // op "cal" (o sin op): calendario de rendimientos.co/api/earnings (no permite leerlo desde otra web y trae ~800 KB):
 //   sin duplicados ni empresas de menos de US$ 50 M, compacto.
 // op "res": por fecha, EPS estimado y real, sorpresa y EPS de hace un año (calendario público de Nasdaq).
+// op "fx": dólar MEP de Cocos y oficial de Banco Nación de comparadolar.ar (por si el navegador no puede leerlo directo).
 // op "ext": pre-market y after-market de acciones de EE.UU. (Yahoo) contra el último cierre.
 // op "px": reacción del precio a cada reporte (Yahoo Finance): antes del reporte y después, con pre/after-market si todavía no hubo rueda.
 // Solo responde a usuarios con sesión iniciada en la app.
@@ -133,6 +134,16 @@ Deno.serve(async (req) => {
       const by: Record<string, Any> = {}, err: Record<string, string> = {};
       await Promise.all(ds.map(async (d) => { try { by[d] = await res(d); } catch (e) { err[d] = String((e as Error).message || e); } }));
       return json({ ok: true, by, err });
+    }
+    if (op == "fx") {
+      const data = await cached("fx", 60e3, async () => {
+        const r = await fetch("https://api.comparadolar.ar/usd", { headers: { "User-Agent": UA, "Accept": "application/json" } });
+        if (!r.ok) throw new Error("comparadolar.ar respondió " + r.status);
+        const a: Any[] = await r.json();
+        return (Array.isArray(a) ? a : []).filter((x) => x && (x.slug == "cocos" || x.slug == "banco-nacion"))
+          .map((x) => ({ slug: x.slug, bid: x.bid, ask: x.ask, pct_variation: x.pct_variation, lastSeenAt: x.lastSeenAt }));
+      });
+      return json({ ok: true, data });
     }
     if (op == "ext") {
       const tks = [...new Set(((body.tickers || []) as string[]).map((t) => String(t).toUpperCase()).filter((t) => /^[A-Z0-9.\-]{1,10}$/.test(t)))].slice(0, 40);
