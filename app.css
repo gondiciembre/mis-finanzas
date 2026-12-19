@@ -1183,3 +1183,21 @@ body{font-variant-numeric:tabular-nums}
 .mchy{flex:none;display:inline-flex;align-items:center;gap:2px;margin-right:6px;padding:0 4px;border-radius:999px;background:var(--panel2)}
 .mchy b{font:600 15px var(--sans);padding:0 4px}.mchy button{border:0;background:none;color:var(--fg);font:600 17px var(--sans);width:28px;height:30px}.mchy button:disabled{opacity:.35}
 .mnav{clear:both}.mnp.keep small{display:block}
+
+/* mes compacto en Tarjetas, Personal y Facturas */
+.mbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 14px;padding:4px;border-radius:999px;background:var(--tint-1);border:1px solid var(--gl)}
+.mbar .mnb{width:34px;height:34px;background:none}
+.mbt{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;color:var(--fg);padding:6px 0}
+.mbt b{font:600 17px var(--sans)}.mbt svg{color:var(--mut)}
+/* tarjeta en miniatura */
+.ccard{position:relative;flex:none;display:block;width:52px;height:34px;border-radius:6px;background:linear-gradient(135deg,var(--b1),var(--b2));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 2px 6px var(--shade-1);overflow:hidden;color:#fff}
+.ccard::after{content:"";position:absolute;right:-30%;top:-60%;width:90%;height:160%;border-radius:50%;background:rgba(255,255,255,.08)}
+.ccard .cchip{position:absolute;left:6px;top:13px;width:9px;height:7px;border-radius:2px;background:linear-gradient(135deg,#f4d58a,#b98b2e);opacity:.95}
+.ccard em{position:absolute;left:6px;top:3px;right:5px;font:700 7px/1.2 var(--sans);font-style:normal;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
+.ccard b{position:absolute;right:5px;bottom:3px;font:700 7px/1 var(--sans);letter-spacing:.06em;font-style:italic;opacity:.95}
+.ccard.cc-lg{width:60px;height:38px}.ccard.cc-lg em,.ccard.cc-lg b{font-size:8px}.ccard.cc-lg .cchip{top:15px;width:10px;height:8px}
+.ccard.cc-sm{width:44px;height:28px}.ccard.cc-sm .cchip{top:10px;width:8px;height:6px;left:5px}.ccard.cc-sm em{display:none}
+.ccard.cc-xs{width:30px;height:20px;border-radius:4px}.ccard.cc-xs em,.ccard.cc-xs b{display:none}.ccard.cc-xs .cchip{top:7px;left:4px;width:6px;height:5px}
+.tct button{row-gap:3px}.tct .ccard{grid-row:auto}.tct .nm{color:var(--fg)}.tct button>b,.tct .us,.tct small{grid-column:1/-1}.tct button>b{margin-top:6px}
+.rlg.rlc{background:none!important;width:auto;height:auto;box-shadow:none}
+.shhd .ccard{margin-right:4px}
