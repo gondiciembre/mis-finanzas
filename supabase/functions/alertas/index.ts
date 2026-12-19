@@ -368,7 +368,7 @@ Deno.serve(async (req) => {
       const id = "tcin:" + Date.now(), nm = String(body.n || "resumen.pdf").slice(0, 120);
       await SB.from("docs").insert({ user_id: kr.user_id, id, data: { at: Date.now(), n: nm, f: b64 }, updated_at: new Date().toISOString() });
       const { data: p } = await SB.from("docs").select("data").eq("user_id", kr.user_id).eq("id", "push").maybeSingle();
-      if (p && (p.data.subs || []).length) { try { await sendTo(kr.user_id, p.data, [{ key: id, cat: "tc", title: "Llegó un archivo desde Compartir", body: "Resumen o factura: tocá para revisarlo y cargarlo en Gastos.", tag: "tcin", url: "#gastos~in" }], await vapid()); } catch (_) { /* sin aviso */ } }
+      if (p && (p.data.subs || []).length) { try { await sendTo(kr.user_id, p.data, [{ key: id, cat: "tc", title: "Llegó un archivo desde Compartir", body: "Resumen o factura: tocá para revisarlo en Inicio.", tag: "tcin", url: "#hoy~in" }], await vapid()); } catch (_) { /* sin aviso */ } }
       return json({ ok: true, msg: "Resumen enviado. Abrí Finanzas Gonzo para cargarlo." });
     }
     if (op == "test" || op == "preview" || op == "res" || op == "news" || op == "agua") {
