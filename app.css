@@ -1124,3 +1124,18 @@ header .ttl h1{transition:opacity .18s,transform .18s}header.lgv .ttl h1{opacity
 .lpm button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;font:400 17px var(--sans);color:var(--fg);border-top:1px solid var(--line)}
 .lpm button:first-child{border-top:0}.lpm button:active{background:var(--line)}
 @media(prefers-reduced-motion:reduce){.lpw{animation:none}.lpp{transform:none}}
+
+/* revisión de diseño 12/2026: header con + y cuenta, sin botón flotante, números tabulares */
+body{font-variant-numeric:tabular-nums}
+#fab{position:static;width:auto;height:auto;border-radius:10px;box-shadow:none;background:var(--acc);color:#fff;border:1px solid transparent!important;display:flex}
+#fab svg{width:16px;height:16px}
+#fab:active{transform:scale(.94)}
+@media(min-width:900px){#fab{bottom:auto;right:auto}}
+@media(max-width:899px){#hidev,#bell,#fxw{display:none!important}}
+#acct{position:relative}#acct.dot::after{content:"";position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:var(--dn);box-shadow:0 0 0 2px var(--bg)}
+@media(min-width:900px){#acct.dot::after{display:none}}
+.hypc{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 2px}
+.hypc>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hypc small{font:500 13px var(--sans);color:var(--mut)}
+.hypc b{font:700 22px var(--sans);letter-spacing:-.01em;color:var(--fg)}
+.hypc .neg small{color:var(--dn)}
