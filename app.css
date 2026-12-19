@@ -1267,7 +1267,9 @@ body{font-variant-numeric:tabular-nums}
 .cbcf i{display:block;min-height:2px}
 
 /* + flotante de nuevo; el contenido deja lugar abajo para que no tape montos */
-@media(max-width:899px){#app{padding-bottom:calc(168px + env(safe-area-inset-bottom,0px))!important}}
+@media(max-width:899px){.wrap{padding-bottom:calc(98px + env(safe-area-inset-bottom,0px))!important}}
+/* al llegar al final el + se aparta para no tapar la última fila */
+#fab{transition:opacity .2s,transform .2s}body.atend #fab{opacity:0;transform:scale(.8) translateY(12px);pointer-events:none}
 .ov:not(:empty)~#fab,body:has(#ov .ov) #fab{display:none}
 /* documentos que llegaron desde Compartir, en Inicio */
 .hyin{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:0 0 12px;padding:14px 16px;border-radius:var(--r-card);border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);background:var(--acc-s);color:var(--fg)}
