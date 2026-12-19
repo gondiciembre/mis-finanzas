@@ -944,10 +944,13 @@ function vGest(){const sm=n=>'$ '+short(n),due=gDue(),T=[];let H0='';
  /* lista agrupada: cada fila con ícono, nombre, detalle y el número clave a la derecha */
  const HLP={aho:'Cuánto invertís cada mes contra tu meta',dom:'Sueldos y aportes del personal de casa',uva:'Seguí tu hipotecario UVA y sus cuotas',alq:'Contratos, ajustes e ingresos por alquiler',auto:'Planificá cuándo cambiar el auto',fij:'Gastos fijos y cargos que se repiten en tus tarjetas',p:'Lo que tenés menos lo que debés',j:'Cuánto te falta para retirarte'};
  const GRPS=[['Tu patrimonio',['p','j']],['Este mes',['aho','tc','fac','fij','sue']],['Seguimiento',['com','uva','alq','dom','auto']]];
- const row=x=>{const idle=x.big=='—'&&!x.dot&&!x.hot;return`<button class="grw${x.hot?' hot':''}${idle?' idle':''}${x.ok?' ok':''}" ${x.act?x.act:(x.sec?'data-sec':'data-tab')+'="'+x.t+'"'}><span class="gic">${IC[x.ic]}</span><span class="grt"><b>${esc(x.n)}${x.dot?'<i class="gdt" aria-label="hay algo nuevo"></i>':''}</b><small>${esc(idle?(HLP[x.t]||x.sub):x.sub)}</small>${x.bar!=null?`<span class="grb"><i style="width:${x.bar*100}%"></i></span>`:''}</span>${idle?'<span class="grv"><em>Empezar</em></span>':`<span class="grv"><b>${HIDE&&/^(\$|US\$)/.test(x.big)?'•••':x.big}</b></span>`}<svg class="grc" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`};
+ const row=x=>{const idle=x.big=='—'&&!x.dot&&!x.hot;return`<button class="grw${x.hot?' hot':''}${idle?' idle':''}${x.ok?' ok':''}" ${x.act?x.act:(x.sec?'data-sec':'data-tab')+'="'+x.t+'"'}><span class="gic">${IC[x.ic]}</span><span class="grt"><b>${esc(x.n)}${x.dot?'<i class="gdt" aria-label="hay algo nuevo"></i>':''}</b><small>${esc(idle?(HLP[x.t]||x.sub):x.sub)}</small>${x.bar!=null?`<span class="grb"><i style="width:${x.bar*100}%"></i></span>`:''}</span>${idle?'':`<span class="grv"><b>${HIDE&&/^(\$|US\$)/.test(x.big)?'•••':x.big}</b></span>`}<svg class="grc" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`};
  const BY=Object.fromEntries(T.map(x=>[x.t,x]));
- return H0+docCard()+GRPS.map(([h,ks])=>{const L=ks.map(k=>BY[k]).filter(Boolean);if(!L.length)return'';const n=L.filter(x=>x.hot||x.dot).length;
-  return`<div class="sec gsg"><div class="sh"><h2>${h}</h2>${n?`<span class="pill dn">${n} para revisar</span>`:''}</div><div class="list grl">${L.map(row).join('')}</div></div>`}).join('')}
+ /* lo que todavía no usás va junto, plegado al final: la pantalla muestra solo lo que tiene datos */
+ const isIdle=x=>x.big=='—'&&!x.dot&&!x.hot,IDL=GRPS.flatMap(([,ks])=>ks.map(k=>BY[k]).filter(x=>x&&isIdle(x)));
+ return H0+docCard()+GRPS.map(([h,ks])=>{const L=ks.map(k=>BY[k]).filter(x=>x&&!isIdle(x));if(!L.length)return'';const n=L.filter(x=>x.hot||x.dot).length;
+  return`<div class="sec gsg"><div class="sh"><h2>${h}</h2>${n?`<span class="pill dn">${n} para revisar</span>`:''}</div><div class="list grl">${L.map(row).join('')}</div></div>`}).join('')+
+  (IDL.length?`<details class="sec gsg gmore"><summary class="sh"><h2>Configurar más</h2><span class="mutc">${IDL.length} ${IDL.length==1?'módulo':'módulos'}</span></summary><div class="list grl">${IDL.map(row).join('')}</div></details>`:'')}
 function vMes(){
  const PSI=tcInOf('sue');
  try{if(S.ipc&&S.ipc.length||ipcCfg().length)infmFetch()}catch(e){}
@@ -1955,11 +1958,10 @@ function fxSave(id){const F=fxS(),d=$('#fx1').value,u=retNum($('#fx2').value),px
  const o={id:id||('x'+Date.now().toString(36)),t:fxEdit.T(),d,usd:Math.round(u*100)/100,tc:$('#fx3').value,px:px||Math.round(a/u*100)/100,ars:Math.round(a*100)/100,n:$('#fx6').value.trim()};
  const i=F.ops.findIndex(x=>x.id==o.id);if(i>=0)F.ops[i]=o;else F.ops.push(o);yr=+d.slice(0,4);mo=+d.slice(5,7)-1;loanAuto();save();closeSheet();render();toast('Operación guardada · Gastos actualizado')}
 function vDol(){const A=arbS(),r=arbCalc(A.sell,A.buy,A.amt,A.fee),f2=n=>n==null?'—':n.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
- let h=`<div class="hrow2" style="margin-top:0;margin-bottom:12px"><span class="pill ${DOL?'up':'nt'}">${DOL?'En vivo · '+hhmm(DOL.ts):'Sin cotización'}</span><button class="btn" data-dolref="1">↻ Actualizar</button><span class="mutc" style="font:500 13px var(--mono)">DolarAPI</span></div>`;
- h+='<div class="grid g3 dcards">'+Object.keys(DOLK).map(k=>{const c=dq(k,'c'),v=dq(k,'v'),sp=c.p&&v.p?(v.p/c.p-1)*100:null,src=DOL&&DOL.t[DOLK[k][1]];
-  return `<div class="card kpi"><div class="k"><span>${DOLK[k][0]}</span><span>${src&&src.f?fds(src.f.slice(0,10))+' '+new Date(src.f).toTimeString().slice(0,5):''}</span></div>
-  <div class="dq"><button data-arbov="${k}_c"><small>Compra</small><b>${f2(c.p)}</b>${c.man?'<span class="src w">MAN</span>':''}</button><button data-arbov="${k}_v"><small>Venta</small><b>${f2(v.p)}</b>${v.man?'<span class="src w">MAN</span>':''}</button></div>
-  <div class="s">spread ${sp==null?'—':pc0(sp)}</div></div>`}).join('')+'</div>';
+ /* cotizaciones: una tabla compacta (compra · venta · spread); tocá un precio para cargarlo a mano */
+ let h=`<div class="card dtb"><div class="dtbh"><span>${DOL?'En vivo · '+hhmm(DOL.ts).slice(6):'Sin cotización'}<small> · DolarAPI</small></span></div>
+ <div class="dtr dth"><span></span><span>Compra</span><span>Venta</span><span>Spread</span></div>`+Object.keys(DOLK).map(k=>{const c=dq(k,'c'),v=dq(k,'v'),sp=c.p&&v.p?(v.p/c.p-1)*100:null;
+  return `<div class="dtr"><b>${DOLK[k][0]}</b><button data-arbov="${k}_c">${f2(c.p)}${c.man?'<span class="src w">MAN</span>':''}</button><button data-arbov="${k}_v">${f2(v.p)}${v.man?'<span class="src w">MAN</span>':''}</button><span class="mutc">${sp==null?'—':pc0(sp)}</span></div>`}).join('')+'</div>';
  h+=vCnv();
  h+=fxOpsView();
  h+=`<div class="sec"><div class="sh"><h2>Arranco con dólares</h2><span class="m">vendo dólares en un mercado y los recompro en otro</span></div><div class="grid g2c">

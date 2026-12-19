@@ -1155,3 +1155,23 @@ body{font-variant-numeric:tabular-nums}
 .mpk{display:flex;flex-direction:column;gap:8px;padding:14px 12px;border-radius:14px;border:1px solid var(--gl);background:var(--panel2);color:var(--fg);text-align:left}
 .mpk b{font:600 17px var(--sans)}.mpk>i{display:block;height:4px;border-radius:2px;background:var(--line)}.mpk>i>i{display:block;height:100%;border-radius:2px;background:var(--up)}
 .mpk.on{border-color:var(--acc);background:var(--acc-s)}.mpk.cur b::after{content:" · hoy";font-weight:400;color:var(--mut);font-size:13px}
+
+/* Mercados › Dólar: tabla compacta */
+.dtb{padding:6px 16px 4px}
+.dtbh{display:flex;justify-content:space-between;align-items:center;padding:8px 0 6px;font:600 13px var(--sans);color:var(--mut)}
+.dtbh small{font-weight:400}
+.dtbr{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:0;background:var(--panel2);color:var(--mut)}
+.dtr{display:grid;grid-template-columns:1.2fr 1fr 1fr .8fr;align-items:center;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.dtr>*{text-align:right;min-width:0}.dtr>:first-child{text-align:left}
+.dtr b{font:600 15px var(--sans)}
+.dtr button{border:0;background:none;color:var(--fg);font:600 17px var(--sans);padding:0;display:flex;justify-content:flex-end;align-items:center;gap:4px}
+.dtr span{font:400 13px var(--sans)}
+.dth{border-top:0;padding:4px 0 8px}.dth span{font:500 12px var(--sans);color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+
+/* Gestión: módulos sin usar, plegados al final */
+.gmore summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.gmore summary::-webkit-details-marker{display:none}
+.gmore summary h2::after{content:"";display:inline-block;width:7px;height:7px;margin:0 0 3px 10px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);transition:transform .2s}
+.gmore[open] summary h2::after{transform:rotate(-135deg);margin-bottom:-1px}
+.gmore .grl{margin-top:8px}
+.dtb{clear:both}
