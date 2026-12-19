@@ -668,13 +668,13 @@ function noteFold(){const app=$('#app');if(!app)return;lgtSet();
  const L=[...app.querySelectorAll('.note')].filter(n=>!n.closest('.sheet')&&n.textContent.trim().length>=110);L.forEach(n=>n.classList.add('nfd'));
  app.querySelectorAll('.nfi').forEach(b=>b.remove());if(!L.length)return;
  const b=document.createElement('button');b.type='button';b.className='nfi';b.dataset.nfi='1';b.setAttribute('aria-label','Cómo se calcula');b.title='Cómo se calcula';b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>';
- const host=app.querySelector(':scope>.lgt')||app.querySelector('.hyhd')||app.querySelector('.ihero .k')||(sec=='c'&&!$('#app .gbk')?app.querySelector('.hero .k'):null)||(sec=='w'?app.querySelector('.brief .hoyt'):null);if(host)host.appendChild(b);else{b.classList.add('fl');app.prepend(b)}}
+ const host=app.querySelector(':scope>.lgt')||app.querySelector(':scope>.gbk')||app.querySelector('.hyhd')||app.querySelector('.ihero .k')||(sec=='c'&&!$('#app .gbk')?app.querySelector('.hero .k'):null)||(sec=='w'?app.querySelector('.brief .hoyt'):null);if(host)host.appendChild(b);else{b.classList.add('fl');app.prepend(b)}}
 /* una sola ⓘ por pantalla: todas las explicaciones juntas en una hoja */
 function nfiSheet(){mfn=null;const L=[...$('#app').querySelectorAll('.note.nfd')];let last='';
  const ttl=n=>{const c=n.closest('.chart,.card,details,.list,.grp,.gsec,.hero');const h=c&&c.querySelector('h3,h2,summary,.k,.hoyt b');return h?h.textContent.replace(/\s+/g,' ').trim():''};
  $('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true" style="max-height:88vh;overflow:auto"><h2>Cómo se calcula</h2><div class="nfil">${L.map(n=>{let t=ttl(n);if(t==last)t='';else last=t;return`<div class="nfit">${t?`<b>${esc(t)}</b>`:''}<div class="note">${n.innerHTML}</div></div>`}).join('')}</div><div class="btns"><button class="pr" data-close="1">Listo</button></div></div></div>`}
 /* título grande estilo iOS: arriba de la pantalla; al bajar se achica y queda en el encabezado */
-function lgtSet(){const app=$('#app'),hd=document.querySelector('header');if(!app||!hd)return;const old=app.querySelector(':scope>.lgt');
+function lgtSet(){const app=$('#app'),hd=document.querySelector('header');if(!app||!hd)return;const old=app.querySelector(':scope>.lgt');if(old)old.remove();hd.classList.remove('lgv');return;
  /* con pestañas en el encabezado el título grande quedaría debajo de ellas: ahí no va */if(!S||!SESSION||sec=='h'||!$('#tabs').hidden||!$('#sub').hidden){if(old)old.remove();hd.classList.remove('lgv');return}
  let el=old;if(!el){el=document.createElement('div');el.className='lgt';const bk=app.querySelector(':scope>.gbk');bk?bk.after(el):app.prepend(el)}
  el.innerHTML=`<h2>${esc($('#ht').textContent)}</h2>`;lgtScroll()}
@@ -3652,7 +3652,7 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id=='iqi'){IQ=e.targ
 (()=>{try{if(!/iPhone|iPad/.test(navigator.userAgent))return;const p=document.createElement('span');p.style.cssText='font:-apple-system-body;position:absolute;visibility:hidden';p.textContent='x';document.documentElement.appendChild(p);const f=parseFloat(getComputedStyle(p).fontSize)||17;p.remove();const k=Math.min(1.25,Math.max(1,f/17));if(k>1.03)document.documentElement.style.setProperty('zoom',String(k))}catch(e){}})();
 /* encabezado fijo: siempre igual en todas las secciones (sin compactarse al bajar) */
 function setHH(){const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px')}addEventListener('resize',setHH);
-const GRP={h:['h'],g:['g'],i:['i','a','c','r','e'],m:['d','m','k','o','w'],x:['p','j']},SUBL={h:'Hoy',w:'Noticias',p:'Patrimonio',j:'Retiro',i:'Resumen',a:'Análisis',c:'Cobros',r:'RSU',e:'Notas',d:'Dólar',m:'Mundo',k:'Earnings',o:'ONs'};
+const GRP={h:['h'],g:['g'],i:['i','a','c','r','e'],m:['m','d','k','o','w'],x:['p','j']},SUBL={h:'Hoy',w:'Noticias',p:'Patrimonio',j:'Retiro',i:'Resumen',a:'Análisis',c:'Cobros',r:'RSU',e:'Notas',d:'Dólar',m:'Mundo',k:'Earnings',o:'ONs'};
 const isGest=()=>tab=='gest'||GSUB.includes(tab);
 const grpOf=s=>s=='g'&&isGest()?'x':Object.keys(GRP).find(k=>GRP[k].includes(s))||'i';
 let lastSub={};try{lastSub=JSON.parse(localStorage.getItem('fin-sub')||'{}')}catch(e){}
@@ -3741,7 +3741,11 @@ document.addEventListener('click',e=>{
  if(d.maopen){MAOPEN=MAOPEN==d.maopen?null:d.maopen;return render()}
  if(d.mare){maFetch(true);return render()}
  if(d.close){/* cerrar tocando afuera solo si el toque también empezó afuera: al seleccionar texto en un campo y soltar fuera, no se cierra */if((e.target===t&&downT===t)||t.tagName=='BUTTON')closeSheet();return}
- if(d.grp){if(grpOf(sec)==d.grp&&S&&SESSION){if(sec=='g'&&GSUB.includes(tab)){tab='gest';render();return}if(scrollY>0){haptic();scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}return}if(d.grp=='x'){sec='g';tab='gest'}else{sec=(lastSub[d.grp]&&GRP[d.grp].includes(lastSub[d.grp]))?lastSub[d.grp]:GRP[d.grp][0];if(sec=='g'&&isGest())tab='mes'}try{localStorage.setItem('gastos-sec',sec)}catch(x){}render();scrollTo(0,0);return}
+ if(d.grp){/* la barra de abajo siempre lleva a la primera sección: Gastos › Mes › Resumen (mes actual), Cartera › Resumen, Mercados › Mundo, Gestión */
+ const first=d.grp=='x'?'g':GRP[d.grp][0],cy=now.getFullYear(),cm=now.getMonth();
+ const atFirst=d.grp=='x'?sec=='g'&&tab=='gest':d.grp=='g'?sec=='g'&&tab=='mes'&&MVIEW=='res'&&yr==cy&&mo==cm:sec==first;
+ if(grpOf(sec)==d.grp&&atFirst&&S&&SESSION){if(scrollY>0){haptic();scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}return}
+ sec=first;if(d.grp=='x')tab='gest';else if(d.grp=='g'){tab='mes';MVIEW='res';try{localStorage.setItem('fin-mview','res')}catch(x){}if(S&&S.y[cy])yr=cy;mo=cm}try{localStorage.setItem('gastos-sec',sec)}catch(x){}render();scrollTo(0,0);return}
  if(d.sec){sec=d.sec;lastSub[grpOf(sec)]=sec;try{localStorage.setItem('fin-sub',JSON.stringify(lastSub))}catch(x){}try{localStorage.setItem('gastos-sec',sec)}catch(x){}render();scrollTo(0,0);return}
  if(d.msave)return runM();
  if(d.hp!==undefined){const p=S.inv.pos[+d.hp];return p&&FIK.includes(p.k)?fiDetail(+d.hp):hDetail(+d.hp)} if(d.hpe!==undefined)return editH(+d.hpe);
