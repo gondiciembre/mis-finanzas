@@ -1243,3 +1243,19 @@ body{font-variant-numeric:tabular-nums}
 .rcok{display:flex;align-items:center;gap:8px;width:100%;margin-top:12px;padding:12px 16px;border-radius:var(--r-tile);border:1px solid var(--gl);background:var(--tint-1);color:var(--fg);font:500 15px var(--sans);text-align:left}
 .rcok span:nth-child(2){flex:1}.rcok svg{color:var(--mut)}
 .hero .k:has(.nfi){display:flex;align-items:center;gap:6px}.hero .k .nfi{width:24px;height:24px;margin-left:2px}.hero .k .nfi svg{width:16px;height:16px}
+
+/* Mercados: Mundo sin tarjetas repetidas, convertidor compacto, ONs en una fila, resumen de noticias corto */
+.mkst{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin:2px 2px 12px;font:500 13px var(--sans);color:var(--mut)}
+.mkst b{font:700 17px var(--sans);color:var(--fg);margin:0 2px}.mkst .mutc{margin-left:auto}
+.cnv .cnvr{background:none!important;border:0;border-top:1px solid var(--line);border-radius:0!important;padding:10px 2px;margin:0}
+.cnv .cnvr:first-child{border-top:0}.cnv .cnvr.best .cnvv{color:var(--up)}
+.cnv #cnvo{margin-top:6px}
+.arbf2>summary{margin-top:6px}.arbf2 .sec{margin-top:14px}
+.onhead2{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.onhead2 .onsearch{flex:1;min-width:0;height:36px;margin:0}
+.onhead2 .gchip{flex:none;height:36px;display:inline-flex;align-items:center;gap:4px}
+.onfsh .seg{margin-top:6px}.onfsh .btns{margin-top:18px}
+.brmore{display:block;margin:6px 0 2px;font:600 15px var(--sans);color:var(--acc);background:none;border:0;padding:4px 0}
+.brief .hoyt .nfi{width:24px;height:24px;margin-left:8px}.brief .hoyt .nfi svg{width:16px;height:16px}
+.ekbarr{display:flex;flex-direction:column;gap:10px}.ekmb{margin:0}.ekmb .mnb:disabled{opacity:.3}.ekmb .mbt{pointer-events:none}
+.mgrid{clear:both}
