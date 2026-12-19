@@ -1201,3 +1201,19 @@ body{font-variant-numeric:tabular-nums}
 .tct button{row-gap:3px}.tct .ccard{grid-row:auto}.tct .nm{color:var(--fg)}.tct button>b,.tct .us,.tct small{grid-column:1/-1}.tct button>b{margin-top:6px}
 .rlg.rlc{background:none!important;width:auto;height:auto;box-shadow:none}
 .shhd .ccard{margin-right:4px}
+
+/* Cartera › Resumen: estado bajo el total, barra de composición y una sola fila de controles */
+.ihs{font:500 13px var(--sans);color:var(--mut);margin-top:4px}
+.ialb{margin:14px 2px 4px}
+.ialr{display:flex;gap:3px;height:10px;border-radius:999px;overflow:hidden}
+.ialr button{border:0;padding:0;min-width:4px;transition:opacity .2s}.ialr button.dim{opacity:.25}
+.iall{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px}
+.iall button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:2px 0;color:var(--mut);font:500 13px var(--sans)}
+.iall button b{color:var(--fg);font-weight:600}.iall button.on b,.iall button.on{color:var(--fg)}.iall button.dim{opacity:.45}
+.iall i{width:8px;height:8px;border-radius:50%}
+.ish{align-items:center}.ish .m{margin-left:6px}
+.ishb{margin-left:auto;display:flex;align-items:center;gap:6px}
+.isrt{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--gl);background:var(--tint-1);color:var(--fg);font:600 13px var(--sans)}
+.isrt svg{color:var(--mut)}
+.ishb .msr2{position:static;margin:0}
+.ihero .k{display:flex;align-items:center;gap:6px}.ihero .k .nfi{width:24px;height:24px;margin-left:2px}.ihero .k .nfi svg{width:16px;height:16px}

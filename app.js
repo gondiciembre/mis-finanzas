@@ -22,11 +22,11 @@ const fds=s=>s.slice(8)+'/'+s.slice(5,7)+'/'+s.slice(2,4);
 const nfu=new Intl.NumberFormat('es-AR',{maximumFractionDigits:0});
 let HIDE=false;try{HIDE=localStorage.getItem('fin-hide')=='1'}catch(e){}
 const MASK='•••••',HV=s=>HIDE?MASK:s;
-const usd=n=>CURM=='ars'?(HIDE?'$ '+MASK:nf.format(Math.round(n*curMep()))):'US$ '+(HIDE?MASK:nfu.format(Math.round(n)));
+const usd=n=>!isFinite(n)?'—':CURM=='ars'?(HIDE?'$ '+MASK:nf.format(Math.round(n*curMep()))):'US$ '+(HIDE?MASK:nfu.format(Math.round(n)));
 const usd2=n=>HIDE?'US$ '+MASK:'US$ '+n.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const usdS=n=>{if(CURM=='ars'){if(HIDE)return '$ '+MASK;return (n<0?'−':'')+'$ '+short(Math.abs(n)*curMep())}if(HIDE)return 'US$ '+MASK;const a=Math.abs(n);return (n<0?'−':'')+(a>=1e6?'US$ '+(a/1e6).toFixed(2).replace('.',',')+'M':a>=1e4?'US$ '+(a/1e3).toFixed(1).replace('.',',')+'k':'US$ '+nfu.format(Math.round(a)))};
-const pct=(n,d=1)=>(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(d).replace('.',',')+'%';
-const pc0=n=>n.toFixed(1).replace('.',',')+'%';
+const pct=(n,d=1)=>!isFinite(n)?'—':(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(d).replace('.',',')+'%';
+const pc0=n=>!isFinite(n)?'—':n.toFixed(1).replace('.',',')+'%';
 const sgn=n=>n>0.0001?'up':n<-0.0001?'dn':'nt';
 const none=m=>'<div class="empty">'+m+'</div>';
 const hhmm=ms=>{const d=new Date(ms);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
@@ -624,7 +624,7 @@ function yearHeat(){const G={};R().forEach(x=>{if(x.s=='in')return;const c=catOf
 /* cartera: mapa por peso y variación */
 function treemap(items){let L=items.filter(x=>x.v>0&&!x.cash&&!noMkt(x))/* sin contratos ni fondos */.sort((a,b)=>b.v-a.v);if(L.length<2)return'';
  /* las tenencias de menos del 2,5% van juntas en "Otros" */
- {const t0=L.reduce((a,x)=>a+x.v,0),sm=L.filter(x=>x.v/t0<.025);if(sm.length>=2){const v=sm.reduce((a,x)=>a+x.v,0),wc=sm.filter(x=>x.ch!=null),wv=wc.reduce((a,x)=>a+x.v,0);L=L.filter(x=>!sm.includes(x)).concat({oth:1,i:-1,t:'Otros',u:'Otros',v,ch:wv?wc.reduce((a,x)=>a+x.v*x.ch,0)/wv:null,n:sm.length,lst:sm.map(x=>x.u||x.t).join(', ')}).sort((a,b)=>b.v-a.v)}}const W=360,H=220,tot=L.reduce((a,x)=>a+x.v,0),out=[];
+ {const t0=L.reduce((a,x)=>a+x.v,0),sm=L.filter(x=>x.v/t0<.025);if(sm.length>=2){const v=sm.reduce((a,x)=>a+x.v,0),wc=sm.filter(x=>x.ch!=null),wv=wc.reduce((a,x)=>a+x.v,0);L=L.filter(x=>!sm.includes(x)).concat({oth:1,i:-1,t:'Otros',u:'Otros',v,ch:wv?wc.reduce((a,x)=>a+x.v*x.ch,0)/wv:null,n:sm.length,lst:sm.map(x=>x.u||x.t).join(', ')}).sort((a,b)=>b.v-a.v)}}const W=360,H=170,tot=L.reduce((a,x)=>a+x.v,0),out=[];
  (function sq(list,x,y,w,h){if(!list.length)return;if(list.length==1){out.push({it:list[0],x,y,w,h});return}const s=list.reduce((a,z)=>a+z.v,0);let acc=0,k=0;for(;k<list.length-2;k++){acc+=list[k].v;if(acc>=s/2)break}/* siempre parte en dos: nunca se repite la misma lista */const A=list.slice(0,k+1),Bl=list.slice(k+1),fa=A.reduce((a,z)=>a+z.v,0)/s;
   if(w>=h){sq(A,x,y,w*fa,h);sq(Bl,x+w*fa,y,w*(1-fa),h)}else{sq(A,x,y,w,h*fa);sq(Bl,x,y+h*fa,w,h*(1-fa))}})(L,0,0,W,H);
  const col=heatCol;
@@ -668,7 +668,7 @@ function noteFold(){const app=$('#app');if(!app)return;lgtSet();
  const L=[...app.querySelectorAll('.note')].filter(n=>!n.closest('.sheet')&&n.textContent.trim().length>=110);L.forEach(n=>n.classList.add('nfd'));
  app.querySelectorAll('.nfi').forEach(b=>b.remove());if(!L.length)return;
  const b=document.createElement('button');b.type='button';b.className='nfi';b.dataset.nfi='1';b.setAttribute('aria-label','Cómo se calcula');b.title='Cómo se calcula';b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>';
- const host=app.querySelector(':scope>.lgt')||app.querySelector('.hyhd');if(host)host.appendChild(b);else{b.classList.add('fl');app.prepend(b)}}
+ const host=app.querySelector(':scope>.lgt')||app.querySelector('.hyhd')||app.querySelector('.ihero .k');if(host)host.appendChild(b);else{b.classList.add('fl');app.prepend(b)}}
 /* una sola ⓘ por pantalla: todas las explicaciones juntas en una hoja */
 function nfiSheet(){mfn=null;const L=[...$('#app').querySelectorAll('.note.nfd')];let last='';
  const ttl=n=>{const c=n.closest('.chart,.card,details,.list,.grp,.gsec,.hero');const h=c&&c.querySelector('h3,h2,summary,.k,.hoyt b');return h?h.textContent.replace(/\s+/g,' ').trim():''};
@@ -1272,6 +1272,8 @@ function port(){const I=S.inv,m=mepE(),items=[];
   items.push({i,h,t:dtk(h),u:h.t,n:h.n,c,sec,geo,cur:ARS_ASSET[h.t]?'ARS':'USD',v,vA:v*m,ch:e.c,dU,live:e.live,man:e.man,np:e.pu==null,px:e.pu,cr:(()=>{const c=costOf(h);return c&&c.pct!=null?c.pct:null})()})});
  const fx={ars:1,mep:m,cable:(Q&&Q.ccl)||I.cable||m};
  I.cash.forEach((c,ci)=>{const vA=c.u*fx[c.fx];items.push({i:-1,ci,t:c.fx=='ars'?'ARS':c.fx=='mep'?'USD MEP':'USD CABLE',u:'',n:c.n,c:'lq',sec:'Efectivo',geo:c.fx=='ars'?'Argentina':'Global',cur:c.fx=='ars'?'ARS':'USD',v:vA/m,vA,ch:null,dU:0,live:0,cash:1})});
+ /* un precio que no llegó no rompe el total: esa tenencia queda sin precio */
+ items.forEach(x=>{if(!isFinite(x.v)){x.v=0;x.vA=0;if(!x.cash)x.np=true}if(!isFinite(x.dU))x.dU=0});
  const T=items.reduce((a,x)=>a+x.v,0),D=items.reduce((a,x)=>a+x.dU,0);
  const by={};CORD.forEach(k=>by[k]={v:0,d:0,n:0});items.forEach(x=>{const b=by[x.c];b.v+=x.v;b.d+=x.dU;b.n++});
  return{items,T,D,by,m}}
@@ -1848,30 +1850,31 @@ function vInv(){iolPoll(false);extFetch();if(S.inv){const nz=zeroToClosed();if(n
  recordHist(T,m);
  const inc=flows().filter(f=>f.ty=='r'&&f.d<=addY(TODAY,1)).reduce((a,f)=>a+f.x,0);
  const dPc=T-D?D/(T-D)*100:0,cls=CORD.filter(k=>by[k].v>0);
- let h=ccb+liveBar()+`<div class="hero ihero"><div class="ihr"><div><div class="k">Cartera <span class="${iolLive()||LIVE.st=='ok'?'lvdot':'lvdot off'}" title="${esc(pxStamp())}"></span></div><div class="ibig" data-cnt="cart" data-v="${T}" data-f="usd0">${HV('US$ '+nfu.format(Math.round(T)))}</div></div>
-  <div class="ihd"><small>Hoy</small><b class="${sgn(D)}">${D>=0?'+':'−'}${String(Math.abs(dPc).toFixed(2)).replace('.',',')}%</b><span class="${sgn(D)}">${D>=0?'+':'−'}${usd(Math.abs(D))}</span></div></div></div>`;
- h+=`<div class="ifil"><button class="${IFIL=='all'?'on':''}" data-ifil="all">Todas</button>${cls.map(k=>`<button class="${IFIL==k?'on':''}" data-ifil="${k}"><i style="background:${CL[k][1]}"></i>${CL[k][0]} ${pc0(by[k].v/T*100)}</button>`).join('')}</div>`;try{h+=treemap(P.items)}catch(e){}try{pxhRec(P.items)}catch(e){}
+ const lvS=iolLive()?'IOL tiempo real · '+hhmm(IOLst.at):LIVE.st=='run'?'Actualizando…':LIVE.st=='ok'?'En vivo · '+hhmm(LIVE.at):Q&&Q.ts?'Cotización '+hhmm(Q.ts):'Sin cotización',dz=Math.abs(dPc)<.005,dS=dz?'':D>=0?'+':'−',dC=dz?'':sgn(D);
+ let h=ccb+`<div class="hero ihero"><div class="ihr"><div><div class="k">Cartera <span class="${iolLive()||LIVE.st=='ok'?'lvdot':'lvdot off'}" title="${esc(pxStamp())}"></span></div><div class="ibig" data-cnt="cart" data-v="${T}" data-f="usd0">${HV('US$ '+nfu.format(Math.round(T)))}</div><div class="ihs">${esc(lvS.replace(/ · \d\d\/\d\d /,' · '))}</div></div>
+  <div class="ihd"><small>Hoy</small><b class="${dC}">${dS}${String(Math.abs(dPc).toFixed(2)).replace('.',',')}%</b><span class="${dC}">${dS}${usd(Math.abs(D))}</span></div></div></div>`;
+ /* composición: una barra por clase; tocar un tramo filtra la lista */
+ if(cls.length>1)h+=`<div class="ialb"><div class="ialr">${cls.map(k=>`<button style="flex:${by[k].v};background:${CL[k][1]}" class="${IFIL!='all'&&IFIL!=k?'dim':''}" data-ifil="${IFIL==k?'all':k}" aria-label="${CL[k][0]}"></button>`).join('')}</div><div class="iall">${cls.map(k=>`<button class="${IFIL==k?'on':IFIL!='all'?'dim':''}" data-ifil="${IFIL==k?'all':k}"><i style="background:${CL[k][1]}"></i>${CL[k][0]} <b>${pc0(by[k].v/T*100)}</b></button>`).join('')}</div></div>`;try{h+=treemap(P.items)}catch(e){}try{pxhRec(P.items)}catch(e){}
  const icol=iCol();
- h+=`<div class="isort"><span>Ordenar:</span>${[['v','Valor'],['d','Día'],['n','Nombre']].map(([k,l])=>`<button class="${ISORT==k?'on':''}" data-isort="${k}">${l}</button>`).join('')}<button class="msr2${IQ!=null?' on':''}" data-iq="1" aria-label="Buscar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></div>${IQ!=null?`<input class="inp mqi" id="iqi" placeholder="Buscar ticker o nombre" value="${esc(IQ)}" autocomplete="off">`:''}`;
- h+=`<div class="sec"><div class="sh"><h2>Tenencias por clase</h2><span class="m">${P.items.length} posiciones · USD</span></div><div class="gbar" style="margin:0 2px 2px"><span>${CORD.filter(k=>P.items.some(x=>x.c==k)).length} clases</span><div><button class="btn" data-icol="all">Contraer todo</button><button class="btn" data-icol="none">Expandir todo</button></div></div>`;
+ const SRL={v:'Valor',d:'Día',n:'Nombre'},SRN={v:'d',d:'n',n:'v'};
+ h+=`<div class="sec"><div class="sh ish"><h2>Tenencias</h2><span class="m">${P.items.length}</span><span class="ishb"><button class="isrt" data-isort="${SRN[ISORT]||'v'}" aria-label="Ordenar por ${SRL[ISORT]||'Valor'}, tocá para cambiar"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>${SRL[ISORT]||'Valor'}</button><button class="msr2${IQ!=null?' on':''}" data-iq="1" aria-label="Buscar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></span></div>${IQ!=null?`<input class="inp mqi" id="iqi" placeholder="Buscar ticker o nombre" value="${esc(IQ)}" autocomplete="off">`:''}`;
  const srt=(a,b)=>ISORT=='d'?((b.ch==null?-1e9:Math.abs(b.ch))-(a.ch==null?-1e9:Math.abs(a.ch))):ISORT=='n'?String(a.t).localeCompare(String(b.t)):b.v-a.v,qm=x=>!IQ||(String(x.t)+' '+String(x.n)+' '+String(x.u||'')).toLowerCase().includes(IQ.toLowerCase());
  CORD.forEach(k=>{if(IFIL!='all'&&IFIL!=k)return;const xs=P.items.filter(x=>x.c==k&&qm(x)).sort(srt);if(!xs.length)return;const closed=icol.includes(k),b=by[k],dp=b.v-b.d?b.d/(b.v-b.d)*100:0;
   h+=`<div class="grp${closed?' closed':''}" style="--cc:${CL[k][1]}"><button class="gh" data-itg="${k}" aria-expanded="${!closed}"><svg class="gch" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><i class="sw"></i><span class="ghn">${CL[k][0]}<small>${xs.length} ${xs.length>1?'posiciones':'posición'}${b.d?` · <span class="${sgn(b.d)}">${pct(dp,2)} hoy</span>`:''}</small></span><span class="gv">${usd(b.v)}</span><span class="gp">${pc0(b.v/T*100)}</span></button>`;
   if(closed){h+='</div>';return}
   h+=`<div class="thd hr"><span>Ticker</span><span>Instrumento</span><span>Cantidad</span><span>Precio US$</span><span>Valor US$</span><span>Día</span><span>Peso</span></div>`;
-  h+=xs.map(x=>{const tagS=x.live?'<span class="src" title="Precio de mercado">LIVE</span>':x.man?'<span class="src w" title="Precio cargado a mano">MAN</span>':x.h&&x.h.stale?'<span class="src w" title="Precio desactualizado">OLD</span>':'';
+  h+=xs.map(x=>{const tagS=x.man?'<span class="src w" title="Precio cargado a mano">MAN</span>':x.h&&x.h.stale?'<span class="src w" title="Precio desactualizado">OLD</span>':'';
    const f2=n=>n.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
    const pxs=x.cash?'—':x.np?'s/p':f2(x.px);
    const qty=x.cash?(x.cur=='USD'?x.vA/m:x.vA).toLocaleString('es-AR',{maximumFractionDigits:2}):x.h.q.toLocaleString('es-AR');
    const tagN=x.cur=='ARS'?' · ARS':'';
-   const inner=`<div class="t1 tlw">${logoHTML(x)}<div class="tlt"><div class="tk">${esc(x.t)} ${tagS}${x.h?extTag(x.h):''}</div><div class="nm">${esc(x.n)}${tagN} · ${qty}${x.h&&x.h.per>1?' VN':''}</div></div></div>
+   const inner=`<div class="t1 tlw">${logoHTML(x)}<div class="tlt"><div class="tk">${esc(x.t)} ${tagS}${x.h?extTag(x.h):''}</div><div class="nm">${esc(x.n)}${tagN} · ${qty}${x.h&&x.h.per>1?' VN':''}${x.v>0?' · '+pc0(x.v/T*100):''}</div></div></div>
    <div class="c nm2">${esc(x.n)}${tagN}</div><div class="c">${qty}</div><div class="c">${pxs}${x.h&&x.h.per>1?'<small class="mutc"> /100</small>':''}</div><div class="c"><b>${x.np?'<span class="mutc">s/p</span>':usd(x.v)}</b></div><div class="c ${x.ch==null?'mutc':sgn(x.ch)}">${x.ch==null?'—':pct(x.ch,2)}</div><div class="c mutc">${pc0(x.v/T*100)}</div>
-   <div class="vv">${x.np?'<b class="mutc">Sin precio</b><small>'+(x.h.k=='est'?'VN US$ '+nfu.format(x.h.q):'tocá para cargar')+'</small>':`<b>${usd(x.v)}</b><small><span class="${x.ch==null?'':sgn(x.ch)}">${x.ch==null?(x.cash?'liquidez':'sin variación'):pct(x.ch,2)+(x.v&&x.ch!=null?' · '+(x.ch>=0?'+':'−')+usd(Math.abs(x.v-x.v/(1+x.ch/100))):'')}</span>${x.cr!=null?` · <span class="${x.cr>=0?'pos':'neg'}" title="Resultado contra tu precio promedio de compra">total ${pct(x.cr,1)}</span>`:''}</small>`}</div><div class="iwb"><i style="width:${Math.min(100,x.v/(Math.max(...xs.map(z=>z.v||0))||1)*100)}%;background:${CL[k][1]}"></i><span>${pc0(x.v/T*100)}</span></div>`;
+   <div class="vv">${x.np?'<b class="mutc">Sin precio</b><small>'+(x.h.k=='est'?'VN US$ '+nfu.format(x.h.q):'tocá para cargar')+'</small>':`<b>${usd(x.v)}</b><small><span class="${x.ch==null?'':sgn(x.ch)}">${x.ch==null?(x.cash?'liquidez':'sin variación'):pct(x.ch,2)+(x.v&&x.ch!=null?' · '+(x.ch>=0?'+':'−')+usd(Math.abs(x.v-x.v/(1+x.ch/100))):'')}</span>${x.cr!=null?` · <span class="${x.cr>=0?'pos':'neg'}" title="Resultado contra tu precio promedio de compra">total ${pct(x.cr,1)}</span>`:''}</small>`}</div>`;
    const tkA=esc(String(x.u||x.t).toUpperCase()+'|'+String(x.t).toUpperCase());return x.i>=0?`<button class="hr" data-hp="${x.i}" data-tk="${tkA}">${inner}</button>`:`<button class="hr" data-cash="${x.ci}" data-tk="${tkA}">${inner}</button>`}).join('')+'</div>'});
  h+='</div>';
  try{const nx=flows().filter(x=>x.ty=='r'||x.ty=='k').sort((a,b)=>a.d<b.d?-1:1)[0];if(nx){const dd=Math.round((Date.parse(nx.d)-Date.parse(TODAY))/864e5);h+=`<button class="inx" data-sec="c">Próximo cobro: <b>${esc(nx.t)}</b> ${dd==0?'hoy':dd==1?'mañana':'el '+fd(nx.d).slice(0,5)} · <span class="pos">+${usd(nx.x)}</span> ›</button>`}}catch(e){}
- h+=`<div style="margin-top:18px">${histChart(T)}</div>`;
- h+=`<button class="add" data-ccup="1" style="margin-top:12px;width:100%">+ Cargar resumen de la comitente (PDF)</button>${I.asof?`<div class="m" style="text-align:center;margin-top:4px">Cantidades al ${fd(I.asof)}</div>`:''}`;
+ h+=I.asof?`<div class="m" style="text-align:center;margin-top:10px">Cantidades al ${fd(I.asof)} · para actualizarlas, + › Subir PDF</div>`:'';
  h+=closedList();
  return h+`<div class="note">Precios en D (dólar MEP) directos de BYMA vía ${esc(Q&&Q.src||'rendimientos.co')}; los bonos y ONs cotizan cada 100 VN. Se actualizan al abrir la app y cada minuto mientras está abierta. Fuera de la rueda de EE.UU., los CEDEAR muestran el pre-market (☀ PRE) o el after-market (☾ AFTER) de la acción en Wall Street contra su último cierre: anticipa cómo puede abrir el CEDEAR. Sin cotización en D (TMVE8, BPB8D, FCI, notas): pesos ÷ MEP o último resumen de Cocos. ${np.length?np.length+' sin precio no suman al total. ':''}${cost?'Resultado contra lo invertido ('+money(cost)+'), tocalo para cambiarlo.':''} Tocá una tenencia para cambiar la cantidad, registrar una compra o venta, o cerrarla: las cerradas quedan en el historial.</div>`}
 
@@ -3308,7 +3311,7 @@ function vAna(){const I=S.inv;if(!I)return none('Todavía no hay datos de invers
  const arg=vis.filter(x=>x.geo=='Argentina').reduce((a,x)=>a+x.v,0)/T*100;
  const F=flows(),inc12=F.filter(f=>f.ty=='r'&&f.d<=addY(TODAY,1)).reduce((a,f)=>a+f.x,0),rfV=by.rf.v;
  const kp=F.filter(f=>f.ty=='k'),kt=kp.reduce((a,f)=>a+f.x,0),wal=kt?kp.reduce((a,f)=>a+f.x*yrs(f.d),0)/kt:0;
- let h=(()=>{try{return rendCard()}catch(e){return''}})()+`<div class="grid anak">
+ let h=(()=>{try{return histChart(T)}catch(e){return''}})()+(()=>{try{return rendCard()}catch(e){return''}})()+`<div class="grid anak">
   <div class="card kpi"><div class="k">Dolarizado</div><div class="v">${pc0(usdPct)}</div><div class="s">activos en USD</div></div>
   <div class="card kpi"><div class="k">Riesgo Argentina</div><div class="v">${pc0(arg)}</div><div class="s">emisores locales</div></div>
   <div class="card kpi"><div class="k">Top 5 posiciones</div><div class="v">${pc0(top5/T*100)}</div><div class="s">de la cartera</div></div></div>`;
