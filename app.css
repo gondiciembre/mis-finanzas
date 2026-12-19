@@ -1259,3 +1259,13 @@ body{font-variant-numeric:tabular-nums}
 .brief .hoyt .nfi{width:24px;height:24px;margin-left:8px}.brief .hoyt .nfi svg{width:16px;height:16px}
 .ekbarr{display:flex;flex-direction:column;gap:10px}.ekmb{margin:0}.ekmb .mnb:disabled{opacity:.3}.ekmb .mbt{pointer-events:none}
 .mgrid{clear:both}
+
+/* Cobros: total del período y valor arriba de cada barra */
+.cbtot{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:2px 2px 4px}
+.cbtot b{font:700 22px var(--sans);letter-spacing:-.01em}.cbtot span{font:500 13px var(--sans);color:var(--mut)}
+.cbch{height:170px}
+.cbcv{display:block;height:15px;font:600 11px/15px var(--sans);text-align:center;color:var(--mut);white-space:nowrap;letter-spacing:-.02em}
+.cbc.on .cbcv,.cbc.now .cbcv{color:var(--fg)}
+.cbcb{justify-content:flex-start}
+.cbcf{display:flex;flex-direction:column-reverse;margin-top:auto;width:100%}
+.cbcf i{display:block;min-height:2px}
