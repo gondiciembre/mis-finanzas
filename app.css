@@ -1139,3 +1139,19 @@ body{font-variant-numeric:tabular-nums}
 .hypc small{font:500 13px var(--sans);color:var(--mut)}
 .hypc b{font:700 22px var(--sans);letter-spacing:-.01em;color:var(--fg)}
 .hypc .neg small{color:var(--dn)}
+
+/* Gastos › Mes: el mes en grande con flechas, sin la fila de meses */
+.mnav{display:flex;align-items:center;gap:6px;margin:2px 0 14px}
+.mnb{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:0;background:var(--panel2);color:var(--fg)}
+.mnb.nx svg{transform:scaleX(-1)}.mnb:active{transform:scale(.92)}
+.mnt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:0;background:none;color:var(--fg);padding:0 4px}
+.mnt small{font:600 13px var(--sans);color:var(--mut);text-transform:uppercase;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.mnt b{display:flex;align-items:center;gap:6px;font:700 34px/1.1 var(--sans);letter-spacing:-.022em;margin-top:2px}
+.mnt b svg{color:var(--mut);flex:none}
+.mnp{flex:none;display:flex;flex-direction:column;align-items:flex-end;text-align:right;margin-right:4px}
+.mnp b{font:700 22px/1.1 var(--sans)}.mnp small{font:500 13px var(--sans);color:var(--mut);white-space:nowrap}
+@media(max-width:560px){.mnp small{display:none}}@media(max-width:400px){.mnt b{font-size:30px}}
+.mpg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.mpk{display:flex;flex-direction:column;gap:8px;padding:14px 12px;border-radius:14px;border:1px solid var(--gl);background:var(--panel2);color:var(--fg);text-align:left}
+.mpk b{font:600 17px var(--sans)}.mpk>i{display:block;height:4px;border-radius:2px;background:var(--line)}.mpk>i>i{display:block;height:100%;border-radius:2px;background:var(--up)}
+.mpk.on{border-color:var(--acc);background:var(--acc-s)}.mpk.cur b::after{content:" · hoy";font-weight:400;color:var(--mut);font-size:13px}
