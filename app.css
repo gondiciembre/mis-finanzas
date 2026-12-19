@@ -1104,3 +1104,8 @@ button,.btn,[role=button],#nav,#tabs,.seg,.chips,.gchips,img,svg{-webkit-touch-c
 .xh{display:inline-flex;align-items:center;gap:3px;margin-left:5px;padding:1px 6px 1px 4px;border-radius:999px;font:700 10.5px var(--mono);letter-spacing:.02em;vertical-align:1px;background:var(--panel2);color:var(--mut);white-space:nowrap}
 .xh svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .xh.up{color:var(--up);background:var(--up-s)}.xh.dn{color:var(--dn);background:var(--dn-s)}
+
+/* botón de WhatsApp en el tile de cartera */
+.hytw{position:relative;display:grid;min-width:0}.hytw>.hyt small{padding-right:34px}
+.hywa{position:absolute;top:8px;right:8px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;border:1px solid color-mix(in srgb,#25d366 35%,transparent);background:color-mix(in srgb,#25d366 14%,var(--panel));color:#25d366;padding:0;-webkit-tap-highlight-color:transparent}
+.hywa:active{transform:scale(.92)}
