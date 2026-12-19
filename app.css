@@ -1176,3 +1176,10 @@ body{font-variant-numeric:tabular-nums}
 .gmore[open] summary h2::after{transform:rotate(-135deg);margin-bottom:-1px}
 .gmore .grl{margin-top:8px}
 .dtb{clear:both}
+
+/* selector de año: en el título (Año, Análisis), en la hoja de meses y en la fila de meses */
+.mnav .mnt{cursor:default}.mnb:disabled{opacity:.35}
+.mpy{display:flex;align-items:center;gap:12px}.mpy h2{margin:0}.mpy .mnb{font:600 20px/1 var(--sans)}
+.mchy{flex:none;display:inline-flex;align-items:center;gap:2px;margin-right:6px;padding:0 4px;border-radius:999px;background:var(--panel2)}
+.mchy b{font:600 15px var(--sans);padding:0 4px}.mchy button{border:0;background:none;color:var(--fg);font:600 17px var(--sans);width:28px;height:30px}.mchy button:disabled{opacity:.35}
+.mnav{clear:both}.mnp.keep small{display:block}
