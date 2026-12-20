@@ -1294,3 +1294,17 @@ body{font-variant-numeric:tabular-nums}
 .hcv{flex:none;font:700 15px var(--mono);letter-spacing:-.01em}
 .hcmore{font:500 13px var(--sans);padding:2px 0 2px 42px}
 .hcok{display:flex;align-items:center;gap:8px;margin-top:4px;padding:8px 10px;border-radius:12px;background:var(--up-s);font:500 13px var(--sans);min-width:0}.hcok b{color:var(--up);flex:none}.hcok span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Inicio · la semana */
+.hwk{border:1px solid var(--gl);border-radius:var(--r-card,20px);background:var(--panel);overflow:hidden}
+.hwr{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:8px}
+.hwc{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 6px;border-radius:14px;border:0;background:transparent;color:var(--fg);min-width:0}
+.hwc small{font:500 12px var(--sans);color:var(--mut);text-transform:capitalize}.hwc b{font:700 19px/1.1 var(--sans)}
+.hwc.td small{color:var(--acc);font-weight:700}
+.hwc.on{background:var(--acc-s)}.hwc.on b{color:var(--acc)}
+.hwp{display:flex;gap:3px;height:6px}.hwp i,.hwdot{width:6px;height:6px;border-radius:50%;background:var(--mut);flex:none}.hwp i.dn,.hwdot.dn{background:var(--dn)}.hwp i.up,.hwdot.up{background:var(--up)}
+.hwc em{font:600 10.5px var(--sans);font-style:normal;height:13px;white-space:nowrap;letter-spacing:-.02em}
+.hwl{border-top:1px solid var(--line)}
+.hwl>div{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line)}.hwl>div:first-child{border-top:0}
+.hwl .hn{flex:1;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hwl .hv{font:700 15px var(--mono);white-space:nowrap}
+.hwe{margin:0;padding:13px 14px;font:500 14px var(--sans)}
+.hwe b{color:var(--fg);font-weight:600}
