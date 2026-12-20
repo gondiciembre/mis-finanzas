@@ -1278,3 +1278,6 @@ body{font-variant-numeric:tabular-nums}
 .hyin .pill{flex:none}
 .hyin.flash{animation:hyflash 1.2s ease 2}
 @keyframes hyflash{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 55%,transparent)}}
+.dcmb{margin:10px 0 8px}
+.dcard .hoyt .nfi{width:24px;height:24px;margin-left:8px}.dcard .hoyt .nfi svg{width:16px;height:16px}
+.dcard .hoyt .pill{margin-left:auto}
