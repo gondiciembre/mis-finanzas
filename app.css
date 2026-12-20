@@ -1281,3 +1281,16 @@ body{font-variant-numeric:tabular-nums}
 .dcmb{margin:10px 0 8px}
 .dcard .hoyt .nfi{width:24px;height:24px;margin-left:8px}.dcard .hoyt .nfi svg{width:16px;height:16px}
 .dcard .hoyt .pill{margin-left:auto}
+/* Inicio · Este mes: lo que falta por categoría */
+.hcat{display:flex;flex-direction:column;gap:2px;margin:12px 0 4px;padding-top:10px;border-top:1px solid var(--tint-2)}
+.hcr{display:flex;align-items:center;gap:10px;padding:6px 0;min-width:0}
+.hcic{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--cc);background:color-mix(in srgb,var(--cc) 18%,transparent)}.hcic .cico{width:17px;height:17px}
+.hcn{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.hcn>b{font:600 15px var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hcn>small{display:flex;align-items:center;gap:8px;min-width:0}
+.hcn em{font:500 12px var(--sans);font-style:normal;color:var(--mut);white-space:nowrap}
+.hcsg{display:flex;gap:3px;flex:none}.hcsg i{width:9px;height:9px;border-radius:3px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--cc) 55%,transparent)}.hcsg i.on{background:var(--cc);box-shadow:none}
+.hcsb{flex:none;width:64px;height:7px;border-radius:999px;background:color-mix(in srgb,var(--cc) 20%,transparent);overflow:hidden}.hcsb i{display:block;height:100%;background:var(--cc);border-radius:999px}
+.hcv{flex:none;font:700 15px var(--mono);letter-spacing:-.01em}
+.hcmore{font:500 13px var(--sans);padding:2px 0 2px 42px}
+.hcok{display:flex;align-items:center;gap:8px;margin-top:4px;padding:8px 10px;border-radius:12px;background:var(--up-s);font:500 13px var(--sans);min-width:0}.hcok b{color:var(--up);flex:none}.hcok span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
