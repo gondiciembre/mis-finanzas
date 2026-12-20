@@ -75,8 +75,10 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const dt = e.notification.data || {}, base = dt.url || '#', go = base !== '#' && dt.tag ? base + '~' + dt.tag : base;
   const u = new URL(go, self.registration.scope).href;
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(L => {
+  /* el iPhone a veces abre la app sin el #destino: lo dejamos guardado y la app lo lee al volver */
+  const keep = caches.open('fin-nav').then(c => c.put('./__go', new Response(JSON.stringify({ go, ts: Date.now() })))).catch(() => {});
+  e.waitUntil(keep.then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(L => {
     for (const c of L) { if (c.url.startsWith(self.registration.scope)) { c.postMessage({ go }); return c.focus(); } }
     return self.clients.openWindow(u);
-  }));
+  })));
 });

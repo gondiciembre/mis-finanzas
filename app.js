@@ -571,7 +571,7 @@ function docItems(){const S_=[],day=d=>+String(d).slice(8,10);
 /* esperado en el mes k: desde el primero que subiste, y si es una factura, que haya venido en alguno de los 2 meses anteriores (las bimestrales o que se cortaron no quedan en rojo para siempre) */
 function docMonth(k,I){const sk=((S.docskip||{})[k])||[];I=I||docItems();
  /* meses futuros: se espera lo mismo que está activo este mes (lo que venís subiendo), en gris */
- if(k>NOWK)return docMonth(NOWK,I).map(x=>({...x,ok:false,fut:true,skip:sk.includes(x.key)}));
+ if(k>NOWK){const B=docMonth(NOWK,I);return B.concat(I.filter(x=>x.ks.has(k)&&!B.some(b=>b.key==x.key))).map(x=>({...x,ok:x.ks.has(k),fut:true,skip:!x.ks.has(k)&&sk.includes(x.key)}))}
  return I.filter(x=>x.f0<=k&&(x.ks.has(k)||!x.key.startsWith('fac:')||x.ks.has(mAdd(k,-1))||x.ks.has(mAdd(k,-2)))).map(x=>({...x,ok:x.ks.has(k),skip:!x.ks.has(k)&&sk.includes(x.key)}))}
 /* mes de los documentos: flechas y hoja de meses, como en el resto */
 function docStep(d){let y=+DOCM.slice(0,4),m=+DOCM.slice(5,7)-1+d;if(m>11){m=0;y++}if(m<0){m=11;y--}const k=ymK(y,m),mn=Math.min(...Object.keys(S.y).map(Number));if(y<mn||k>ymK(+NOWK.slice(0,4)+1,+NOWK.slice(5,7)-1))return;DOCM=k;render()}
@@ -586,10 +586,10 @@ function docCard(){const I=docItems();if(!I.length)return'';if(!DOCM)DOCM=NOWK;c
  const st=x=>x.ok?'<b class="dcs ok">✓</b>':x.skip?'<b class="dcs sk">–</b>':'<b class="dcs no">!</b>';
  const hint=x=>x.ok?'subido':x.skip?'no va este mes':cur&&+TODAY.slice(8,10)<x.day?'falta · suele llegar ~el '+x.day:'falta';
  const chip=m=>`<button class="gchip${m.k==M.k?' on':''}${m.fut?' fut':''}" data-docm="${m.k}"><i style="background:${m.fut?'rgba(127,140,170,.55)':m.miss?'var(--dn)':'var(--up)'}"></i>${MES[+m.k.slice(5,7)-1]}${m.miss?' · '+m.miss:''}</button>`;
- const head=`<div class="card dcard"><div class="hoyt"><b>Documentos del mes</b><span class="pill ${M.fut?'nt':M.miss?'dn':'up'}">${M.fut?M.exp+' esperados':M.miss?M.miss+(M.miss==1?' falta':' faltan'):'completo'}</span></div>${docBar()}`;
+ const head=`<div class="card dcard"><div class="hoyt"><b>Documentos del mes</b><span class="pill ${M.fut?(M.L.some(x=>x.ok)?'up':'nt'):M.miss?'dn':'up'}">${M.fut?(M.L.some(x=>x.ok)?M.L.filter(x=>x.ok).length+' de '+M.exp+' subidos':M.exp+' esperados'):M.miss?M.miss+(M.miss==1?' falta':' faltan'):'completo'}</span></div>${docBar()}`;
  if(!M.L.length)return head+`<p class="note" style="margin:8px 0 2px">Sin documentos para ${MESL[+M.k.slice(5,7)-1].toLowerCase()} ${M.k.slice(0,4)}.</p></div>`;
  if(M.fut)return head+`<div class="mutc" style="font-size:13px;margin:6px 0 2px">${MESL[+M.k.slice(5,7)-1]} ${M.k.slice(0,4)} · lo que debería llegar, según lo que venís subiendo</div>
- <div class="dcok">${L.sort((a,b)=>a.skip-b.skip||a.day-b.day).map(x=>`<button class="dcp fu${x.skip?' sk':''}" data-docit="${esc(x.key)}|${x.tab}|2">${x.skip?'–':'◦'} ${esc(x.n)} <small>${x.skip?'no va':'~'+x.day}</small></button>`).join('')}</div>
+ <div class="dcok">${L.sort((a,b)=>b.ok-a.ok||a.skip-b.skip||a.day-b.day).map(x=>x.ok?`<button class="dcp" data-docit="${esc(x.key)}|${x.tab}|1">✓ ${esc(x.n)}</button>`:`<button class="dcp fu${x.skip?' sk':''}" data-docit="${esc(x.key)}|${x.tab}|2">${x.skip?'–':'◦'} ${esc(x.n)} <small>${x.skip?'no va':'~'+x.day}</small></button>`).join('')}</div>
  <p class="note" style="margin:6px 0 0">Si agregás una tarjeta o un proveedor nuevo, aparece acá. Tocá uno si ese mes no va.</p></div>`;
  return head+`<div class="dcbar"><i style="width:${L.length?dn/L.length*100:0}%"></i></div><div class="mutc" style="font-size:13px;margin:4px 0 6px">${dn} de ${L.length} subidos${L.some(x=>x.skip)?' · '+L.filter(x=>x.skip).length+' no van':''}</div>
  ${L.filter(x=>!x.ok&&!x.skip).map(x=>`<button class="stat dcr miss" data-docit="${esc(x.key)}|${x.tab}|0" style="width:100%;text-align:left">${st(x)}<span style="flex:1;min-width:0"><span style="display:block">${esc(x.n)}</span><small class="mutc">${esc(x.sub)} · ${hint(x)}</small></span><span class="mutc">›</span></button>`).join('')}
@@ -1583,7 +1583,7 @@ async function loadRemote(){
    if(String(r.id).startsWith('tcin:'))tcInList();
    if(r.id=='history'&&r.data.pts){HIST.pts=Object.assign({},HIST.pts,r.data.pts);render()}}).subscribe();
  }catch(e){SYNC='err';SYNCERR=e.message||String(e)}
- getDoc('alerts').then(x=>{ALR=x;drawBell()}).catch(()=>{});tcInList();aguaLoad();setTimeout(()=>{weeklyCheck();errFlush()},8000);setTimeout(()=>backupDaily(false),3000);setTimeout(()=>goHash(),50);
+ getDoc('alerts').then(x=>{ALR=x;drawBell()}).catch(()=>{});tcInList();aguaLoad();setTimeout(()=>{weeklyCheck();errFlush()},8000);setTimeout(()=>backupDaily(false),3000);setTimeout(()=>{goHash();goPending()},50);
  loanAuto();loanFetch(false);
  stRender();render()}
 
@@ -1625,7 +1625,7 @@ let PUSH=null,ALR=null,FNCODE='';
 const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
-if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go)goHash(e.data.go)})}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go){goHash(e.data.go);try{caches.open('fin-nav').then(c=>c.delete('./__go'))}catch(x){}}})}
 const devName=()=>{const u=navigator.userAgent;return /iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows':'Navegador'};
 async function fnCall(op){const {data,error}=await SB.functions.invoke('alertas',{body:{op}});if(error){let m=error.message||'';try{const j=await error.context.json();m=j.error||m}catch(e){}
  if(/Failed to send|not found|404|FunctionsFetchError|FunctionsHttpError/i.test(m+error.name))m='No encuentro la función "alertas" en Supabase. Hacé los pasos de configuración del servidor.';throw new Error(m)}return data}
@@ -1725,6 +1725,9 @@ async function openNotif(keep){if(!FNCODE)fetch('./supabase/functions/alertas/in
 function goHash(h){h=String(h||location.hash).replace(/^#/,'');let tg='';if(h.includes('~'))[h,tg]=h.split('~');if(tg=='in')h='hoy';const M={noticias:['w'],retiro:['j'],hoy:['h'],patrimonio:['p'],ons:['o'],autos:['g','auto'],cartera:['i'],analisis:['a'],cobros:['c'],pasivos:['c'],notas:['e'],rsu:['r'],dolar:['d'],mundo:['m'],earnings:['k'],credito:['g','uva'],alquiler:['g','alq'],gastos:['g','mes'],tarjetas:['g','tc'],cierre:['h','','cierre'],fijos:['g','fij'],estado:['n2'],facturas:['g','fac'],recibos:['g','sue'],comitente:['g','com'],personal:['g','dom'],avisos:['n']}[h];if(!M||!S)return;
  if(M[0]=='n2'){openStatus();}else if(M[0]=='n'){openInbox();}else{sec=M[0];if(M[1])tab=M[1];try{localStorage.setItem('gastos-sec',sec)}catch(e){}closeSheet();render();scrollTo(0,0);const mt=/^(mv|conc|cob)-(.+)$/.exec(tg);if(mt&&sec=='i')focusTk(mt[2]);if(tg=='in')tcInList().then(()=>{render();const c=$('.hyin');if(c){c.scrollIntoView({block:'center'});c.classList.add('flash')}});if(h=='cierre')closeSheet2()}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 addEventListener('hashchange',()=>goHash());
+/* destino que dejó una notificación tocada (por si el iPhone abrió la app sin el #) */
+async function goPending(){try{if(!S||!('caches' in window))return;const c=await caches.open('fin-nav'),r=await c.match('./__go');if(!r)return;const j=await r.json();await c.delete('./__go');if(j&&j.go&&Date.now()-(j.ts||0)<10*60000)goHash(j.go)}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')setTimeout(goPending,300)});
 {let raf=0;const chk=()=>{raf=0;document.body.classList.toggle('atend',innerHeight+scrollY>=document.documentElement.scrollHeight-60&&document.documentElement.scrollHeight>innerHeight+80)};addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(chk)},{passive:true});addEventListener('resize',chk)}
 /* ---------- IOL: cotizaciones en tiempo real (vía función "iol" de tu Supabase) ---------- */
 let IOLQ={},IOLst={st:'off',at:0,err:'',n:0};try{IOLQ=JSON.parse(localStorage.getItem('fin-iolq')||'{}')}catch(e){}
