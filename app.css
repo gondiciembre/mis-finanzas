@@ -1308,3 +1308,19 @@ body{font-variant-numeric:tabular-nums}
 .hwl .hn{flex:1;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hwl .hv{font:700 15px var(--mono);white-space:nowrap}
 .hwe{margin:0;padding:13px 14px;font:500 14px var(--sans)}
 .hwe b{color:var(--fg);font-weight:600}
+/* comprar y vender un activo */
+.opsh .seg button.on{background:#0b8043;color:#fff}.opsh.sell .seg button.on{background:#cf2640;color:#fff}
+.opseg{margin:0 0 4px}.opsh .opseg button{min-height:40px}
+.oplb{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px;margin:12px 0 5px}.sheet .oplb label{margin:0}
+.opch{display:flex;gap:6px}.opch button{font:600 13px var(--sans);color:var(--mut);border:1px solid var(--line2);border-radius:999px;padding:0 13px;min-height:34px}
+.opch button.on{color:var(--acc);border-color:var(--acc);background:var(--acc-s)}
+.sheet input.opq[type=text]{font-size:28px!important;font-weight:700}
+.ophl{display:block;font:500 13px var(--sans);color:var(--mut);margin:4px 2px 0}
+.opfd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}.sheet .opfd label{margin:0}.opfd .inp{width:auto;min-width:160px}
+.sheet label.opck{display:flex;gap:12px;align-items:center;font:500 15px/1.35 var(--sans);color:var(--fg);margin:12px 0 0;min-height:44px;cursor:pointer}
+.opck input{width:22px;height:22px;accent-color:var(--acc);flex:none;margin:0}.opck b{display:block;font-weight:600}.opck small{font-size:13px;color:var(--mut)}.opck small.neg{color:var(--dn)}
+.oppv{margin-top:10px;padding:10px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line);display:grid;gap:6px;font-size:15px}
+.oppv div{display:flex;justify-content:space-between;gap:12px}.oppv span{color:var(--mut)}.oppv b{text-align:right}
+.opsh .btns .pr{background:#0b8043;border-color:#0b8043}.opsh.sell .btns .pr{background:#cf2640;border-color:#cf2640}.opsh .btns .pr.off{opacity:.45}
+.sheet .opbt button{font-size:17px}.opbt .c{background:#0b8043;border-color:#0b8043;color:#fff}.opbt .v{background:#cf2640;border-color:#cf2640;color:#fff}
+.oplk{display:block;margin:12px auto 0;padding:10px 14px;min-height:44px;color:var(--acc);font-size:15px}

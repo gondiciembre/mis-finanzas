@@ -860,8 +860,9 @@ function hDetail(i){const h=S.inv.pos[i];if(!h)return;let P=null;try{P=port()}ca
  <div><small>Resultado</small><b class="${c&&c.res!=null?sgn(c.res):''}">${c&&c.res!=null?(c.res>=0?'+':'−')+usd(Math.abs(c.res)):'—'}</b><span class="${c&&c.pct!=null?sgn(c.pct):''}">${c&&c.pct!=null?pct(c.pct):''}</span></div>
  <div><small>Peso en la cartera</small><b>${val!=null&&T?pc0(val/T*100):'—'}</b></div><div><small>Tipo</small><b>${esc(({ced:'CEDEAR',acc:'Acción',fci:'Fondo',on:'ON',bono:'Bono',est:'Nota',cash:'Liquidez'})[h.k]||h.k||'—')}</b></div></div>
  ${fl.length?`<div class="hoyt" style="margin-top:12px"><b>Próximos cobros</b></div>${fl.map(f=>`<div class="stat"><span>${fd(f.d)} · ${({r:'Renta',k:'Amortización',p:'Cupón',q:'Vencimiento'})[f.ty]||''}</span><b class="pos">+${usd(f.x)}</b></div>`).join('')}`:''}
- ${mv.length?`<div class="hoyt" style="margin-top:12px"><b>Movimientos</b><span class="mutc" style="font-size:13px">del resumen de Cocos</span></div>${mv.map(z=>`<div class="stat"><span>${fd(z.d)} · ${z.ty=='buy'?'Compra':'Venta'} ${z.q.toLocaleString('es-AR')}</span><b>${usd(z.u)}</b></div>`).join('')}`:''}
- <div class="btns"><button data-closepos="${i}">Cerrar posición</button><button data-hpe="${i}">Editar</button><button class="pr" data-close="1">Listo</button></div></div></div>`}
+ ${mv.length?`<div class="hoyt" style="margin-top:12px"><b>Movimientos</b></div>${mv.map(z=>`<div class="stat"><span>${fd(z.d)} · ${z.ty=='buy'?'Compra':'Venta'} ${z.q.toLocaleString('es-AR')}</span><b>${usd(z.u)}</b></div>`).join('')}`:''}
+ <button class="oplk" data-hpe="${i}">Corregir datos</button>
+ <div class="btns opbt"><button data-close="1">Cerrar</button><button class="v" data-op="v:${i}">Vender</button><button class="c" data-op="c:${i}">Comprar</button></div></div></div>`}
 /* de dónde y de qué hora es el precio */
 function pxStamp(){return iolLive()?'IOL '+hhmm(IOLst.at).slice(-5):LIVE.st=='ok'?'en vivo '+hhmm(LIVE.at).slice(-5):Q&&Q.ts?'precios '+hhmm(Q.ts).slice(-5):'sin precio en vivo'}
 /* ---------- Subir PDF: un solo botón, la app se da cuenta sola de qué documento es ---------- */
@@ -1287,33 +1288,89 @@ function port(){const I=S.inv,m=mepE(),items=[];
 /* ---------- modales ---------- */
 function mod(t,s,f,fn,extra){mfn=fn;$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><h2>${esc(t)}</h2><div class="m">${esc(s)}</div>${f.map(x=>`<label for="${x[0]}">${x[1]}</label><input type="${x[3]=='date'?'date':'text'}" id="${x[0]}" ${x[3]=='text'||x[3]=='date'?'':'inputmode="decimal"'} value="${x[2]==null?'':esc(x[2])}" ${x[4]?'placeholder="'+esc(x[4])+'"':''}>`).join('')}<div class="btns"><button data-close="1">Cancelar</button><button class="pr" data-msave="1">Guardar</button></div>${extra||''}</div></div>`;setTimeout(()=>{const e=$('#f0');if(e)e.focus()},50)}
 function runM(){const f=mfn;if(!f)return;const v=[...document.querySelectorAll('#ov input')].map(i=>i.value);if(f(v)===false)return;closeSheet();save();render()}
-function editH(i){const x=S.inv.pos[i],e=pq(x),per=x.per>1?' cada 100 VN':'';
- mod(dtk(x),`${x.n} · ${KN[x.k]||''} · tenés ${x.q.toLocaleString('es-AR')}${x.per>1?' VN':''}${(()=>{const c=costOf(x);return c&&c.res!=null?` · resultado ${c.res>=0?'+':'−'}${usd(Math.abs(c.res))} (${pcs(c.pct)})`:''})()}`,[['f0','Cantidad total',x.q],['f1','Compré (+) o vendí (−)','', 'num','ej. +500 o -200'],['f2','Precio US$'+per+(x.k=='fci'||x.k=='est'?' (opcional: queda fijo hasta que lo cambies)':' (opcional, fija hasta la próxima cotización)'),x.man?x.pu:'','num',e.pu!=null?'actual '+e.pu.toFixed(2):''],['f3','Precio promedio de compra US$'+per+' (opcional, para ver el resultado)',(()=>{const c=costOf(x);return c&&c.full?String(Math.round(c.avg*1e4)/1e4).replace('.',','):''})(),'num',(()=>{const c=costOf(x);return c&&!c.full?'hay costo de '+c.cq.toLocaleString('es-AR')+' de '+x.q.toLocaleString('es-AR'):''})()]],
-  v=>{let q=parse(v[0]);const d=String(v[1]).trim();if(d){const n=parse(d.replace(/^\+/,''));q=(d.startsWith('-')||d.startsWith('−'))?q-Math.abs(n):q+Math.abs(n)}const q0=x.q;x.q=Math.max(0,q);if(!(x.q>0)){x._q0=q0;x._px=String(v[2]).trim()?parse(v[2]):(pq(x).pu||0)}
+/* corregir datos de una tenencia (no es una compra ni una venta: no toca la liquidez ni el historial) */
+function editH(i){const x=S.inv.pos[i];if(!x)return;const e=pq(x),per=x.per>1?' cada 100 VN':'',nf4=v=>v==null?'':String(Math.round(v*1e4)/1e4).replace('.',',');
+ mod('Corregir '+dtk(x),'Solo para arreglar un dato. Si operaste, usá Comprar o Vender.',[['f0','Cantidad que tenés',String(x.q).replace('.',',')],['f1','Precio promedio de compra US$'+per,(()=>{const c=costOf(x);return c&&c.full?nf4(c.avg):''})(),'num',(()=>{const c=costOf(x);return c&&!c.full?'hay costo de '+c.cq.toLocaleString('es-AR')+' de '+x.q.toLocaleString('es-AR'):'opcional'})()],['f2','Precio actual US$'+per+(x.k=='fci'||x.k=='est'?' (queda fijo)':' (fijo hasta la próxima cotización)'),x.man?nf4(x.pu):'','num',e.pu!=null?'automático: '+nf4(e.pu):'opcional']],
+  v=>{if(!String(v[0]).trim()){toast('Falta la cantidad',{type:'warn'});return false}const q0=x.q;x.q=Math.max(0,parse(v[0]));if(!(x.q>0)){x._q0=q0;x._px=String(v[2]).trim()?parse(v[2]):(pq(x).pu||0)}
    if(String(v[2]).trim()){x.pu=parse(v[2]);x.mt=Date.now()}else{delete x.pu}
-   if(String(v[3]||'').trim()){const a=parse(v[3]);if(a>0){x.cq=x.q;x.cu=a*x.q/(x.per||1)}}else if(x.cq>x.q&&x.cq>0){const f=x.q/x.cq;x.cq=x.q;x.cu*=f}},
-  `<button class="btn" data-closepos="${i}" style="width:100%;margin-top:14px">Cerrar tenencia (vendí todo o parte)</button><button class="dl2" data-delpos="${i}">Eliminar posición</button>`)}
-/* ---------- cerrar una tenencia: queda en el historial en vez de borrarse ---------- */
-function closePos(i){const x=S.inv.pos[i];if(!x)return;const e=pq(x),per=x.per>1?' cada 100 VN':'',I=S.inv;
- const fx=v=>v==null?'':String(Math.round(v*100)/100).replace('.',',');
- mfn=null;$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true" aria-label="Cerrar ${esc(dtk(x))}">
- <h2>Cerrar ${esc(dtk(x))}</h2><div class="m">${esc(x.n||'')} · tenés ${x.q.toLocaleString('es-AR')}${x.per>1?' VN':''}. Queda en el historial de tenencias cerradas.</div>
- <div class="grid g2" style="gap:10px"><div><label for="cp0">Fecha de venta</label><input class="inp" type="date" id="cp0" value="${TODAY}"></div>
- <div><label for="cp1">Cantidad vendida</label><input class="inp" type="text" inputmode="decimal" id="cp1" value="${fx(x.q)}"></div></div>
- <label for="cp2">Precio de venta US$${per}</label><input class="inp" type="text" inputmode="decimal" id="cp2" value="${fx(e.pu)}">
- <label for="cp3">Precio promedio de compra US$${per} <small class="mutc">(opcional, para ver el resultado)</small></label><input class="inp" type="text" inputmode="decimal" id="cp3" value="${(()=>{const c=costOf(x);return c&&c.full?fx(c.avg):''})()}">
- <label for="cp5">Nota <small class="mutc">(opcional)</small></label><input class="inp" type="text" id="cp5" placeholder="ej. rescate anticipado, pasé a GD35…">
- ${I.cash?`<label class="chkl" style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" id="cp4" checked> Sumar lo cobrado al saldo USD MEP de la comitente</label>`:''}
- <div class="btns"><button data-close="1">Cancelar</button><button class="pr" data-closesave="${i}">Cerrar tenencia</button></div></div></div>`;
- setTimeout(()=>{const el=$('#cp2');if(el)el.focus()},50)}
-function closeSave(i){const I=S.inv,x=I.pos[i];if(!x)return;const per=x.per||1;
- const d=$('#cp0').value||TODAY,q=parse($('#cp1').value),px=parse($('#cp2').value),cost=String($('#cp3').value).trim()?parse($('#cp3').value):null,nota=($('#cp5').value||'').trim(),toCash=!!($('#cp4')&&$('#cp4').checked);
- if(!(q>0))return toast('Falta la cantidad vendida',{type:'warn'});if(q>x.q+1e-9)return toast('Vendiste más de lo que tenés ('+x.q.toLocaleString('es-AR')+')',{type:'warn'});if(!(px>0))return toast('Falta el precio de venta',{type:'warn'});
- const all=q>=x.q-1e-9,u=Math.round(q*px/per*100)/100,snap={...x};delete snap.pu;delete snap.mt;delete snap.man;
- const rec={id:Date.now(),t:x.t,tk:dtk(x),n:x.n||'',k:x.k,per,q,px,d,cost,nota,u,cash:toCash?u:0,all,h:snap};
- if(all)I.pos.splice(i,1);else x.q=Math.round((x.q-q)*1e6)/1e6;
- if(toCash&&I.cash){let c=I.cash.find(z=>z.fx=='mep');if(!c){c={n:'Saldo USD MEP',u:0,fx:'mep'};I.cash.push(c)}c.u=Math.round((c.u+u)*100)/100}
- (I.closed=I.closed||[]).unshift(rec);closeSheet();save();render();toast(all?'Tenencia cerrada · quedó en el historial':'Venta parcial registrada · quedó en el historial')}
+   if(String(v[1]||'').trim()){const a=parse(v[1]);if(a>0){x.cq=x.q;x.cu=a*x.q/(x.per||1)}}else if(x.cq>x.q&&x.cq>0){const f=x.q/x.cq;x.cq=x.q;x.cu*=f}},
+  `<button class="dl2" data-delpos="${i}">Eliminar posición</button>`)}
+/* ---------- comprar y vender: una sola hoja; el signo lo pone el botón, no el teclado ---------- */
+let OP=null;
+const opFx=v=>v==null||!isFinite(v)?'':String(Math.round(v*(Math.abs(v)<10?1e4:100))/(Math.abs(v)<10?1e4:100)).replace('.',',');
+const opN=v=>(v||0).toLocaleString('es-AR',{maximumFractionDigits:4});
+const opCash=()=>((S.inv&&S.inv.cash)||[]).find(z=>z.fx==(OP.c=='ars'?'ars':'mep'));
+/* la tenencia se busca de nuevo al guardar: mientras cargabas, la sincronización pudo recargar los datos */
+const opPos=()=>S.inv.pos.find(z=>z.t==OP.h.t&&z.k==OP.h.k);
+function opOpen(t,i){const h=S.inv.pos[i];if(h)opEdit(t,h)}
+function opEdit(t,h,nw){const I=S.inv,e=pq(h),m=mepE();OP={t,h,nw:!!nw,c:I.opc||(ARS_ASSET[h.t]?'ars':'usd'),auto:false,cash:null};
+ const px=e.pu!=null?opFx(OP.c=='ars'?e.pu*m:e.pu):'',vn=h.per>1;
+ $('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet opsh" role="dialog" aria-modal="true" aria-label="Comprar o vender ${esc(dtk(h))}">
+ <div class="shhd">${nw?logoHTML({t:h.t,c:FIK.includes(h.k)?'rf':'rv'}):lgT(dtk(h))}<div><h2>${esc(h.t)}</h2><div class="m" style="margin:0">${nw?(KN[h.k]||'')+' · nueva tenencia':'Tenés '+opN(h.q)+(vn?' VN':'')}</div></div></div>
+ ${nw?'':`<div class="seg opseg"><button data-opt="c">Comprar</button><button data-opt="v">Vender</button></div>`}
+ <div class="oplb"><label for="opq">Cantidad${vn?' (valor nominal)':''}</label><span class="opch" id="opch">${[[.25,'25%'],[.5,'50%'],[1,'Todo']].map(([f,l])=>`<button data-opp="${f}">${l}</button>`).join('')}</span></div>
+ <input class="inp opq" type="text" inputmode="decimal" id="opq" autocomplete="off" placeholder="0">
+ <div class="oplb"><label for="opx">Precio${vn?' cada 100 VN':''}</label><span class="opch"><button data-opc="usd">US$</button><button data-opc="ars">Pesos</button></span></div>
+ <div class="grid g2" style="gap:10px"><div><input class="inp" type="text" inputmode="decimal" id="opx" autocomplete="off" value="${px}" placeholder="0"><small class="ophl">${e.pu!=null?(e.live?'precio de ahora':'último precio'):'sin cotización'}</small></div>
+ <div><input class="inp" type="text" inputmode="decimal" id="opm" autocomplete="off" placeholder="Total" aria-label="Total de la operación"><small class="ophl">total, con comisiones</small></div></div>
+ <div class="opfd"><label for="opd">Fecha</label><input class="inp" type="date" id="opd" value="${TODAY}" max="${TODAY}"></div>
+ <label class="opck" id="opckl"><input type="checkbox" id="opk"><span><b></b><small></small></span></label>
+ <div class="oppv" id="oppv" aria-live="polite"></div>
+ <div class="btns"><button data-close="1">Cancelar</button><button class="pr" data-opsave="1"></button></div></div></div>`;
+ mfn=()=>{opSave();return false};
+ $('#opq').addEventListener('input',()=>{OP.auto=false;opTot();opDraw()});
+ $('#opx').addEventListener('input',()=>{if(OP.auto)opQty();else opTot();opDraw()});
+ $('#opm').addEventListener('input',()=>{if(OP.auto||!(parse($('#opq').value)>0)){OP.auto=true;opQty()}opDraw()});
+ $('#opm').addEventListener('change',()=>{if(OP.auto&&OP.h.k!='fci')opTot();opDraw()});
+ $('#opk').addEventListener('change',()=>{OP.cash=$('#opk').checked;opDraw()});
+ opDraw();setTimeout(()=>{const q=$('#opq');if(q)q.focus()},50)}
+function opTot(){const q=parse($('#opq').value),x=parse($('#opx').value);$('#opm').value=q>0&&x>0?opFx(Math.round(q*x/(OP.h.per||1)*100)/100):''}
+/* si escribís el total, la cantidad sale sola (entera, salvo en fondos) */
+function opQty(){const a=parse($('#opm').value),x=parse($('#opx').value);if(!(a>0&&x>0)){$('#opq').value='';return}const q=a*(OP.h.per||1)/x;$('#opq').value=OP.h.k=='fci'?String(Math.round(q*1e4)/1e4).replace('.',','):String(Math.floor(q+1e-9))}
+function opRead(){const h=(OP.nw?null:opPos())||OP.h,per=h.per||1,m=mepE(),q=parse($('#opq').value),px=parse($('#opx').value),a=parse($('#opm').value)||q*px/per,u=OP.c=='ars'?a/m:a;return{h,per,m,q,a,u,have:OP.nw?0:h.q}}
+function opDraw(){if(!OP||!$('#opq'))return;const {h,per,m,q,a,u,have}=opRead(),v=OP.t=='v',C=opCash(),bal=C?C.u:0,cs=OP.c=='ars'?'$ ':'US$ ',vn=per>1?' VN':'',S$=n=>(n<0?'−':'')+cs+f2u(Math.abs(n));
+ document.querySelectorAll('[data-opt]').forEach(b=>{b.classList.toggle('on',b.dataset.opt==OP.t);b.setAttribute('aria-pressed',b.dataset.opt==OP.t)});
+ document.querySelectorAll('[data-opc]').forEach(b=>{b.classList.toggle('on',b.dataset.opc==OP.c);b.setAttribute('aria-pressed',b.dataset.opc==OP.c)});
+ $('.opsh').classList.toggle('sell',v);$('#opch').hidden=!v;
+ /* por defecto mueve la liquidez; en una compra, solo si el saldo alcanza */
+ const on=OP.cash!=null?OP.cash:v||bal>=a-.005,ck=$('#opk'),L=$('#opckl');L.hidden=!S.inv.cash;ck.checked=on;
+ L.querySelector('b').textContent=(v?'Sumar al saldo ':'Descontar del saldo ')+(OP.c=='ars'?'en pesos':'USD MEP');
+ const nb=bal+(v?a:-a),sm=L.querySelector('small');sm.textContent=on&&a>0?S$(bal)+' → '+S$(nb):'Saldo: '+S$(bal)+(!v&&a>bal+.005?' · no alcanza':'');sm.className=on&&a>0&&nb<-.005?'neg':'';
+ const over=v&&q>have+1e-9,R=[];
+ if(over)R.push(`<div class="neg">Tenés ${opN(have)}${vn}: no podés vender ${opN(q)}.</div>`);
+ else if(q>0){const nq=v?have-q:have+q,cq=Math.min(h.cq||0,have),cu=h.cq>0?h.cu*cq/h.cq:0,full=have>0?cq>=have*.999&&cu>0:true;
+  R.push(`<div><span>${v?'Te quedan':'Vas a tener'}</span><b>${nq>1e-9?opN(nq)+vn:'0 · se cierra la tenencia'}</b></div>`);
+  if(OP.c=='ars'&&a>0)R.push(`<div><span>En dólares, al MEP de hoy</span><b>US$ ${f2u(u)}</b></div>`);
+  if(v&&full&&cu>0&&a>0){const c=cu/cq*q,r=u-c;R.push(`<div><span>Resultado</span><b class="${r>=0?'pos':'neg'}">${r>=0?'+':'−'}US$ ${f2u(Math.abs(r))} · ${pcs((u/c-1)*100)}</b></div>`)}
+  if(!v&&full&&have>0&&a>0)R.push(`<div><span>Nuevo precio promedio</span><b>US$ ${f2u((cu+u)/(cq+q)*per)}</b></div>`)}
+ $('#oppv').innerHTML=R.join('');$('#oppv').hidden=!R.length;
+ const b=document.querySelector('[data-opsave]');b.textContent=(v?'Vender':'Comprar')+(q>0?' '+opN(q):'');b.classList.toggle('off',!(q>0)||over)}
+function opType(t){OP.t=t;if(OP.auto===false&&t=='c'&&OP.pc){$('#opq').value='';$('#opm').value=''}OP.pc=false;OP.cash=null;opDraw()}
+function opCur(c){if(c==OP.c)return;const m=mepE(),f=c=='ars'?m:1/m;['#opx','#opm'].forEach(k=>{const v=parse($(k).value);if(v>0)$(k).value=opFx(v*f)});OP.c=c;OP.cash=null;opDraw()}
+function opPart(f){const h=opPos()||OP.h,q=f==1?h.q:h.k=='fci'?Math.round(h.q*f*1e4)/1e4:Math.floor(h.q*f+1e-9);$('#opq').value=String(q).replace('.',',');OP.auto=false;OP.pc=true;opTot();haptic();opDraw()}
+function opSave(){if(!OP||!$('#opq'))return;const w=x=>toast(x,{type:'warn'});if(['#opq','#opx','#opm'].map(k=>numMark($(k))).some(Boolean))return w(NUMMSG);
+ const I=S.inv,{h:h0,per,q,a,u,have}=opRead(),v=OP.t=='v',d=$('#opd').value||TODAY,toCash=!!(I.cash&&$('#opk').checked&&a>0),r2=n=>Math.round(n*100)/100,cfx=OP.c=='ars'?'ars':'mep',id=Date.now();
+ if(!(q>0))return w('Falta la cantidad');if(d>TODAY)return w('La fecha no puede ser futura');
+ let h=opPos();if(v){if(!h)return w('Esa tenencia ya no está en la cartera');if(q>have+1e-9)return w('Tenés '+opN(have)+': no podés vender '+opN(q));if(!(a>0))return w('Falta el precio de venta')}
+ UNDO={s:JSON.stringify(S),at:Date.now()};
+ if(!h){h={...h0,q:0,add:id};I.pos.push(h)}
+ const snap={...h};['pu','mt','man'].forEach(k=>delete snap[k]);
+ /* el costo nunca cubre más de lo que tenés */
+ if(h.cq>h.q){h.cu*=h.q/h.cq;h.cq=h.q}
+ const px=Math.round(u/q*per*1e6)/1e6,lg={id,d,t:h.t,ty:v?'sell':'buy',q,u:r2(u),man:1};let msg;
+ if(v){const all=q>=h.q-1e-9,avg=h.cq>0&&h.cu>0?h.cu/h.cq:null,cost=avg!=null?Math.round(avg*per*1e4)/1e4:null,rq=avg!=null?Math.min(q,h.cq):0;lg.c=cost;
+  const rec={id,t:h.t,tk:dtk(h),n:h.n||'',k:h.k,per,q,px,d,cost,nota:'',u:r2(u),cash:toCash?r2(a):0,cfx,cr:avg!=null?{q:rq,u:avg*rq}:null,all,h:snap};
+  if(all)I.pos.splice(I.pos.indexOf(h),1);else{h.q=Math.round((h.q-q)*1e6)/1e6;if(rq){h.cu=Math.max(0,h.cu-avg*rq);h.cq=Math.max(0,h.cq-rq)}}
+  (I.closed=I.closed||[]).unshift(rec);msg=all?'Venta registrada · la tenencia pasó a cerradas':'Venta registrada'}
+ else{h.q=Math.round((h.q+q)*1e6)/1e6;if(a>0){h.cq=(h.cq||0)+q;h.cu=(h.cu||0)+u}msg='Compra registrada'}
+ if(a>0){I.mlog=I.mlog||[];I.mlog.push(lg);if(I.mlog.length>400)I.mlog.splice(0,I.mlog.length-400)}
+ if(toCash)opMove(cfx,v?a:-a);
+ I.opc=OP.c;const nw=OP.nw;OP=null;closeSheet();save();render();toast(msg);if(nw)setTimeout(()=>{if(LIVE.ok)liveFetch(true)},300)}
+/* suma o resta en el saldo de la comitente */
+function opMove(fx,x){const I=S.inv;if(!I.cash)return;let c=I.cash.find(z=>z.fx==fx);if(!c){c={n:fx=='ars'?'Saldo ARS':'Saldo USD MEP',u:0,fx};I.cash.push(c)}c.u=Math.round((c.u+x)*100)/100}
+/* cuando llega el resumen de Cocos con una operación que ya cargaste a mano, se reemplaza por la real en vez de sumarla dos veces */
+function opMatch(v){const L=S.inv.mlog||[],k=L.findIndex(z=>z.man&&z.ty==v.ty&&ccKey(z.t)==ccKey(v.tk)&&v.q<=z.q+1e-6&&Math.abs(Date.parse(z.d)-Date.parse(v.d))<=6*864e5);if(k<0)return null;
+ const z=L[k],u=z.u*v.q/z.q,c=z.c;z.q=Math.round((z.q-v.q)*1e6)/1e6;z.u=Math.round((z.u-u)*100)/100;if(!(z.q>1e-6))L.splice(k,1);return{u,c}}
 const clRes=r=>r.cost?{x:(r.px-r.cost)*r.q/r.per,p:(r.px/r.cost-1)*100}:null;
 /* una tenencia con cantidad 0 pasa sola a cerradas */
 function zeroToClosed(){const I=S.inv;if(!I||!I.pos)return 0;const Z=I.pos.filter(h=>!(h.q>0));if(!Z.length)return 0;I.closed=I.closed||[];
@@ -1330,18 +1387,18 @@ function closedView(id){const r=((S.inv&&S.inv.closed)||[]).find(z=>z.id==id);if
  mfn=null;$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true" aria-label="Tenencia cerrada ${esc(r.tk)}"><h2>${esc(r.tk)}</h2><div class="m">${esc(r.n)} · ${r.all?'cerrada':'venta parcial'} el ${fd(r.d)}</div>
  ${st('Cantidad vendida',r.q.toLocaleString('es-AR')+(r.per>1?' VN':''))}${st('Precio de venta','US$ '+f2u(r.px)+(r.per>1?' c/100 VN':''))}${st('Cobrado',usd(r.u))}
  ${r.cost?st('Precio de compra','US$ '+f2u(r.cost))+st('Resultado',(z.x>=0?'+':'−')+usd(Math.abs(z.x))+' · '+pcs(z.p),z.x>=0?'pos':'neg'):''}
- ${r.cash?st('Sumado a la liquidez',usd(r.cash)):''}${r.nota?`<p class="note" style="margin-top:8px">${esc(r.nota)}</p>`:''}
+ ${r.cash?st('Sumado a la liquidez',r.cfx=='ars'?money(r.cash):usd(r.cash)):''}${r.nota?`<p class="note" style="margin-top:8px">${esc(r.nota)}</p>`:''}
  <div class="hrow2" style="margin-top:14px"><button class="btn" data-closeded="${r.id}">Editar</button><button class="btn" data-closedre="${r.id}">Reabrir tenencia</button><button class="btn" data-closeddel="${r.id}" style="color:var(--dn)">Eliminar del historial</button></div>
  <div class="btns"><button data-close="1">Cerrar</button></div></div></div>`}
 function closedReopen(id){const I=S.inv,L=I.closed||[],k=L.findIndex(z=>z.id==id);if(k<0)return;const r=L[k];
- const ex=I.pos.find(h=>h.t==r.t&&h.k==r.k);if(ex)ex.q=Math.round((ex.q+r.q)*1e6)/1e6;else I.pos.push({...r.h,q:r.q});
- if(r.cash&&I.cash){const c=I.cash.find(z=>z.fx=='mep');if(c)c.u=Math.round((c.u-r.cash)*100)/100}
+ const ex=I.pos.find(h=>h.t==r.t&&h.k==r.k);if(ex){ex.q=Math.round((ex.q+r.q)*1e6)/1e6;if(r.cr){ex.cq=(ex.cq||0)+r.cr.q;ex.cu=(ex.cu||0)+r.cr.u}}else I.pos.push({...r.h,q:r.q});
+ if(r.cash)opMove(r.cfx||'mep',-r.cash);if(I.mlog)I.mlog=I.mlog.filter(z=>!(z.man&&z.id==r.id));
  L.splice(k,1);closeSheet();save();render();toast('Tenencia reabierta'+(r.cash?' · se descontó de la liquidez lo que se había sumado':''))}
 function closedEdit(id){const I=S.inv,r=(I.closed||[]).find(z=>z.id==id);if(!r)return;const per=r.per>1?' c/100 VN':'',fx=v=>v==null?'':String(v).replace('.',',');
  mod('Editar '+r.tk,'Tenencia cerrada',[['f0','Fecha de venta',r.d,'date'],['f1','Cantidad vendida',fx(r.q)],['f2','Precio de venta US$'+per,fx(r.px)],['f3','Precio promedio de compra US$'+per+' (opcional)',fx(r.cost)],['f4','Nota',r.nota||'','text']],
   v=>{const q=parse(v[1]),px=parse(v[2]);if(!(q>0)||!(px>0)){toast('Faltan la cantidad o el precio',{type:'warn'});return false}
    r.d=v[0]||r.d;r.q=q;r.px=px;r.cost=String(v[3]).trim()?parse(v[3])||null:null;r.nota=String(v[4]).trim();const nu=Math.round(q*px/r.per*100)/100;
-   if(r.cash&&I.cash){const c=I.cash.find(z=>z.fx=='mep');if(c)c.u=Math.round((c.u+nu-r.cash)*100)/100;r.cash=nu}r.u=nu})}
+   if(r.cash&&I.cash){const nc=r.cfx=='ars'?Math.round(r.cash*(r.u?nu/r.u:1)*100)/100:nu;opMove(r.cfx||'mep',nc-r.cash);r.cash=nc}r.u=nu;const lm=(I.mlog||[]).find(z=>z.man&&z.id==r.id);if(lm){lm.d=r.d;lm.q=q;lm.u=nu;lm.c=r.cost}})}
 function closedDel(id){const L=S.inv.closed||[],k=L.findIndex(z=>z.id==id);if(k<0)return;L.splice(k,1);closeSheet();save();render();toast('Eliminada del historial')}
 /* ---------- renta fija: flujo de fondos futuro de una tenencia (renta y capital) ---------- */
 const FIK=['on','bono','est'];
@@ -1370,8 +1427,9 @@ function fiDetail(i){const h=S.inv.pos[i];if(!h)return;if(h.k=='on'&&!ONS){onsFe
  mfn=null;$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet ondet" id="fid" role="dialog" aria-modal="true" aria-label="Flujo de ${esc(dtk(h))}" style="max-height:90vh;overflow:auto">
  <div class="ondh"><div><h2>${esc(dtk(h))}</h2><div class="m">${esc(h.n||'')} · ${h.q.toLocaleString('es-AR')}${h.per>1?' VN':''}</div></div><div style="text-align:right"><b>${val!=null?HV(usd(val)):'—'}</b>${tir!=null&&tir>-20&&tir<60?`<div class="m">TIR ${pcs(tir)}</div>`:''}${(()=>{const c=costOf(h);return c&&c.res!=null?`<div class="m ${c.res>=0?'pos':'neg'}">${c.res>=0?'+':'−'}${HV(usd(Math.abs(c.res)))} · ${pcs(c.pct)}</div>`:''})()}</div></div>
  ${body}
- <div class="hrow2" style="margin-top:14px"><button class="btn" data-hpe="${i}">Editar · comprar · vender</button>${h.k=='on'&&onr?`<button class="btn" data-on="${esc(k)}">Ver ficha de la ON</button>`:''}</div>
- <div class="btns"><button data-close="1">Cerrar</button></div></div></div>`}
+ ${h.k=='on'&&onr?`<div class="hrow2" style="margin-top:14px"><button class="btn" data-on="${esc(k)}">Ver ficha de la ON</button></div>`:''}
+ <button class="oplk" data-hpe="${i}">Corregir datos</button>
+ <div class="btns opbt"><button data-close="1">Cerrar</button><button class="v" data-op="v:${i}">Vender</button><button class="c" data-op="c:${i}">Comprar</button></div></div></div>`}
 function editCash(ci){const c=S.inv.cash[ci];mod(c.n,c.fx=='ars'?'Saldo en pesos':'Saldo en dólares',[['f0','Saldo',c.u]],v=>{c.u=parse(v[0])})}
 function editMep(){const I=S.inv;mod('Dólar MEP','Se actualiza solo con cada cotización. Cargarlo a mano lo fija hasta la próxima.',[['f0','MEP',mepE()]],v=>{I.mep=parse(v[0])||I.mep;I.mt=Date.now()})}
 function editRsu(){const R=S.inv.rsu;mod('Supuestos RSU','Precio de '+(RTK()||'la acción')+', dividendo trimestral por acción y retención.',[['f0','Precio '+(RTK()||'de la acción')+' (USD)',rsuPx()],['f1','Dividendo trimestral (USD)',R.div||0],['f2','Retención %',R.tax]],v=>{const p=parse(v[0]);if(p&&p!==rsuPx()){R.px=p;R.mt=Date.now()}R.div=parse(v[1])||R.div||0;R.tax=parse(v[2])||R.tax})}
@@ -1396,9 +1454,8 @@ function pickTicker(s){let [sym,k]=s.split('|');let t=sym,per=1;
  else if(k=='cedA'){k='ced'}
  else if(k=='on'){t=/D$/.test(sym)?sym.slice(0,-1)+'O':sym;per=100}
  else if(k=='bono'){t=/D$/.test(sym)?sym.slice(0,-1):sym;per=100}
- const I=S.inv,ex=I.pos.findIndex(x=>x.t==t);if(ex>=0)return editH(ex);
- mod('Agregar '+sym,(KN[k]||'')+(per>1?' · cantidad en valor nominal':' · cantidad de certificados'),[['f0','Cantidad','', 'num'],['f1','Nombre (opcional)','','text',t]],
-  v=>{const q=parse(v[0]);if(!q)return false;I.pos.push({t,n:String(v[1]).trim()||t,k,q,per,p:null,pp:null,add:Date.now()});setTimeout(()=>{if(LIVE.ok)liveFetch(true)},300)})}
+ const I=S.inv,ex=I.pos.findIndex(x=>x.t==t);if(ex>=0)return opOpen('c',ex);
+ opEdit('c',{t,n:t,k,q:0,per,p:null,pp:null},true)}
 
 /* ---------- en vivo: APIs públicas de rendimientos.co (BYMA · data912) ---------- */
 const API='https://rendimientos.co/api/';
@@ -2954,10 +3011,10 @@ function ccMovs(L){const st=L.findIndex(l=>/^MOVIMIENTOS\s*$/i.test(l.trim()));i
 function ccMovApply(R,only){const I=S.inv,MV=R.mv||[];if(!MV.length)return null;I.mvs=I.mvs||{};const mep=R.mep||mepE(),res={b:0,s:0,cl:[],out:0};
  const usdOf=v=>v.cur=='ARS'?Math.abs(v.x)/mep:Math.abs(v.x),find=tk=>I.pos.find(h=>ccKey(h.t)==ccKey(tk)||ccKey(dtk(h))==ccKey(tk));
  MV.slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).forEach(v=>{if(I.mvs[v.n])return;if(only&&(v.ty=='buy'||v.ty=='sell')&&!only.has(v.n))return;I.mvs[v.n]=v.d;
-  if(v.ty=='out'){res.out+=Math.abs(v.x);return}if(!v.tk||(v.ty!='buy'&&v.ty!='sell'))return;const h=find(v.tk),u=usdOf(v);I.mlog=I.mlog||[];I.mlog.push({d:v.d,t:v.tk,ty:v.ty,q:v.q,u:Math.round(u*100)/100});if(I.mlog.length>400)I.mlog.splice(0,I.mlog.length-400);
-  if(v.ty=='buy'){if(h){h.cq=(h.cq||0)+v.q;h.cu=(h.cu||0)+u}res.b++;return}
+  if(v.ty=='out'){res.out+=Math.abs(v.x);return}if(!v.tk||(v.ty!='buy'&&v.ty!='sell'))return;const h=find(v.tk),u=usdOf(v),mn=opMatch(v);I.mlog=I.mlog||[];I.mlog.push({d:v.d,t:v.tk,ty:v.ty,q:v.q,u:Math.round(u*100)/100});if(I.mlog.length>400)I.mlog.splice(0,I.mlog.length-400);
+  if(v.ty=='buy'){if(h){if(mn){if(h.cq>0)h.cu=Math.max(0,h.cu+u-mn.u)}else{h.cq=(h.cq||0)+v.q;h.cu=(h.cu||0)+u}}res.b++;return}
   // venta o rescate: sale al costo promedio
-  let avg=null;if(h&&h.cq>0){avg=h.cu/h.cq;const q=Math.min(v.q,h.cq);h.cu=Math.max(0,h.cu-avg*q);h.cq=Math.max(0,h.cq-q)}
+  let avg=null;if(mn)avg=mn.c!=null?mn.c/((h&&h.per)||((I.closed||[]).find(r=>ccKey(r.t)==ccKey(v.tk))||{}).per||1):null;else if(h&&h.cq>0){avg=h.cu/h.cq;const q=Math.min(v.q,h.cq);h.cu=Math.max(0,h.cu-avg*q);h.cq=Math.max(0,h.cq-q)}
   res.s++;if(/rescate/i.test(v.c))return; // los rescates de fondos son liquidez, no van al historial
   const per=(h&&h.per)||((I.closed||[]).find(r=>r.t&&ccKey(r.t)==ccKey(v.tk))||{}).per||(/^(ON|BONO|BOPREAL|LETRA)/i.test(v.esp)?100:1);
   const px=v.cur=='ARS'?v.px/mep:v.px,uu=Math.round(u*100)/100,cost=avg!=null?Math.round(avg*per*1e4)/1e4:null;
@@ -3579,7 +3636,7 @@ document.addEventListener('focusout',e=>{numMark(e.target)});
 window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.pr,[data-save],[data-fxsave],[data-blsave],[data-tcsave],[data-domsave],[data-domrsave],[data-msave]');if(!b)return;
  const box=b.closest('.sheet,.card,form')||document;const bad=[...box.querySelectorAll('input[inputmode=decimal],input[inputmode=numeric]')].filter(numMark);
  if(bad.length){e.preventDefault();e.stopImmediatePropagation();bad[0].focus();toast(NUMMSG,{type:'warn'})}},true);
-const UNDOSEL='[data-closesave],[data-closedre],[data-closeddel],[data-chk],[data-save],[data-fxsave],[data-fxdel],[data-blsave],[data-tcsave],[data-domdel],[data-domrdel],[data-nwdel],[data-rentdel],[data-oncdel],[data-del],[data-delpos],[data-rsudel],[data-tcfix],[data-domsave],[data-domrsave],[data-msave],[data-rc],[data-blindel],[data-tcindel]';
+const UNDOSEL='[data-closedre],[data-closeddel],[data-chk],[data-save],[data-fxsave],[data-fxdel],[data-blsave],[data-tcsave],[data-domdel],[data-domrdel],[data-nwdel],[data-rentdel],[data-oncdel],[data-del],[data-delpos],[data-rsudel],[data-tcfix],[data-domsave],[data-domrsave],[data-msave],[data-rc],[data-blindel],[data-tcindel]';
 const ARMSEL='[data-closeddel],[data-ccdel],[data-psrm],[data-psdel],[data-fxdel],[data-tcindel],[data-blindel],[data-domdel],[data-domrdel],[data-nwdel],[data-rentdel],[data-oncdel]';
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest(ARMSEL);
  if(a&&!a.dataset.arm2){e.preventDefault();e.stopImmediatePropagation();a.dataset.arm2=1;a._tx=a.textContent;a.textContent='¿Seguro? Tocá de nuevo';a.classList.add('armed');haptic();setTimeout(()=>{if(a.isConnected){delete a.dataset.arm2;a.textContent=a._tx;a.classList.remove('armed')}},3000);return}
@@ -3715,7 +3772,7 @@ function render(){/* escribiendo en el convertidor: no rehacer la pantalla (se i
  const c=document.querySelector('#mch:not([hidden]) .chip.on')||app.querySelector('.chip.on');if(c){const pr=c.parentElement,ck=sec+tab+yr+'|'+mo+'|'+innerWidth+'|'+(pr&&pr.id);if(pr&&pr.scrollWidth>pr.clientWidth&&pr.dataset.ck!=ck){pr.dataset.ck=ck;pr.scrollLeft=c.offsetLeft-pr.offsetLeft-pr.clientWidth/2+c.offsetWidth/2}}
 }
 document.addEventListener('click',e=>{
- const t=e.target.closest('[data-maopen],[data-mare],[data-aopen],[data-rendcfg],[data-csel],[data-subx],[data-subun],[data-fxnav],[data-ahosave],[data-fab],[data-fabgo],[data-mview],[data-cald],[data-curm],[data-theme],[data-ahide],[data-sgo],[data-hoycfg],[data-hoyon],[data-hoymv],[data-hoyrst],[data-srch],[data-stpop],[data-docup],[data-docm],[data-docstep],[data-docpick],[data-docpy],[data-docit],[data-docgo],[data-docskip],[data-unman],[data-aguanow],[data-aguaset],[data-ccsave],[data-ccup],[data-ccdel],[data-pssave],[data-psup],[data-psdel],[data-psrm],[data-mjump],[data-tcat],[data-tcatset],[data-cierre],[data-cierreok],[data-cierrego],[data-ifil],[data-isort],[data-iq],[data-ftk],[data-mfil],[data-mq],[data-ied],[data-mfab],[data-hoy30],[data-hwd],[data-stx],[data-status],[data-blup],[data-blsave],[data-blindel],[data-fxy],[data-fxm],[data-fxadd],[data-fxed],[data-fxt],[data-fxsave],[data-fxdel],[data-rc],[data-rcto],[data-cmk],[data-cmx],[data-anag],[data-chk],[data-ed],[data-add],[data-gtg],[data-gcol],[data-mo],[data-tab],[data-yr],[data-close],[data-save],[data-del],[data-open],[data-start],[data-sec],[data-msave],[data-hp],[data-mep],[data-cy],[data-cm],[data-cr],[data-rcsheet],[data-onfilt],[data-brall],[data-rp],[data-up],[data-ex],[data-refresh],[data-addtk],[data-pick],[data-delpos],[data-cash],[data-hr],[data-mrow],[data-sbsave],[data-copysql],[data-login],[data-signup],[data-sbreset],[data-export],[data-logout],[data-acct],[data-dolref],[data-arbov],[data-arbpick],[data-rsuadd],[data-rsued],[data-rsudel],[data-grp],[data-cost],[data-unlock],[data-locktoggle],[data-cats],[data-catsave],[data-catdel],[data-loanref],[data-loancfg],[data-loansave],[data-lrate],[data-lh],[data-rented],[data-rentsave],[data-rentdel],[data-hide],[data-notif],[data-npush],[data-gsel],[data-gpick],[data-car],[data-carsc],[data-itg],[data-icol],[data-on],[data-onf],[data-onref],[data-onley],[data-iol],[data-nwgo],[data-nwed],[data-nwsave],[data-nwdel],[data-bk],[data-bkr],[data-bks],[data-lockafter],[data-privtoggle],[data-badge],[data-goh],[data-retcfg],[data-retsave],[data-inbox],[data-oncond],[data-oncsave],[data-oncdel],[data-oncmode],[data-wx],[data-wxcfg],[data-wxpick],[data-wxoff],[data-newsf],[data-newsr],[data-domed],[data-domsave],[data-domdel],[data-dombaja],[data-domre],[data-domraise],[data-domrsave],[data-domrdel],[data-goto],[data-tcup],[data-tcman],[data-tccfg],[data-tccsave],[data-tcsave],[data-tcfix],[data-tcopen],[data-tcin],[data-tcindel],[data-tcshare],[data-nfi],[data-lpa],[data-tckey],[data-tccopy],[data-ci],[data-cmp],[data-closepos],[data-closeded],[data-closesave],[data-closedv],[data-closedre],[data-closeddel],[data-hpe],[data-rsuy],[data-ccall]');if(!t)return;{const q=t.dataset;if(!S&&!(q.hide||q.start||q.sbsave||q.copysql||q.login||q.signup||q.sbreset||q.close||q.acct||q.logout||q.unlock))return;if(LOCKED&&!(q.unlock||q.logout))return}
+ const t=e.target.closest('[data-maopen],[data-mare],[data-aopen],[data-rendcfg],[data-csel],[data-subx],[data-subun],[data-fxnav],[data-ahosave],[data-fab],[data-fabgo],[data-mview],[data-cald],[data-curm],[data-theme],[data-ahide],[data-sgo],[data-hoycfg],[data-hoyon],[data-hoymv],[data-hoyrst],[data-srch],[data-stpop],[data-docup],[data-docm],[data-docstep],[data-docpick],[data-docpy],[data-docit],[data-docgo],[data-docskip],[data-unman],[data-aguanow],[data-aguaset],[data-ccsave],[data-ccup],[data-ccdel],[data-pssave],[data-psup],[data-psdel],[data-psrm],[data-mjump],[data-tcat],[data-tcatset],[data-cierre],[data-cierreok],[data-cierrego],[data-ifil],[data-isort],[data-iq],[data-ftk],[data-mfil],[data-mq],[data-ied],[data-mfab],[data-hoy30],[data-hwd],[data-stx],[data-status],[data-blup],[data-blsave],[data-blindel],[data-fxy],[data-fxm],[data-fxadd],[data-fxed],[data-fxt],[data-fxsave],[data-fxdel],[data-rc],[data-rcto],[data-cmk],[data-cmx],[data-anag],[data-chk],[data-ed],[data-add],[data-gtg],[data-gcol],[data-mo],[data-tab],[data-yr],[data-close],[data-save],[data-del],[data-open],[data-start],[data-sec],[data-msave],[data-hp],[data-mep],[data-cy],[data-cm],[data-cr],[data-rcsheet],[data-onfilt],[data-brall],[data-rp],[data-up],[data-ex],[data-refresh],[data-addtk],[data-pick],[data-delpos],[data-cash],[data-hr],[data-mrow],[data-sbsave],[data-copysql],[data-login],[data-signup],[data-sbreset],[data-export],[data-logout],[data-acct],[data-dolref],[data-arbov],[data-arbpick],[data-rsuadd],[data-rsued],[data-rsudel],[data-grp],[data-cost],[data-unlock],[data-locktoggle],[data-cats],[data-catsave],[data-catdel],[data-loanref],[data-loancfg],[data-loansave],[data-lrate],[data-lh],[data-rented],[data-rentsave],[data-rentdel],[data-hide],[data-notif],[data-npush],[data-gsel],[data-gpick],[data-car],[data-carsc],[data-itg],[data-icol],[data-on],[data-onf],[data-onref],[data-onley],[data-iol],[data-nwgo],[data-nwed],[data-nwsave],[data-nwdel],[data-bk],[data-bkr],[data-bks],[data-lockafter],[data-privtoggle],[data-badge],[data-goh],[data-retcfg],[data-retsave],[data-inbox],[data-oncond],[data-oncsave],[data-oncdel],[data-oncmode],[data-wx],[data-wxcfg],[data-wxpick],[data-wxoff],[data-newsf],[data-newsr],[data-domed],[data-domsave],[data-domdel],[data-dombaja],[data-domre],[data-domraise],[data-domrsave],[data-domrdel],[data-goto],[data-tcup],[data-tcman],[data-tccfg],[data-tccsave],[data-tcsave],[data-tcfix],[data-tcopen],[data-tcin],[data-tcindel],[data-tcshare],[data-nfi],[data-lpa],[data-tckey],[data-tccopy],[data-ci],[data-cmp],[data-op],[data-opt],[data-opc],[data-opp],[data-opsave],[data-closeded],[data-closedv],[data-closedre],[data-closeddel],[data-hpe],[data-rsuy],[data-ccall]');if(!t)return;{const q=t.dataset;if(!S&&!(q.hide||q.start||q.sbsave||q.copysql||q.login||q.signup||q.sbreset||q.close||q.acct||q.logout||q.unlock))return;if(LOCKED&&!(q.unlock||q.logout))return}
  const d=t.dataset;
  if(d.tcat)return tcCatSheet(d.tcat);
  if(d.tcatset){const [k,c]=d.tcatset.split('|');S.tcat=S.tcat||{};S.tcat[k]=c;save();closeSheet();render();return toast('Rubro guardado para '+k)}
@@ -3889,7 +3946,7 @@ document.addEventListener('click',e=>{
  if(d.refresh)return askRefresh();
  if(d.addtk)return openSearch();
  if(d.pick)return pickTicker(d.pick);
- if(d.ccall){const L=[...document.querySelectorAll('.'+d.ccall)],on=L.some(c=>!c.checked);L.forEach(c=>c.checked=on);return} if(d.closepos!==undefined)return closePos(+d.closepos); if(d.closesave!==undefined)return closeSave(+d.closesave); if(d.closedv)return closedView(+d.closedv); if(d.closedre)return closedReopen(+d.closedre); if(d.closeded)return closedEdit(+d.closeded); if(d.closeddel)return closedDel(+d.closeddel); if(d.delpos!==undefined){if(!t.dataset.arm){t.dataset.arm=1;t.textContent='Tocá de nuevo para eliminar';return}S.inv.pos.splice(+d.delpos,1);closeSheet();save();return render()}
+ if(d.ccall){const L=[...document.querySelectorAll('.'+d.ccall)],on=L.some(c=>!c.checked);L.forEach(c=>c.checked=on);return} if(d.op){const [ot,oi]=d.op.split(':');return opOpen(ot,+oi)} if(d.opt)return opType(d.opt); if(d.opc)return opCur(d.opc); if(d.opp)return opPart(+d.opp); if(d.opsave)return opSave(); if(d.closedv)return closedView(+d.closedv); if(d.closedre)return closedReopen(+d.closedre); if(d.closeded)return closedEdit(+d.closeded); if(d.closeddel)return closedDel(+d.closeddel); if(d.delpos!==undefined){if(!t.dataset.arm){t.dataset.arm=1;t.textContent='Tocá de nuevo para eliminar';return}S.inv.pos.splice(+d.delpos,1);closeSheet();save();return render()}
  if(d.cash!==undefined)return editCash(+d.cash);
  if(d.hr){hr=d.hr;return render()}
  if(d.mrow){msel=d.mrow;return render()}
