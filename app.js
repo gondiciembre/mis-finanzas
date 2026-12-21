@@ -499,22 +499,54 @@ function tcSpendSheet(k){const L=tcSpend(k);if(!L.length)return toast('Subí el 
  ${gs.map(g=>`<div class="tsr"><span class="tsn"><i style="background:${g.c.c}"></i>${esc(g.c.n)}</span><span class="tsb"><i style="width:${g.a/mx*100}%;background:${g.c.c}"></i></span><b>${HV('$ '+short(g.a))}</b><small>${pc0(g.a/tot*100)}</small></div>`).join('')}
  <div class="sth">Dónde más gastaste</div>${ms.map(z=>`<div class="stat" data-tcat="${esc(tcKey(z.t))}" style="cursor:pointer"><span><i class="tsd" style="background:${z.c.c}"></i>${esc(z.t)} <small class="mutc">${z.n>1?'×'+z.n:''}</small></span><b>${money(z.a)}</b></div>`).join('')}<p class="note" style="margin:6px 0 0">Tocá un comercio para cambiarle el rubro.</p>
  <div class="btns"><button data-close="1">Cerrar</button></div></div></div>`}
-/* control de suscripciones: marcás cuáles usás; las que no, quedan para dar de baja y se avisa si las siguen cobrando.
-   S.subUse = [{mk,usd,a,s:'si'|'no',v}] · v = vencimiento del último resumen cuando la marcaste */
-function subMark(g){const L=(S.subUse||[]).filter(z=>z.mk==g.mk&&!!z.usd==!!g.usd);if(!g.multi)return L[0]||null;return L.map(z=>[Math.abs(z.a/g.amt-1),z]).filter(z=>z[0]<.3).sort((a,b)=>a[0]-b[0]).map(z=>z[1])[0]||null}
-function subAll(){let L=[];try{L=subsDetect(true).filter(g=>!g.hid&&subKind(g)=='sus')}catch(e){}L=L.map(g=>({...g,mark:subMark(g)}));const A=L.filter(g=>!g.gone),no=A.filter(g=>g.mark&&g.mark.s=='no');return{A,no,ok:A.filter(g=>!no.includes(g)),gone:L.filter(g=>g.gone),t:A.reduce((a,g)=>a+g.mon,0),tn:no.reduce((a,g)=>a+g.mon,0)}}
-function subSheet(){const {A,no,ok,gone,t,tn}=subAll();mfn=null;const pr=$('#ov .sheet'),y=pr&&pr.dataset.sub?pr.scrollTop:0;
- const row=g=>{const m=g.mark&&g.mark.s,still=m=='no'&&g.last.vto>g.mark.v;return`<div class="sbx"><button class="fxr" data-fixd="g:${esc(g.k)}"><span><b>${esc(g.name)}</b><small>${still?'<span class="neg">Te la siguen cobrando</span>':esc(g.card)} · ${money(g.mon*12)} por año</small></span><em>${g.usd?(HIDE?'•••':'US$ '+f2u(g.amt)):money(g.amt)}</em></button><div class="sbu"><button class="opt${m=='si'?' on':''}" data-subuse="si|${esc(g.k)}">La uso</button><button class="opt no${m=='no'?' on':''}" data-subuse="no|${esc(g.k)}">No la uso</button></div></div>`};
- const sec=(h,L)=>L.length?`<div class="sth">${h}</div>${L.map(row).join('')}`:'';
- $('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" data-sub="1" role="dialog" aria-modal="true"><div class="shhd">${shI('card')}<div><h2>Suscripciones</h2><div class="m">${A.length?money(t)+' por mes · '+money(t*12)+' por año':'Sin suscripciones detectadas'}</div></div></div>
- ${no.length?`<div class="sbs">Si das de baja ${no.length==1?'la que no usás':'las '+no.length+' que no usás'}, ahorrás <b>${money(tn*12)}</b> por año.</div>`:A.length?'<p class="note" style="margin:0">Marcá las que no usás y te muestro cuánto ahorrás.</p>':'<p class="note" style="margin:0">Aparecen solas cuando subís el PDF de tus tarjetas.</p>'}
- ${sec('Para dar de baja',no)}${sec(no.length?'Las demás':'Tus suscripciones',ok)}
+/* suscripciones y cargos que se repiten todos los meses (seguros). De cada uno podés guardar un nombre y si lo usás:
+   S.subUse = [{mk,usd,a,n,s:'si'|'no',v}] · v = vencimiento del último resumen cuando la marcaste
+   S.subPick = {clave del comercio:{n,k}}: cargos del resumen que elegiste vos · S.subMan = [{id,n,a,usd,k}]: agregadas a mano.
+   Con varios cargos iguales (ej. 3 pólizas de la misma aseguradora) cada marca va al de monto más parecido, sin repetir */
+function subMarks(L){const M=S.subUse||[],P=[],ug=new Set(),um=new Set(),by={};
+ /* mismo comercio con tantos cargos como marcas: van en orden de monto (dos pólizas casi iguales no se cruzan cuando suben) */
+ L.forEach((g,i)=>{if(g.multi)(by[g.mk+'|'+(g.usd?1:0)]=by[g.mk+'|'+(g.usd?1:0)]||[]).push(i)});
+ Object.keys(by).forEach(k=>{const zs=M.map((z,i)=>i).filter(i=>M[i].mk+'|'+(M[i].usd?1:0)==k);if(zs.length!=by[k].length)return;zs.sort((a,b)=>M[a].a-M[b].a);by[k].sort((a,b)=>L[a].amt-L[b].amt).forEach((gi,n)=>{const zi=zs[n];ug.add(gi);um.add(zi);L[gi].mark=M[zi];M[zi].a=L[gi].amt})});
+ L.forEach((g,gi)=>M.forEach((z,zi)=>{if(z.mk!=g.mk||!!z.usd!=!!g.usd)return;const d=Math.abs(z.a/g.amt-1);if(!g.multi||d<.4)P.push([d,gi,zi])}));
+ P.sort((a,b)=>a[0]-b[0]).forEach(([d,gi,zi])=>{if(ug.has(gi)||um.has(zi))return;ug.add(gi);um.add(zi);L[gi].mark=M[zi];M[zi].a=L[gi].amt})}
+function subSet(g,o){S.subUse=S.subUse||[];let z=g.mark;
+ if(g.multi)subsDetect(true).filter(q=>q.mk==g.mk&&!!q.usd==!!g.usd&&!q.mark).forEach(q=>{const w={mk:q.mk,usd:q.usd?1:0,a:q.amt};S.subUse.push(w);if(q.k==g.k)z=w});
+ if(!z){z={mk:g.mk,usd:g.usd?1:0,a:g.amt};S.subUse.push(z)}Object.assign(z,o);if(!g.multi&&!z.s&&!z.n)S.subUse=S.subUse.filter(q=>q!==z)}
+function subAll(){let L=[];try{L=subsDetect(true).filter(g=>!g.hid&&subKind(g)!='imp')}catch(e){}const A=L.filter(g=>!g.gone),sg=A.filter(g=>subKind(g)=='seg'),su=A.filter(g=>subKind(g)!='seg'),no=su.filter(g=>g.mark&&g.mark.s=='no'),sum=X=>X.reduce((a,g)=>a+g.mon,0);return{A,sg,su,no,ok:su.filter(g=>!no.includes(g)),gone:L.filter(g=>g.gone),t:sum(A),ts:sum(sg),tn:sum(no)}}
+function subSheet(){const {A,sg,no,ok,gone,t,ts,tn}=subAll();mfn=null;const pr=$('#ov .sheet'),y=pr&&pr.dataset.sub?pr.scrollTop:0;
+ const row=(g,use)=>{const m=g.mark&&g.mark.s,still=m=='no'&&g.last.vto>g.mark.v;return`<div class="sbx${use?'':' nb'}"><button class="fxr" data-fixd="g:${esc(g.k)}"><span><b>${esc(g.name)}</b><small>${still?'<span class="neg">Te la siguen cobrando</span>':esc(g.card)} · ${money(g.mon*12)} por año</small></span><em>${g.usd?(HIDE?'•••':'US$ '+f2u(g.amt)):money(g.amt)}</em></button>${use?`<div class="sbu"><button class="opt${m=='si'?' on':''}" data-subuse="si|${esc(g.k)}">La uso</button><button class="opt no${m=='no'?' on':''}" data-subuse="no|${esc(g.k)}">No la uso</button></div>`:''}</div>`};
+ const sec=(h,L,use,x)=>L.length?`<div class="sth sbh"><span>${h}</span>${x?`<small>${x}</small>`:''}</div>${L.map(g=>row(g,use)).join('')}`:'';
+ $('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" data-sub="1" role="dialog" aria-modal="true"><div class="shhd">${shI('card')}<div><h2>Suscripciones y seguros</h2><div class="m">${A.length?money(t)+' por mes · '+money(t*12)+' por año':'Todavía no hay ninguna'}</div></div></div>
+ ${no.length?`<div class="sbs">Si das de baja ${no.length==1?'la que no usás':'las '+no.length+' que no usás'}, ahorrás <b>${money(tn*12)}</b> por año.</div>`:ok.length?'<p class="note" style="margin:0">Marcá las que no usás y te muestro cuánto ahorrás.</p>':''}
+ ${sec('Para dar de baja',no,1)}${sec('Suscripciones',ok,1,ok.length?money(t-ts-tn)+' por mes':'')}${sec('Seguros',sg,0,money(ts)+' por mes')}
+ <button class="mfn" data-subadd="1">+ Agregar una que falta</button>
  ${gone.length?`<div class="sth">Ya no se cobran</div>${gone.map(g=>`<div class="stat"><span>${esc(g.name)}</span><b class="pos">✓</b></div>`).join('')}`:''}
- ${no.length?'<p class="note">La baja la hacés vos en cada servicio. Si vuelve a aparecer en un resumen, lo vas a ver acá.</p>':''}
+ <p class="note">Tocá una para ver el detalle o cambiarle el nombre.${no.length?' La baja la hacés vos en cada servicio.':''}</p>
  <div class="btns"><button data-close="1">Cerrar</button></div></div></div>`;if(y){const n=$('#ov .sheet');n.style.animation='none';n.scrollTop=y}}
-function subUse(v){const i=v.indexOf('|'),s=v.slice(0,i),g=subAll().A.find(z=>z.k==v.slice(i+1));if(!g)return;const was=g.mark&&g.mark.s;S.subUse=(S.subUse||[]).filter(z=>z!==g.mark);if(was!=s)S.subUse.push({mk:g.mk,usd:g.usd?1:0,a:g.amt,s,v:g.last.vto||''});save();render();subSheet()}
+function subUse(v){const i=v.indexOf('|'),s=v.slice(0,i),g=subAll().A.find(z=>z.k==v.slice(i+1));if(!g)return;subSet(g,g.mark&&g.mark.s==s?{s:null}:{s,v:g.last.vto||''});save();render();subSheet()}
+/* agregar una que falta: a mano, o eligiendo el cargo del resumen aunque figure con otro nombre */
+let SBA=null;
+function subAddSheet(){const have=new Set(subsDetect(true).map(g=>g.mk)),M=new Map();mfn=null;SBA={k:'sus',usd:0,pick:null};
+ tcCfg().cards.forEach(C=>((S.tc&&S.tc.res&&S.tc.res[C.id])||[]).forEach(R=>(R.items||[]).forEach(it=>{if(it.c&&it.c[1]>1||!(+it.ars>0||+it.usd>0))return;const k=subKey(it.t);if(k.length<3||have.has(k))return;const o=M.get(k);if(!o||R.vto>=o.v)M.set(k,{k,n:subName(it.t),v:R.vto||'',a:it.usd&&!it.ars?it.usd:it.ars,usd:it.usd&&!it.ars?1:0,c:C.n})})));
+ SBA.L=[...M.values()].sort((a,b)=>a.n.localeCompare(b.n));
+ $('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><div class="shhd"><button type="button" class="shbk" data-tcwin="sub" aria-label="Volver"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div><h2>Agregar una que falta</h2><div class="m">Se suma a tus gastos de todos los meses</div></div></div>
+ <div class="seg" id="sbk"><button data-sbak="sus" class="on">Suscripción</button><button data-sbak="seg">Seguro</button></div>
+ <label for="sbn">Nombre</label><input type="text" id="sbn" autocomplete="off" placeholder="Ej. Netflix">
+ <label for="sba">Monto por mes</label><div class="sbm"><input type="text" id="sba" inputmode="decimal" autocomplete="off" placeholder="0"><div class="seg" id="sbc"><button data-sbac="0" class="on">$</button><button data-sbac="1">US$</button></div></div>
+ ${SBA.L.length?`<div class="sth">¿Es alguno de estos cargos?</div><p class="note" style="margin:0 0 4px">Si está en tus tarjetas con otro nombre, elegilo: así el monto se actualiza solo con cada resumen.</p><div class="sbl">${SBA.L.map((z,j)=>`<button class="fxr" data-sbap="${j}"><span><b>${esc(z.n)}</b><small>${esc(z.c)}</small></span><em>${z.usd?(HIDE?'•••':'US$ '+f2u(z.a)):money(z.a)}</em></button>`).join('')}</div>`:''}
+ <div class="btns"><button data-close="1">Cancelar</button><button class="pr" data-sbas="1">Guardar</button></div></div></div>`}
+function subAddSave(){const p=SBA.pick,n=$('#sbn').value.trim()||(p?p.n:''),a=retNum($('#sba').value);if(!n)return toast('Poné el nombre');
+ if(p){S.subPick=S.subPick||{};S.subPick[p.k]={n,k:SBA.k}}else{if(!(a>0))return toast('Poné el monto por mes');S.subMan=S.subMan||[];S.subMan.push({id:Date.now().toString(36),n,a,usd:SBA.usd?1:0,k:SBA.k})}
+ save();closeSheet();render();subSheet();toast(n+' agregada')}
+function subRename(k){const g=subsDetect(true).find(z=>z.k==k);if(!g)return;mod('Cambiar nombre',esc(g.card)+' · '+(g.usd?'US$ '+f2u(g.amt):money(g.amt)),[['f0','Nombre',g.name,'text']],v=>{const n=String(v[0]).trim();if(!n){toast('Poné el nombre');return false}if(g.man){const z=S.subMan.find(q=>q.id==g.man);if(z)z.n=n}else subSet(g,{n});setTimeout(()=>{if(sec=='g'&&tab=='tc')subSheet()},0)})}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-subadd],[data-sbak],[data-sbac],[data-sbap],[data-sbas],[data-subrn],[data-subdel]');if(!b||!S)return;e.preventDefault();e.stopPropagation();const d=b.dataset;
+ if(d.subadd)return subAddSheet();if(d.subrn)return subRename(d.subrn);if(d.sbas)return subAddSave();
+ if(d.subdel){const g=subsDetect(true).find(z=>z.k==d.subdel);if(!g)return;if(g.man)S.subMan=S.subMan.filter(z=>z.id!=g.man);else delete S.subPick[g.mk];if(g.mark)S.subUse=S.subUse.filter(z=>z!==g.mark);save();closeSheet();render();if(tab=='tc')subSheet();return toast('Quitada de la lista')}
+ const on=(q,x)=>document.querySelectorAll(q).forEach(z=>z.classList.toggle('on',z===x));
+ if(d.sbak){SBA.k=d.sbak;on('#sbk button',b)}else if(d.sbac){if(SBA.pick)return;SBA.usd=+d.sbac;on('#sbc button',b)}
+ else if(d.sbap){const p=SBA.L[+d.sbap],same=SBA.pick===p,i=$('#sba');SBA.pick=same?null:p;on('.sbl .fxr',same?null:b);i.disabled=!same;i.value=same?'':String(p.a).replace('.',',');SBA.usd=same?0:p.usd;document.querySelectorAll('#sbc button').forEach(z=>z.classList.toggle('on',+z.dataset.sbac==SBA.usd));const n=$('#sbn');if(!same&&!n.value.trim())n.value=p.n}});
 function tcTiles(k){const L=tcSpend(k),tot=L.reduce((a,x)=>a+x.a,0),G={};L.forEach(x=>G[x.c.n]=(G[x.c.n]||0)+x.a);const top=Object.entries(G).sort((a,b)=>b[1]-a[1])[0],U=subAll();
- return`<div class="tctl"><button class="card" data-tcwin="gas"><small>En qué gastaste ›</small><b>${tot?HV('$ '+short(tot)):'—'}</b><span>${top?'Más en '+esc(top[0].toLowerCase()):'sin resumen de '+MESL[+k.slice(5,7)-1].toLowerCase()}</span></button><button class="card" data-tcwin="sub"><small>Suscripciones ›</small><b>${U.A.length?HV('$ '+short(U.t)):'—'}</b><span class="${U.no.length?'neg':''}">${U.A.length?U.A.length+(U.A.length==1?' activa':' activas')+(U.no.length?' · '+U.no.length+' sin usar':' · por mes'):'se detectan en tus resúmenes'}</span></button></div>`}
+ return`<div class="tctl"><button class="card" data-tcwin="gas"><small>En qué gastaste ›</small><b>${tot?HV('$ '+short(tot)):'—'}</b><span>${top?'Más en '+esc(top[0].toLowerCase()):'sin resumen de '+MESL[+k.slice(5,7)-1].toLowerCase()}</span></button><button class="card" data-tcwin="sub"><small>Suscripciones y seguros ›</small><b>${U.A.length?HV('$ '+short(U.t)):'—'}</b><span class="${U.no.length?'neg':''}">${U.no.length?U.no.length+' sin usar':U.A.length?[U.su.length&&U.su.length+(U.su.length==1?' suscripción':' suscripciones'),U.sg.length&&U.sg.length+(U.sg.length==1?' seguro':' seguros')].filter(Boolean).join(' · '):'se detectan en tus resúmenes'}</span></button></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tcwin],[data-subuse]');if(!b||!S)return;e.stopPropagation();if(b.dataset.subuse)return subUse(b.dataset.subuse);b.dataset.tcwin=='sub'?subSheet():tcSpendSheet(ymK(yr,mo))});
 function tcCatSheet(k){mfn=null;$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><div class="shhd">${shI('tag')}<div><h2>${esc(k)}</h2><div class="m">¿En qué rubro va? Se aplica a todas las compras de este comercio.</div></div></div><div class="mfg">${TCAT.concat([[TCATX.id,TCATX.n,TCATX.c]]).map(c=>`<button data-tcatset="${esc(k)}|${c[0]}"><i style="background:${c[2]}"></i>${esc(c[1])}</button>`).join('')}</div><div class="btns"><button data-close="1">Cancelar</button></div></div></div>`}
 /* ---------- 3. Fijos y suscripciones ---------- */
@@ -527,7 +559,7 @@ function fixedList(){const out=[],k12=mAdd(NOWK,-12),inf=(()=>{try{return infAcc
  try{tcCfg().cards.forEach(C=>{const R=tcLast(C.id);if(!R||!R.items)return;const m=R.mep||mepE();R.items.filter(i=>i.fijo).forEach(i=>out.push({n:i.t,a:(i.ars||0)+(i.usd||0)*m,usd:i.usd||0,old:null,src:C.n,cat:'Tarjeta'}))})}catch(e){}
  out.forEach(o=>{o.ch=o.old?(o.a/o.old-1)*100:null;o.hot=o.ch!=null&&inf?o.a/o.old>inf*1.05:false});return{L:out.sort((a,b)=>b.a-a.a),inf}}
 /* Fijos y suscripciones (una sola pantalla): fijos de Gastos + cargos que se repiten en las tarjetas, separando seguros e impuestos */
-const subKind=g=>{const t=(g.name+' '+((g.last&&g.last.raw)||'')).toUpperCase();return/AFIP|ARCA\b|\bVEP\b|ARBA|AGIP|RENTAS|MUNICIP|IMPUEST|PATENTE/.test(t)?'imp':/SEG(URO|\b|\.)|ASEGUR|MERCANT|SANCOR|ALLIANZ|ZURICH|MAPFRE|FEDERACION PAT|LA CAJA|RIVADAVIA|PROVINCIA SEG|LA SEGUNDA|MERIDIONAL|SWISS MEDICAL SEG/.test(t)?'seg':'sus'};
+const subKind=g=>{if(g.kind)return g.kind;const t=(g.name+' '+((g.last&&g.last.raw)||'')).toUpperCase();return/AFIP|ARCA\b|\bVEP\b|ARBA|AGIP|RENTAS|MUNICIP|IMPUEST|PATENTE/.test(t)?'imp':/SEG(URO|\b|\.)|ASEGUR|MERCANT|SANCOR|ALLIANZ|ZURICH|MAPFRE|FEDERACION PAT|LA CAJA|RIVADAVIA|PROVINCIA SEG|LA SEGUNDA|MERIDIONAL|SWISS MEDICAL SEG/.test(t)?'seg':'sus'};
 function fixAll(){const {L:F0,inf}=fixedList(),F=F0.filter(x=>x.src=='Gastos'&&x.a>0);let S0=[];try{S0=subsDetect(true)}catch(e){}const SB=S0.filter(g=>!g.hid&&!g.gone),H=S0.filter(g=>g.hid);
  const tf=F.reduce((a,x)=>a+x.a,0),ts=SB.reduce((a,g)=>a+g.mon,0);return{F,SB,H,inf,tf,ts,tot:tf+ts}}
 /* inflación personal: cuánto subió la canasta de tus fijos de Gastos en 12 meses (misma canasta, pesada por lo que pagás) contra el IPC del INDEC */
@@ -566,7 +598,7 @@ function fixSheet(id){const {F,SB,inf}=fixAll(),t=id.slice(0,2),k=id.slice(2),x=
  const st=(l,v,c)=>`<div class="stat"><span>${l}</span><b class="${c||''}">${v}</b></div>`,ar=c=>(c>=0?'+':'−')+Math.abs(Math.round(c))+'%';let b='',sub='',btn='';
  if(x){sub=esc(x.cat);const L=[];for(let q=mAdd(NOWK,-11);q<=NOWK;q=mAdd(q,1)){const z=(S.y[q.slice(0,4)]||[]).find(w=>w.n==x.n);L.push([q,z?z.a[+q.slice(5,7)-1]||0:0])}const mx=Math.max(1,...L.map(z=>z[1]));
   b=`<div class="fxb" role="img" aria-label="Últimos 12 meses">${L.map(([q,v])=>`<span title="${mLab(q)}: ${money(v)}"><i style="height:calc((100% - 20px)*${v?Math.max(.04,v/mx).toFixed(3):0})"></i><small>${MES[+q.slice(5,7)-1][0]}</small></span>`).join('')}</div>`+st('Por mes',money(x.a))+st('Por año',money(x.a*12))+(x.old?st('Hace un año',money(x.old))+st('Subió en 12 meses',ar(x.ch),x.hot?'neg':''):'')+(x.old&&inf?st('Inflación en 12 meses',ar((inf-1)*100)):'')}
- else{sub=FIXK[subKind(g)][0]+' · '+esc(g.card);b=(g.usd?st('Por mes en dólares',HIDE?'•••':'US$ '+f2u(g.amt)):'')+st(g.usd?'Por mes en pesos':'Por mes',money(g.mon))+st('Por año',money(g.mon*12))+(g.ch!=null&&Math.abs(g.ch)>=1?st('Contra el resumen anterior',ar(g.ch),g.ch>0?'neg':'pos'):'')+st('Aparece en',g.ms==1?'1 resumen':g.ms+' resúmenes')+(g.last.vto?st('Último resumen',fd(g.last.vto)):'');btn=`<button class="dl2" data-subx="${esc(g.k)}" data-fixclose="1">No es un cargo fijo: ocultarlo</button>`}
+ else{sub=FIXK[subKind(g)][0]+' · '+esc(g.card);b=(g.usd?st('Por mes en dólares',HIDE?'•••':'US$ '+f2u(g.amt)):'')+st(g.usd?'Por mes en pesos':'Por mes',money(g.mon))+st('Por año',money(g.mon*12))+(g.ch!=null&&Math.abs(g.ch)>=1?st('Contra el resumen anterior',ar(g.ch),g.ch>0?'neg':'pos'):'')+(g.man?'':st('Aparece en',g.ms==1?'1 resumen':g.ms+' resúmenes'))+(g.last.vto?st('Último resumen',fd(g.last.vto)):'');btn=`<button class="btn" style="width:100%;margin-top:14px" data-subrn="${esc(g.k)}">Cambiar nombre</button>`+(g.man||(S.subPick&&S.subPick[g.mk])?`<button class="dl2" data-subdel="${esc(g.k)}">Quitar de la lista</button>`:`<button class="dl2" data-subx="${esc(g.k)}" data-fixclose="1">No es un cargo fijo: ocultarlo</button>`)}
  $('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><div class="shhd">${shI('doc')}<div><h2>${esc(x?x.n:g.name)}</h2><div class="m">${sub}</div></div></div>${b}${btn}<div class="btns"><button data-close="1">Cerrar</button></div></div></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fixv],[data-fixd]');if(!b||!S)return;e.stopPropagation();if(b.dataset.fixd)return fixSheet(b.dataset.fixd);FIXV=b.dataset.fixv;const y=scrollY;render();scrollTo(0,y)});
 /* ---------- 5. Cierre de mes guiado ---------- */
@@ -941,11 +973,13 @@ const SUBKW=/NETFLIX|SPOTIFY|APPLE\.COM\/BILL|ICLOUD|GOOGLE ?(ONE|PLAY|STORAGE|W
 const subClean=t=>String(t||'').toUpperCase().replace(/^(MERPAGO|MP|DLO|PAYU|PAYPAL)\s*\*\s*/,'').replace(/\*.*$/,'').replace(/WWW\.|\.COM(\/\w+)?|\.AR|HTTPS?:\/\//g,'').replace(/[0-9]+/g,'').replace(/[^A-ZÑ+ ]/g,' ').replace(/\s+/g,' ').trim();
 const subKey=t=>subClean(t).split(' ').slice(0,2).join(' ');
 const subName=t=>subClean(t).toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
-function subsDetect(all){const T=S.tc;if(!T||!T.res)return[];const ign=(S.subsIgn||[]),G={},m0=mepE();
- tcCfg().cards.forEach(C=>((T.res[C.id])||[]).forEach(R=>(R.items||[]).forEach(it=>{if(it.c&&it.c[1]>1)return;const k=subKey(it.t);if(!k||k.length<3||!(+it.ars>0||+it.usd>0))return;
-  (G[k]=G[k]||{k,oc:[]}).oc.push({vto:R.vto||'',m:(R.vto||'').slice(0,7),ars:+it.ars||0,usd:+it.usd||0,mep:R.mep||m0,card:C.n,raw:it.t,fijo:!!it.fijo})})));
+/* rubros de compras comunes: aunque se repitan por un monto parecido, no son un cargo fijo */
+const SUBNO=['super','auto','resto','ropa'];
+function subsDetect(all){const T=S.tc;if((!T||!T.res)&&!(S.subMan||[]).length)return[];const ign=(S.subsIgn||[]),pick=S.subPick||{},G={},m0=mepE();
+ const TR=(T&&T.res)||{};tcCfg().cards.forEach(C=>((TR[C.id])||[]).forEach(R=>(R.items||[]).forEach(it=>{if(it.c&&it.c[1]>1)return;const k=subKey(it.t);if(!k||k.length<3||!(+it.ars>0||+it.usd>0))return;
+  (G[k]=G[k]||{k,oc:[]}).oc.push({vto:R.vto||'',m:(R.vto||'').slice(0,7),ars:+it.ars||0,usd:+it.usd||0,mep:R.mep||m0,card:C.n,raw:it.t,fijo:!!it.fijo||!!pick[k]})})));
  /* último resumen con detalle de cada tarjeta: lo que no aparece ahí, dejó de cobrarse */
- const LV={};tcCfg().cards.forEach(C=>(T.res[C.id]||[]).forEach(R=>{if(R.vto&&(R.items||[]).length&&!(LV[C.n]>=R.vto))LV[C.n]=R.vto}));
+ const LV={};tcCfg().cards.forEach(C=>(TR[C.id]||[]).forEach(R=>{if(R.vto&&(R.items||[]).length&&!(LV[C.n]>=R.vto))LV[C.n]=R.vto}));
  const out=[];
  Object.values(G).forEach(g=>{const fj=g.oc.some(o=>o.fijo),kw=g.oc.some(o=>SUBKW.test(o.raw)),oc=fj?g.oc.filter(o=>o.fijo):kw?g.oc.filter(o=>SUBKW.test(o.raw)):g.oc;
   const amt=o=>o.usd&&!o.ars?o.usd:o.ars,months=[...new Set(oc.map(o=>o.m))].sort(),perM=m=>oc.filter(o=>o.m==m);
@@ -958,9 +992,11 @@ function subsDetect(all){const T=S.tc;if(!T||!T.res)return[];const ign=(S.subsIg
    L.forEach((o,oi)=>{if(!ao.has(oi))SR.push({oc:[o]})})});
   SR.sort((a,b)=>amt(b.oc[b.oc.length-1])-amt(a.oc[a.oc.length-1]));
   SR.forEach((sr,si)=>{const l=sr.oc[sr.oc.length-1],p=sr.oc.length>1?sr.oc[sr.oc.length-2]:null,val=o=>o.ars+o.usd*o.mep,ms=new Set(sr.oc.map(o=>o.m)).size;
-   const ok=fj||kw||(ms>=2&&p&&Math.abs(val(l)/val(p)-1)<.15);if(!ok)return;
+   const ok=fj||kw||(!SUBNO.includes(tcCatOf({t:l.raw}).id)&&ms>=2&&p&&Math.abs(val(l)/val(p)-1)<.15);if(!ok)return;
    const ch=p&&amt(p)>0?(amt(l)/amt(p)-1)*100:null,id=g.k+'|'+Math.round(amt(sr.oc[0]));
-   out.push({k:id,mk:g.k,multi:SR.length>1,gone:!!(l.vto&&LV[l.card]>l.vto),name:subName(l.raw)+(SR.length>1?' · '+(si+1):''),ms,last:l,usd:!!l.usd&&!l.ars,amt:amt(l),mon:val(l),ch:ch!=null&&isFinite(ch)?ch:null,card:l.card,hid:ign.includes(id)||ign.includes(g.k)})})});
+   out.push({k:id,mk:g.k,multi:SR.length>1,gone:!!(l.vto&&LV[l.card]>l.vto),name:((pick[g.k]&&pick[g.k].n)||subName(l.raw))+(SR.length>1?' · '+(si+1):''),kind:pick[g.k]&&pick[g.k].k,ms,last:l,usd:!!l.usd&&!l.ars,amt:amt(l),mon:val(l),ch:ch!=null&&isFinite(ch)?ch:null,card:l.card,hid:ign.includes(id)||ign.includes(g.k)})})});
+ (S.subMan||[]).forEach(z=>out.push({k:'man|'+z.id,mk:'man|'+z.id,man:z.id,multi:false,gone:false,name:z.n,kind:z.k,ms:0,last:{vto:'',raw:z.n,card:'Agregada a mano'},usd:!!z.usd,amt:z.a,mon:z.usd?z.a*m0:z.a,ch:null,card:'Agregada a mano',hid:false}));
+ subMarks(out);out.forEach(g=>{if(g.mark&&g.mark.n)g.name=g.mark.n});
  return out.filter(g=>g.mon>0&&(all||!g.hid)).sort((a,b)=>b.mon-a.mon)}
 function vAho(){const y=yr,nm=NOWM(),last=y<nm.y?11:y>nm.y?-1:nm.m,g=ahoGoal(),sm=n=>HIDE?'•••':money(n);
  if(last<0)return`<div class="card">${emptyS(EIC.cal,'Todavía no empezó '+y,'Elegí otro año arriba.')}</div>`;

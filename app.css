@@ -1382,3 +1382,7 @@ body{font-variant-numeric:tabular-nums}
 .sbs{padding:12px 14px;border-radius:12px;background:var(--up-s);font:400 15px/1.4 var(--sans);color:var(--fg)}.sbs b{color:var(--up)}
 .sbx{padding-bottom:12px}.sbx+.sbx{border-top:1px solid var(--line)}.sbu{display:flex;gap:8px}.sbu .opt{flex:1;min-height:38px;font-size:15px}.sbu .opt.no.on{color:var(--dn);border-color:var(--dn);background:color-mix(in srgb,var(--dn) 10%,transparent)}
 .sbu .opt{justify-content:center;text-align:center}.sheet .tsn{white-space:normal;overflow:visible;line-height:1.25}
+
+.sbx.nb{padding-bottom:0}.sbh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.sbh small{font:500 13px var(--sans);color:var(--mut)}
+.sbm{display:grid;grid-template-columns:1fr 130px;gap:10px;align-items:center}.sheet .sbm .seg,.sheet #sbk{margin:0}.sbm input:disabled{opacity:.6}
+.sbl{border-top:1px solid var(--line)}.sbl .fxr.on b{color:var(--acc)}.sbl .fxr.on b::before{content:"✓ "}
