@@ -1270,7 +1270,7 @@ body{font-variant-numeric:tabular-nums}
 /* + flotante de nuevo; el contenido deja lugar abajo para que no tape montos */
 @media(max-width:899px){.wrap{padding-bottom:calc(98px + env(safe-area-inset-bottom,0px))!important}}
 /* al llegar al final el + se aparta para no tapar la última fila */
-#fab{transition:opacity .2s,transform .2s}body.atend #fab{opacity:0;transform:scale(.8) translateY(12px);pointer-events:none}
+#fab{transition:opacity .2s,transform .2s}body.atend #fab{opacity:0;pointer-events:none}body.kb #nav,body.kb #fab{visibility:hidden}
 .ov:not(:empty)~#fab,body:has(#ov .ov) #fab{display:none}
 /* documentos que llegaron desde Compartir, en Inicio */
 .hyin{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:0 0 12px;padding:14px 16px;border-radius:var(--r-card);border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);background:var(--acc-s);color:var(--fg)}
@@ -1375,3 +1375,10 @@ body{font-variant-numeric:tabular-nums}
 .fxr>span{flex:1;min-width:0}.fxr b,.fxr small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fxr b{font:600 15px var(--sans)}.fxr small{font:400 13px var(--sans);color:var(--mut);margin-top:2px}
 .fxr em{flex:none;font:700 15px var(--mono)}
 .fxb{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;height:96px;margin:4px 0 12px}.fxb span{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;height:100%;min-height:0}.fxb i{display:block;border-radius:4px;background:var(--acc)}.fxb small{font:500 12px/16px var(--sans);color:var(--mut);text-align:center}
+
+/* tarjetas: accesos a En qué gastaste y Suscripciones */
+.tctl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.tctl .card{display:flex;flex-direction:column;gap:3px;min-width:0;margin:0;padding:14px;text-align:left;color:var(--fg)}.tctl .card:active{transform:scale(.98)}
+.tctl small{font:500 13px var(--sans);color:var(--mut)}.tctl b{font:700 22px var(--sans)}.tctl .card span{font:400 13px/1.3 var(--sans);color:var(--mut)}.tctl .card span.neg{color:var(--dn)}
+.sbs{padding:12px 14px;border-radius:12px;background:var(--up-s);font:400 15px/1.4 var(--sans);color:var(--fg)}.sbs b{color:var(--up)}
+.sbx{padding-bottom:12px}.sbx+.sbx{border-top:1px solid var(--line)}.sbu{display:flex;gap:8px}.sbu .opt{flex:1;min-height:38px;font-size:15px}.sbu .opt.no.on{color:var(--dn);border-color:var(--dn);background:color-mix(in srgb,var(--dn) 10%,transparent)}
+.sbu .opt{justify-content:center;text-align:center}.sheet .tsn{white-space:normal;overflow:visible;line-height:1.25}
