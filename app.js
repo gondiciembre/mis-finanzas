@@ -53,7 +53,7 @@ const catOk=(c,isIn)=>isIn?(c.t=='i'||c.t=='u'):(c.t=='g'||c.t=='a');
 function catColor(c){if(c.t=='a')return'var(--lq)';if(c.t=='u')return'var(--dim)';const L=cats().filter(z=>z.t==c.t);const i=L.findIndex(z=>z.id==c.id);return i<0?'var(--lq)':SER[i%SER.length]}
 function catSelect(x,isIn){const cur=x?catOf(x).id:catById(CAT_SEC[sh.k])?CAT_SEC[sh.k]:'';const L=cats().filter(c=>catOk(c,isIn));
  return `<label for="scat">Categoría</label><select class="inp" id="scat">${L.map(c=>`<option value="${c.id}"${c.id==cur?' selected':''}>${esc(c.n)}</option>`).join('')}<option value="__new">+ Nueva categoría…</option></select><input type="text" id="scatn" placeholder="Nombre de la nueva categoría" hidden style="margin-top:8px">`}
-document.addEventListener('change',e=>{if(e.target&&e.target.id=='scat'){const n=$('#scatn');if(n){n.hidden=e.target.value!='__new';if(!n.hidden)n.focus()}if(sh){sh.pick=null;conDraw()}}});
+document.addEventListener('change',e=>{if(e.target&&e.target.id=='scat'){const n=$('#scatn');if(n){n.hidden=e.target.value!='__new';if(!n.hidden)n.focus()}if(sh){sh.pick=null;sh.ct=1;conDraw();updPrev()}}});
 function applyCat(x,isIn){const sel=$('#scat');if(!sel)return;let id=sel.value;
  if(id=='__new'){const nm=($('#scatn').value||'').trim();if(!nm)return;id='c'+Date.now().toString(36);cats().push({id,n:nm,t:isIn?'i':'g'})}
  x.c=id;Object.keys(S.y).forEach(y=>S.y[y].forEach(r=>{if(r!==x&&r.s==x.s&&r.n==x.n)r.c=id}))}
@@ -1119,7 +1119,7 @@ function vFlujo(){
 function sheet(i,m,k){
  const x=i>=0?R()[i]:null;sh={i,m,k};const inc=(x?x.s:k)=='in';
  $('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><div class="shhd">${shI(inc?'inc':'out')}<div><h2>${x?esc(x.n):'Nuevo concepto'}</h2><div class="m">${MESL[m]} ${yr} · ${SEC[x?x.s:k]}</div></div></div>
- ${x?'':'<div id="scon"></div>'}<label for="sn">Concepto</label><input type="text" id="sn" value="${x?esc(x.n):''}" placeholder="Nombre">
+ ${x?'':'<div id="scon"></div>'}<label for="sn">Concepto</label><input type="text" id="sn" value="${x?esc(x.n):''}" placeholder="Nombre">${x?'':'<div id="sdup"></div>'}
  ${(()=>{const isInv=x?catOf(x).t=='a':sh.k=='iv';sh.src=null;if(!isInv)return `<label for="sa">Monto ARS</label><input type="text" id="sa" inputmode="decimal" value="${x&&x.a[m]?x.a[m]:''}" placeholder="0">`;
   const cur=x&&x.src&&x.src[m],sel=cur?cur.r.slice():[],ins=R().filter(z=>z.s=='in'&&((z.a[m]||0)>0||sel.includes(z.n)));sh.src=sel;
   return `<label for="sa" id="salab">${sel.length?'Monto adicional ARS':'Monto ARS'}</label><input type="text" id="sa" inputmode="decimal" value="${cur?(cur.x||''):(x&&x.a[m]?x.a[m]:'')}" placeholder="0">
@@ -1132,52 +1132,75 @@ function sheet(i,m,k){
  sh.base=m;sh.ms=new Set([m]);sh.all=!x;sh.pick=null;if(sh.all)smAll();
  conDraw();smDraw();srcDraw();updPrev();
  setTimeout(()=>{const e=$('#sa');if(x&&e)e.focus()},50)}
-/* conceptos ya usados (este año y anteriores) de la categoría elegida, del más reciente al más viejo */
-function conList(cid,inc){const M=new Map();Object.keys(S.y).map(Number).sort((a,b)=>b-a).forEach(y=>(S.y[y]||[]).forEach(r=>{if(!r.n||(r.s=='in')!=inc||catOf(r).id!=cid)return;
-  let l=null;for(let j=11;j>=0;j--)if(r.a[j]){l={k:y*12+j,v:r.a[j]};break}const key=r.n.trim().toLowerCase(),o=M.get(key);if(!o)M.set(key,{n:r.n,s:r.s,l});else if(l&&(!o.l||l.k>o.l.k))o.l=l}));
- return[...M.values()].sort((a,b)=>(b.l?b.l.k:-1)-(a.l?a.l.k:-1))}
-function conDraw(){const el=$('#scon');if(!el||!sh)return;const sel=$('#scat'),cid=sel&&sel.value;sh.con=cid&&cid!='__new'?conList(cid,sh.k=='in'):[];
- const nm=($('#sn').value||'').trim().toLowerCase();
- el.innerHTML=sh.con.length?`<div class="lab" style="margin-top:4px">Usar un concepto que ya tenés</div><div class="scon">${sh.con.map((c,j)=>`<button type="button" class="gchip${c.n.trim().toLowerCase()==nm?' on':''}" data-conpick="${j}">${esc(c.n)}${c.l?`<small>${money(c.l.v)}</small>`:''}</button>`).join('')}</div>`:''}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-conpick]');if(!b||!sh)return;e.preventDefault();e.stopPropagation();const c=sh.con[+b.dataset.conpick];if(!c)return;
- const sn=$('#sn'),on=b.classList.contains('on');sh.pick=on?null:c;sn.value=on?'':c.n;const sa=$('#sa');if(!on&&sa&&!parse(sa.value)&&c.l)sa.value=String(Math.round(c.l.v*100)/100).replace('.',',');
+/* conceptos para elegir al agregar, de la categoría elegida: los que tienen monto ESE mes (con ese monto) y los variables, sin monto.
+   variables: ahorro e inversión, extraordinarios, uso de ahorros, y los que creaste para meses puntuales (rep:false). Nunca se miran años futuros: son proyección. */
+const VARCAT=['aho','ext','uso'],isVarRow=x=>!autoRow({...x,src:null})&&(x.rep===false||VARCAT.includes(catOf(x).id)),conKey=n=>String(n||'').trim().toLowerCase();
+function conList(cid,inc,m){const seen=new Set(),A=[],B=[],ok=(x,y)=>x.n&&(x.s=='in')==inc&&catOf(x).id==cid&&!(y==yr&&x.end!=null&&m>=x.end)&&!seen.has(conKey(x.n));
+ R().forEach(x=>{if(ok(x,yr)&&x.a[m]>0){seen.add(conKey(x.n));A.push({n:x.n,s:x.s,v:x.a[m]})}});A.sort((a,b)=>b.v-a.v);
+ [yr,yr-1].forEach(y=>(S.y[y]||[]).forEach(x=>{if(!ok(x,y)||!isVarRow(x))return;if(y!=yr&&R().some(z=>conKey(z.n)==conKey(x.n)&&(z.s=='in')==inc))return;seen.add(conKey(x.n));
+  let l=-1;for(let k=11;k>=0;k--)if(x.a[k]&&(y<yr||k<=m)){l=y*12+k;break}B.push({n:x.n,s:x.s,l})}));
+ return[...A,...B.sort((a,b)=>b.l-a.l)]}
+/* fila que ya existe con ese nombre (al agregar un concepto) */
+function shMatch(){if(!sh||sh.i>=0)return null;const n=conKey(($('#sn')||{}).value);return n?R().find(z=>conKey(z.n)==n&&(z.s=='in')==(sh.k=='in'))||null:null}
+/* meses propuestos: solo este si el concepto ya existe o es variable; todos si es nuevo y fijo. Si tocaste los meses, no se cambia */
+function shAuto(){if(!sh||sh.i>=0)return;const x=shMatch(),had=x?x.a[sh.m]||0:0,key=x?conKey(x.n)+'|'+sh.m:'';
+ if(key!==sh.mk){sh.mk=key;sh.sum=had>0;if(x)$('#sd').checked=!!(had&&x.p[sh.m])}
+ if(!sh.mt){const c=($('#scat')||{}).value,all=!x&&!VARCAT.includes(c)&&!sh.pick&&!(sh.src&&sh.src.length);if(all!=sh.all){sh.all=all;if(all)smAll();else sh.ms=new Set([sh.base]);smDraw()}}
+ const el=$('#sdup');if(el)el.innerHTML=had?`<div class="sdup"><span>${esc(x.n)} ya tiene <b>${money(had)}</b> en ${MESL[sh.m].toLowerCase()}</span><div class="chipr"><button type="button" class="opt${sh.sum?' on':''}" data-shsum="1">Sumar</button><button type="button" class="opt${sh.sum?'':' on'}" data-shsum="0">Reemplazar</button></div>${sh.sum&&srcTotal()?`<span>Queda en <b>${money(had+shAdd(x))}</b></span>`:''}</div>`:''}
+/* lo que se suma: un ingreso que ya estaba incluido ese mes no se cuenta dos veces */
+function shAdd(x){let v=srcTotal();const o=x&&x.src&&x.src[sh.m];if(o&&sh.src)sh.src.forEach(n=>{if(o.r.includes(n)){const z=R().find(q=>q.s=='in'&&q.n==n);v-=z?z.a[sh.m]||0:0}});return v}
+function conDraw(){const el=$('#scon');if(!el||!sh)return;const sel=$('#scat'),cid=sel&&sel.value;sh.con=cid&&cid!='__new'?conList(cid,sh.k=='in',sh.m):[];
+ const nm=conKey($('#sn').value),chip=(c,j)=>`<button type="button" class="gchip${conKey(c.n)==nm?' on':''}" data-conpick="${j}">${esc(c.n)}${c.v?`<small>${money(c.v)}</small>`:''}</button>`,
+  sec=(t,f)=>{const L=sh.con.map((c,j)=>[c,j]).filter(([c])=>f(c));return L.length?`<div class="lab" style="margin-top:4px">${t}</div><div class="scon">${L.map(([c,j])=>chip(c,j)).join('')}</div>`:''};
+ el.innerHTML=sec('En '+MESL[sh.m].toLowerCase(),c=>c.v)+sec('Variables · sin monto en '+MESL[sh.m].toLowerCase(),c=>!c.v);shAuto()}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-conpick],[data-shsum]');if(!b||!sh)return;e.preventDefault();e.stopPropagation();const sa=$('#sa');
+ if(b.dataset.shsum!==undefined){const x=shMatch(),had=x?x.a[sh.m]||0:0,sum=b.dataset.shsum=='1';if(!x||sum==sh.sum)return;sh.sum=sum;
+  if(!sum&&!parse(sa.value)&&!(sh.src&&sh.src.length))sa.value=String(Math.round(had*100)/100).replace('.',',');else if(sum&&Math.abs((parse(sa.value)||0)-had)<.01)sa.value='';
+  shAuto();srcDraw();updPrev();return}
+ const c=sh.con[+b.dataset.conpick];if(!c)return;const sn=$('#sn'),on=b.classList.contains('on');sh.pick=on?null:c;sn.value=on?'':c.n;
  conDraw();srcDraw();updPrev();if(!on&&sa)sa.focus();else sn.focus()},true);
-document.addEventListener('input',e=>{if(e.target&&e.target.id=='sn'&&sh&&$('#scon'))conDraw()});
+document.addEventListener('input',e=>{if(e.target&&e.target.id=='sn'&&sh&&$('#scon')){if(sh.pick&&conKey(sh.pick.n)!=conKey(e.target.value))sh.pick=null;conDraw();updPrev()}});
 /* meses donde se carga el monto: el del concepto siempre, más los que elijas; “Todos” sigue también en los años siguientes */
 function smAll(){const x=sh.i>=0?R()[sh.i]:null;sh.ms=new Set([sh.base]);for(let k=sh.base+1;k<12;k++)if(!(x&&x.p[k]))sh.ms.add(k)}
 function smDraw(){const el=$('#smon');if(!el||!sh)return;const x=sh.i>=0?R()[sh.i]:null,L=[...sh.ms].sort((a,b)=>a-b),n=L.length;
  el.innerHTML=`<div class="smg"><button type="button" class="chip${sh.all?' on':''}" data-small="1">Todos</button>${MES.map((nm,k)=>`<button type="button" class="chip${sh.ms.has(k)?' on':''}${x&&x.p[k]?' done':''}" data-smk="${k}"${x&&k==sh.base?' disabled':''}>${nm}</button>`).join('')}</div>
  <div class="note" style="margin:6px 0 0">${!n?'Elegí al menos un mes.':sh.all?`Desde ${MESL[L[0]].toLowerCase()} todos los meses, y sigue en los años siguientes.`:n==1?`Solo ${MESL[L[0]].toLowerCase()} ${yr}.`:`${n} meses de ${yr}: ${L.map(k=>MES[k]).join(', ')}.`}</div>`}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-smk],[data-small]');if(!b||!sh||!$('#smon'))return;e.preventDefault();e.stopPropagation();const x=sh.i>=0?R()[sh.i]:null;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-smk],[data-small]');if(!b||!sh||!$('#smon'))return;e.preventDefault();e.stopPropagation();const x=sh.i>=0?R()[sh.i]:null;sh.mt=1;
  if(b.dataset.small){if(!sh.all){if(!x&&sh.ms.size)sh.base=Math.min(...sh.ms);sh.all=true;smAll()}else{sh.all=false;sh.ms=new Set([sh.base])}}
  else{const k=+b.dataset.smk;if(x&&k==sh.base)return;sh.all=false;sh.ms.has(k)?sh.ms.delete(k):sh.ms.add(k)}
  if(sh.src&&sh.src.length&&sh.ms.size>1){sh.all=false;sh.ms=new Set([sh.base]);toast('Con ingresos sumados se carga solo en '+MESL[sh.base].toLowerCase())}
- if(!x&&sh.ms.size){sh.base=Math.min(...sh.ms);sh.m=sh.base}smDraw();updPrev()},true);
+ if(!x&&sh.ms.size){sh.base=Math.min(...sh.ms);sh.m=sh.base}smDraw();conDraw();updPrev()},true);
 function srcTotal(){const ex=parse($('#sa').value)||0;if(!sh||!sh.src||!sh.src.length)return ex;let s=ex;document.querySelectorAll('.srcc.on').forEach(b=>s+=+b.dataset.v||0);return s}
 function srcDraw(){const el=$('#srct');if(!el)return;const n=sh.src?sh.src.length:0,l=$('#salab');if(l)l.textContent=n?'Monto adicional ARS':'Monto ARS';el.innerHTML=n?`Total a invertir: <b>${money(srcTotal())}</b> · ${n} ingreso${n>1?'s':''}${parse($('#sa').value)?' + adicional':''}`:''}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-srcpick]');if(!b)return;e.preventDefault();e.stopPropagation();const n=b.dataset.srcpick;b.classList.toggle('on');sh.src=sh.src||[];sh.src=b.classList.contains('on')?[...sh.src,n]:sh.src.filter(z=>z!=n);if(sh.src.length&&sh.ms){sh.all=false;sh.ms=new Set([sh.base]);smDraw()}srcDraw();updPrev()},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-srcpick]');if(!b)return;e.preventDefault();e.stopPropagation();const n=b.dataset.srcpick;b.classList.toggle('on');sh.src=sh.src||[];sh.src=b.classList.contains('on')?[...sh.src,n]:sh.src.filter(z=>z!=n);if(sh.src.length&&sh.ms){sh.all=false;sh.ms=new Set([sh.base]);smDraw()}srcDraw();shAuto();updPrev()},true);
 document.addEventListener('input',e=>{if(e.target&&e.target.id=='sa'&&sh&&sh.src)srcDraw()});
-function updPrev(){const el=$('#prev');if(!el||!sh)return;const x=sh.i>=0?R()[sh.i]:null,isIn=(x?x.s:sh.k)=='in',m=sh.m,v=srcTotal(),old=x?(x.a[m]||0):0,oldPaid=x?!!x.p[m]:false,paid=$('#sd').checked,sg=isIn?1:-1;
+function updPrev(){const el=$('#prev');if(!el||!sh)return;const x=sh.i>=0?R()[sh.i]:shMatch(),isIn=(x?x.s:sh.k)=='in',m=sh.m,old=x?(x.a[m]||0):0,v=sh.sum?old+shAdd(x):srcTotal(),oldPaid=x?!!x.p[m]:false,paid=$('#sd').checked,sg=isIn?1:-1;
  const t=tot(m),r0=t.i-t.e,r1=r0+sg*(v-old),b0=bal(m).real,bNow=b0-sg*(oldPaid?old:0),b1=bNow+sg*v,bAfter=paid?b1:bNow;
  const cl=n=>n<0?'neg':'pos',arrow=(a,b)=>a===b?`<b class="${cl(b)}">${money(b)}</b>`:`<span class="mutc">${money(a)}</span> → <b class="${cl(b)}">${money(b)}</b>`;
  el.innerHTML=`<div class="pr1"><span>En el banco ${paid?'después de '+(isIn?'cobrarlo':'pagarlo'):'hoy'}</span><span>${arrow(b0,bAfter)}</span></div>
  ${!paid&&v?`<div class="pr1 s"><span>Si lo ${isIn?'cobrás':'pagás'} ahora</span><span><b class="${cl(b1)}">${money(b1)}</b></span></div>`:''}
  ${!isIn&&!paid&&v&&b1<0?`<div class="prw">No te alcanza con lo que tenés en el banco: faltan ${money(-b1)}.</div>`:''}`}
-document.addEventListener('input',e=>{if(e.target&&e.target.id=='sa')updPrev()});
+document.addEventListener('input',e=>{if(e.target&&e.target.id=='sa'){shAuto();updPrev()}});
 document.addEventListener('change',e=>{if(e.target&&e.target.id=='sd')updPrev();});
 function closeSheet(){$('#ov').innerHTML='';sh=null;mfn=null}
+/* sumar a un concepto que ya tiene monto: se agrega a cada mes elegido, sin tocar los demás */
+function sumRow(x,add,ex,srcs,ms,ap,dn){const m0=sh.m,o=x.src&&x.src[m0],had=x.a[m0]||0,put=(r,k)=>{const v=(r.a[k]||0)+add;r.a[k]=v;setMan(r,k,v)};
+ if(srcs||o){x.src=x.src||{};x.src[m0]={r:[...new Set([...(o?o.r:[]),...(srcs||[])])],x:(o?o.x||0:had)+ex}}
+ (ap?[...Array(12).keys()].filter(k=>k==m0||(k>m0&&!x.p[k])):ms).forEach(k=>put(x,k));x.p[m0]=dn?1:0;if(x.end!=null&&ms[ms.length-1]>=x.end)delete x.end;
+ if(ap)Object.keys(S.y).filter(y=>+y>yr).forEach(y=>{const r=S.y[y].find(z=>z.s==x.s&&z.n==x.n);if(r)for(let k=0;k<12;k++)if(!r.p[k])put(r,k)})}
 function saveSheet(){
- const n=$('#sn').value.trim(),ex=parse($('#sa').value)||0,srcs=sh.src&&sh.src.length?sh.src.slice():null,v=srcs?srcTotal():parse($('#sa').value),dn=$('#sd').checked,ms=[...(sh.ms||[sh.m])].sort((a,b)=>a-b),ap=sh.all&&!srcs;
+ const n=$('#sn').value.trim(),dup=shMatch(),sum=!!(dup&&sh.sum),add=sum?shAdd(dup):0,ex=parse($('#sa').value)||0;if(sum&&!add)return toast('Poné cuánto querés sumar');const srcs=sh.src&&sh.src.length?sh.src.slice():null,v=srcs?srcTotal():parse($('#sa').value),dn=$('#sd').checked,ms=[...(sh.ms||[sh.m])].sort((a,b)=>a-b),ap=sh.all&&!srcs;
  if(!ms.length)return toast('Elegí al menos un mes');let isNew=sh.i<0;
- if(isNew){if(!n)return;sh.m=ms[0];const inc=sh.k=='in',j=R().findIndex(z=>z.n.trim().toLowerCase()==n.toLowerCase()&&(z.s=='in')==inc);
+ if(isNew){if(!n)return toast('Poné el nombre del concepto');sh.m=ms[0];const j=dup?R().indexOf(dup):-1;
   if(j>=0){sh.i=j;isNew=false}else{R().push({s:sh.pick&&sh.pick.n.trim().toLowerCase()==n.toLowerCase()?sh.pick.s:sh.k,n,a:Array(12).fill(0),p:Array(12).fill(0)});sh.i=R().length-1}}
- const x=R()[sh.i],old=x.n,wasV=x.a[sh.m]||0;if(n)x.n=n;x.a[sh.m]=v;if(!isNew&&(v!==wasV||isMan(x,sh.m)))setMan(x,sh.m,v);if(srcs){x.src=x.src||{};x.src[sh.m]={r:srcs,x:ex}}else if(x.src){delete x.src[sh.m];if(!Object.keys(x.src).length)delete x.src}x.p[sh.m]=dn?1:0;if(x.end!=null&&ms[ms.length-1]>=x.end&&v)delete x.end;
+ if(sum){sumRow(R()[sh.i],add,ex,srcs,ms,ap,dn);if(sh.ct)applyCat(R()[sh.i],R()[sh.i].s=='in');closeSheet();loanAuto();save();render();return}
+ const x=R()[sh.i],old=x.n,wasV=x.a[sh.m]||0;if(n&&!dup)x.n=n;x.a[sh.m]=v;if(!isNew&&(v!==wasV||isMan(x,sh.m)))setMan(x,sh.m,v);if(srcs){x.src=x.src||{};x.src[sh.m]={r:srcs,x:ex}}else if(x.src){delete x.src[sh.m];if(!Object.keys(x.src).length)delete x.src}x.p[sh.m]=dn?1:0;if(x.end!=null&&ms[ms.length-1]>=x.end&&v)delete x.end;
  if(isNew||ap)x.rep=ap;
- Object.keys(S.y).filter(y=>+y>yr).forEach(y=>{let r=S.y[y].find(z=>z.s==x.s&&z.n==old);if(r&&n)r.n=n;
+ Object.keys(S.y).filter(y=>+y>yr).forEach(y=>{let r=S.y[y].find(z=>z.s==x.s&&z.n==old);if(r&&n&&!dup)r.n=n;
   if(ap){if(!r){r={s:x.s,n:x.n,a:Array(12).fill(0),p:Array(12).fill(0),rep:true};S.y[y].push(r)}for(let k=0;k<12;k++)if(!r.p[k]){r.a[k]=v;if(isMan(x,sh.m))setMan(r,k,v)}delete r.end}});
  if(ap)for(let k=sh.m+1;k<12;k++){if(!x.p[k]){x.a[k]=v;if(isMan(x,sh.m))setMan(x,k,v)}}
  else ms.forEach(k=>{if(k==sh.m)return;x.a[k]=v;if(!isNew||isMan(x,sh.m))setMan(x,k,v)});
- applyCat(x,x.s=='in');
+ if(!dup||sh.ct)applyCat(x,x.s=='in');
  closeSheet();loanAuto();save();render()}
 
 /* ---------- gráficos: librería común ---------- */
@@ -3995,7 +4018,7 @@ document.addEventListener('click',e=>{
  if(d.gtg){const mes=sec=='g'&&tab=='mes',a=gCol(),k=mes?gOk(d.gtg):d.gtg,o=gOpn(),el=t.closest('.gsec,.msec'),cl=el&&el.classList.contains('closed');haptic();if(cl){if(mes)gOpnSet([...o.filter(z=>z!=k),k]);return gColSet(a.filter(z=>z!=k))}if(mes)gOpnSet(o.filter(z=>z!=k));return gColSet([...a.filter(z=>z!=k),k])}
  if(d.gcol){if(sec=='g'&&tab=='mes'){const sfx='@'+ymK(yr,mo),K=['__in','__eg',...new Set(R().map(x=>catOf(x).id))].map(z=>z+sfx),o=gOpn().filter(z=>!z.endsWith(sfx)),c=gCol().filter(z=>!z.endsWith(sfx));gOpnSet(d.gcol=='all'?o:[...o,...K]);return gColSet(d.gcol=='all'?[...c,...K].slice(-400):c)}return gColSet(d.gcol=='all'?[...new Set(R().map(x=>catOf(x).id))]:[])}
  if(d.mjump){const k='__'+d.mjump;gOpnSet([...gOpn().filter(z=>z!=gOk(k)),gOk(k)]);const a=gCol().filter(z=>z!=gOk(k));try{localStorage.setItem('fin-gcol',JSON.stringify(a))}catch(e){}if(MFIL=='pend'){const ss=$('.msec.'+d.mjump);if(!ss||ss.classList.contains('closed')||!ss.querySelector('.row')){MFIL='all';try{localStorage.setItem('fin-mfil','all')}catch(e){}}}render();const el=$('.msec.'+d.mjump);if(el)scrollTo({top:el.getBoundingClientRect().top+scrollY-70,behavior:'smooth'});return}
- if(d.add){const r=sheet(-1,mo,d.add);if(d.addc){const s=$('#scat');if(s&&[...s.options].some(o=>o.value==d.addc))s.value=d.addc}return r}
+ if(d.add){const r=sheet(-1,mo,d.add);if(d.addc){const s=$('#scat');if(s&&[...s.options].some(o=>o.value==d.addc))s.value=d.addc;conDraw();updPrev()}return r}
  if(d.mo!==undefined){mo=+d.mo;if(d.go)tab=d.go;return render()}
  if(d.tab){tab=d.tab;return render()}
  if(d.yr)return yrGo(yr+(+d.yr));
