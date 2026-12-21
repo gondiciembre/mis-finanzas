@@ -1324,3 +1324,30 @@ body{font-variant-numeric:tabular-nums}
 .opsh .btns .pr{background:#0b8043;border-color:#0b8043}.opsh.sell .btns .pr{background:#cf2640;border-color:#cf2640}.opsh .btns .pr.off{opacity:.45}
 .sheet .opbt button{font-size:17px}.opbt .c{background:#0b8043;border-color:#0b8043;color:#fff}.opbt .v{background:#cf2640;border-color:#cf2640;color:#fff}
 .oplk{display:block;margin:12px auto 0;padding:10px 14px;min-height:44px;color:var(--acc);font-size:15px}
+/* ---------- ventanas: un solo estilo (encabezado con ícono, datos claros, una acción principal) ---------- */
+.sheet{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}
+.sheet .shhd{margin-bottom:14px}.sheet .shhd>div{min-width:0;flex:1}.sheet .shhd h2{font-size:22px;line-height:1.2;overflow-wrap:anywhere}.sheet .shhd .m{font:500 15px/1.35 var(--sans);margin:2px 0 0}
+.shic{width:42px;height:42px;border-radius:12px;background:var(--b);display:grid;place-items:center;flex:none;align-self:flex-start}.shic svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sheet label,.sheet .lab,.sheet .sth{font-family:var(--sans)}.sheet .sth,.sheet .csh{font-size:15px;font-weight:600;color:var(--fg);margin:18px 0 6px}
+.sheet .inp,.sheet input[type=text],.sheet select.inp{min-height:48px;min-width:0;font-size:17px;font-weight:600}
+.sheet input[type=date],.sheet input[type=month]{-webkit-appearance:none;appearance:none;text-align:left}.sheet input::-webkit-date-and-time-value{text-align:left}
+.sheet .grid.g2{gap:4px 10px;align-items:end}.sheet .grid.g2>div{min-width:0}
+.sheet .shbig b{font-size:32px;overflow-wrap:anywhere}.sheet .shbig small,.sheet .shbig span{font:500 15px var(--sans)}
+.sheet .stat{font-size:15px;align-items:center}.sheet .stat b{font-size:15px;text-align:right}.sheet .pvl:empty{display:none}
+.sheet .pvl{padding:12px 14px;margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.oppv .pvt{display:block;color:var(--mut);font-size:13px;line-height:1.4}
+.sheet .note{font-size:13px}.sheet .nck input,.sheet .tci input,.sheet .stat input[type=checkbox],.sheet .swr input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+.sheet .nck{align-items:center;min-height:52px}.sheet .nck input{margin-top:0}.sheet label.tci{display:flex;gap:12px;align-items:center;font:500 15px/1.35 var(--sans);color:var(--fg);min-height:44px}
+.sheet .btn{min-height:40px;padding:8px 14px;border-radius:12px;font:600 15px var(--sans)}
+.sheet .btns button{font:600 17px var(--sans);min-height:52px}.sheet .btns .pr{background:#2563eb;border-color:#2563eb;color:#fff}
+.sheet .dl2{min-height:44px;font:500 15px var(--sans);margin-top:12px}
+.sheet .cdet summary{padding:13px 0;align-items:center}
+.dcsh .btns .pr,.opsh .btns .pr{background:#0b8043!important;border-color:#0b8043!important}.opsh.sell .btns .pr{background:#cf2640!important;border-color:#cf2640!important}
+.pks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.pk{display:flex;flex-direction:column;gap:2px;text-align:left;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line2);min-width:0}
+.pk small,.pk span{font-size:13px;color:var(--mut)}.pk b{font-size:17px;overflow-wrap:anywhere}.pk.on{border-color:var(--acc);background:var(--acc-s)}.pk.on small{color:var(--acc);font-weight:600}
+.ckh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 6px}.ckh b{font-size:15px}.ckh small{display:block;font-size:13px;color:var(--mut)}.ckh .btn{flex:none;font-size:13px!important}
+.ckl{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 14px}.ckl .opck{margin:0!important;padding:10px 0}.ckl .opck+.opck{border-top:1px solid var(--line)}
+.opck>span{flex:1;min-width:0}.opck small{display:block}.opck em{font:600 15px var(--sans);text-align:right;flex:none;max-width:45%}
+.lnau{flex-wrap:wrap}.lnau input.inp{flex:none;width:auto!important;padding:8px 12px}
+.sheet .gpi.gcat{display:flex}.sheet .hycl .stat label{font-size:15px;color:var(--fg);margin:0}.sheet .srl .note{padding:0 14px 12px}
+.sheet select.inp{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238090aa' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat calc(100% - 10px) 50%/18px,var(--glass)!important;padding-right:32px;text-overflow:ellipsis}
