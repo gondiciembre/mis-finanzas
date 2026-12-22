@@ -1397,3 +1397,9 @@ body{font-variant-numeric:tabular-nums}
 .tcud{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font:400 13px/1.35 var(--sans);color:var(--mut)}
 .srcx{width:100%;gap:12px;text-align:left;background:var(--acc-s);border-radius:12px;padding:12px;margin:8px 0;border:0}.srcx>span{flex:1;min-width:0}.srcx span b,.srcx small{display:block}.srcx small{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}.srcx>b{flex:none;color:var(--acc)}
 .srcx span b{text-align:left}
+
+/* nuevo concepto: mes y año */
+.shmo{display:flex;align-items:center;gap:4px;margin:4px 0 0;padding:4px;border-radius:12px;background:var(--tint-1)}.shma{flex:none;display:grid;place-items:center;width:44px;height:40px;border-radius:9px;color:var(--acc)}.shma:active{background:var(--line)}.shma:disabled{opacity:.3}
+.shmt{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;color:var(--fg)}.shmt b{font:600 17px var(--sans)}.shmt svg{color:var(--mut)}
+.shmg{padding:10px 0 2px}.shmg[hidden]{display:none}.shmy{display:flex;align-items:center;justify-content:center;gap:18px;margin-bottom:10px}.shmy b{font:700 17px var(--sans);min-width:56px;text-align:center}.shmy .mnb:disabled{opacity:.3}
+.shmm{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.shmm .chip{justify-content:center;text-align:center;min-height:42px}

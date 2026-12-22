@@ -472,7 +472,7 @@ function rowChg(x,isIn){const a=x.a[mo]||0;let p=null;if(mo>0)p=x.a[mo-1];else{c
 function inlineEd(i){const b=document.querySelector(`[data-ied="${i}"]`);if(!b)return;const x=R()[i],v=x.a[mo]||0;const inp=document.createElement('input');inp.className='inp amin';inp.inputMode='decimal';inp.value=v?String(Math.round(v*100)/100).replace('.',','):'';b.replaceWith(inp);inp.focus();inp.select();
  let done=false;const fin=ok=>{if(done)return;done=true;if(ok){const n=retNum(inp.value);if(n!=null&&n!==v){UNDO={s:JSON.stringify(S),at:Date.now()};x.a[mo]=n;setMan(x,mo,n);loanAuto();save();render();toast(isMan(x,mo)?'Monto fijado a mano':'Monto actualizado');return}}render()};
  inp.addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();fin(true)}else if(e.key=='Escape')fin(false)});inp.addEventListener('blur',()=>fin(true))}
-function mfabSheet(){const L=cats();mfn=null;$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><div class="shhd">${shI('plus')}<div><h2>Agregar en ${MESL[mo]}</h2><div class="m">Elegí la categoría</div></div></div>${[['in','Ingresos','Plata que entra',c=>c.t=='i'||c.t=='u'],['eg','Egresos','Gastos e inversiones',c=>c.t=='g'||c.t=='a']].map(([k,t,sub,f])=>`<section class="mfs ${k}"><h3>${t}<small>${sub}</small></h3><div class="mfg">${L.filter(f).map(c=>`<button data-add="${secFor(c,R().map((x,i)=>[x,i]).filter(([x])=>catOf(x).id==c.id))}" data-addc="${esc(c.id)}"><span class="mfi">${catIco(c)}</span><span>${esc(c.n)}</span></button>`).join('')}</div><button class="mfn" data-add="${k=='in'?'in':'gv'}" data-addc="__new">+ Nueva categoría</button></section>`).join('')}<div class="btns"><button data-close="1">Cancelar</button></div></div></div>`}
+function mfabSheet(){yrBack();sh=null;const L=cats();mfn=null;$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><div class="shhd">${shI('plus')}<div><h2>${SHT?'Agregar en '+MESL[SHT.m]+' '+SHT.y:'Agregar en '+MESL[mo]}</h2><div class="m">Elegí la categoría</div></div></div>${[['in','Ingresos','Plata que entra',c=>c.t=='i'||c.t=='u'],['eg','Egresos','Gastos e inversiones',c=>c.t=='g'||c.t=='a']].map(([k,t,sub,f])=>`<section class="mfs ${k}"><h3>${t}<small>${sub}</small></h3><div class="mfg">${L.filter(f).map(c=>`<button data-add="${secFor(c,R().map((x,i)=>[x,i]).filter(([x])=>catOf(x).id==c.id))}" data-addc="${esc(c.id)}"><span class="mfi">${catIco(c)}</span><span>${esc(c.n)}</span></button>`).join('')}</div><button class="mfn" data-add="${k=='in'?'in':'gv'}" data-addc="__new">+ Nueva categoría</button></section>`).join('')}<div class="btns"><button data-close="1">Cancelar</button></div></div></div>`}
 /* deslizar una fila a la derecha la marca pagada */
 (()=>{let r=null,x0=0,y0=0,dx=0,lock=null;document.addEventListener('touchstart',e=>{const row=e.target.closest&&e.target.closest('#app .row[data-sw]');if(!row||e.target.closest('input'))return;r=row;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;lock=null;r.style.transition='none'},{passive:true});
  document.addEventListener('touchmove',e=>{if(!r)return;const X=e.touches[0].clientX-x0,Y=e.touches[0].clientY-y0;if(lock==null&&(Math.abs(X)>8||Math.abs(Y)>8))lock=Math.abs(X)>Math.abs(Y)*1.3&&X>0?'x':'y';if(lock!='x'){return}dx=Math.max(0,Math.min(120,X));r.style.transform=`translateX(${dx}px)`;r.classList.toggle('swk',dx>70)},{passive:true});
@@ -1236,9 +1236,26 @@ function vFlujo(){
  T.forEach((t,m)=>{const st=t.n&&t.pend==0?['Cerrado','c']:t.pend<t.n?['En curso','p']:['Estimado','e'];
   h+=`<button class="fm" data-mo="${m}" data-go="mes"><div><div class="t">${MESL[m]}<span class="st ${st[1]}">${st[0]}</span></div><div class="s">+${short(t.i)} · −${short(t.e)}</div></div><div class="r"><div class="t ${t.i-t.e<0?'neg':'pos'}">${money(t.i-t.e)}</div><div class="s">Saldo ${money(B[m].est)}</div></div></button>`});
  return h+'</div></div>'}
-function sheet(i,m,k,cid){
+/* mes de un concepto nuevo: puede ser cualquiera, también de otro año. Mientras la ventana está abierta "yr" apunta al año elegido
+   (todo lo que calcula la ventana sale de ahí) y YRB guarda el año que se estaba mirando; al cerrar o redibujar la pantalla vuelve */
+let YRB=null,SHT=null,shPY=0;
+const yrBack=()=>{if(YRB!=null){yr=YRB;YRB=null}};
+const shOk=(y,m)=>!!S.y[y]&&m>=0&&m<12;
+function shStep(n){let y=yr,m=sh.m+n;if(m>11){m=0;y++}if(m<0){m=11;y--}shMove(y,m)}
+function shMove(y,m){if(!sh||sh.i>=0||!shOk(y,m))return;const g=q=>($(q)||{}).value,o=sh,st={n:g('#sn'),a:g('#sa'),cn:g('#scatn'),d:$('#sd').checked},box=$('#ov .sheet'),op=$('.smd')&&$('.smd').open;
+ if(YRB==null)YRB=yr;yr=y;SHT={y,m};sheet(-1,m,o.k,g('#scat'),1);$('#ov .sheet').style.animation='none';if($('#ov .ov'))$('#ov .ov').style.animation='none';
+ $('#sn').value=st.n;$('#sa').value=st.a;if($('#scatn'))$('#scatn').value=st.cn||'';$('#sd').checked=st.d&&ymK(y,m)<=NOWK;sh.pick=o.pick;sh.ct=o.ct;if(op)$('.smd').open=true;
+ if(o.mt){sh.mt=1;sh.all=o.all;if(o.all)smAll();else sh.ms=new Set([m])}conDraw();smDraw();srcDraw();updPrev()}
+/* elegir mes y año directo, sin pasar de a uno */
+function shPick(){const el=$('#shmg');if(!el)return;if(!el.hidden){el.hidden=true;return}shPY=yr;shPickDraw();el.hidden=false}
+function shPickDraw(){const el=$('#shmg'),b=(d,l,t)=>`<button type="button" class="mnb" data-shpy="${d}" aria-label="${t}"${S.y[shPY+d]?'':' disabled'}>${l}</button>`;
+ el.innerHTML=`<div class="shmy">${b(-1,'‹','Año anterior')}<b>${shPY}</b>${b(1,'›','Año siguiente')}</div><div class="shmm">${MES.map((n,k)=>`<button type="button" class="chip${shPY==yr&&k==sh.m?' on':''}${ymK(shPY,k)==NOWK?' cur':''}" data-shmk="${k}">${n}</button>`).join('')}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-shst],[data-shpk],[data-shpy],[data-shmk]');if(!b||!sh||!S)return;e.preventDefault();e.stopPropagation();const d=b.dataset;haptic();
+ if(d.shst)shStep(+d.shst);else if(d.shpk)shPick();else if(d.shpy){if(S.y[shPY+(+d.shpy)]){shPY+=+d.shpy;shPickDraw()}}else shMove(shPY,+d.shmk)},true);
+function sheet(i,m,k,cid,mv){
+ if(i<0&&!mv&&SHT){if(YRB==null)YRB=yr;yr=SHT.y;m=SHT.m}
  const x=i>=0?R()[i]:null,inc=(x?x.s:k)=='in',c=x?catOf(x):cid=='__new'?{id:'__new',n:'Nueva categoría',t:inc?'i':'g'}:catById(cid)||catById(CAT_SEC[k])||{id:'',n:SEC[k],t:inc?'i':'g'};sh={i,m,k};if(cid=='__new')sh.ct=1;
- const head=`<div class="shhd">${x?'':`<button type="button" class="shbk" data-mfab="1" aria-label="Volver a elegir la categoría"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>`}${x||c.id=='__new'?shI(inc?'inc':'out'):`<span class="mfi shci${inc?'':' eg'}">${catIco(c)}</span>`}<div><h2>${x?esc(x.n):'Nuevo concepto'}</h2><div class="m">${MESL[m]} ${yr} · ${inc?'Ingresos':'Egresos'} · ${esc(c.n)}</div></div></div>`;
+ const head=`<div class="shhd">${x?'':`<button type="button" class="shbk" data-mfab="1" aria-label="Volver a elegir la categoría"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>`}${x||c.id=='__new'?shI(inc?'inc':'out'):`<span class="mfi shci${inc?'':' eg'}">${catIco(c)}</span>`}<div><h2>${x?esc(x.n):'Nuevo concepto'}</h2><div class="m">${x?MESL[m]+' '+yr+' · ':''}${inc?'Ingresos':'Egresos'} · ${esc(c.n)}</div></div></div>${x?'':(()=>{const a=(n,l,t)=>{const q=m+n,ok=q>11?S.y[yr+1]:q<0?S.y[yr-1]:1;return`<button type="button" class="shma" data-shst="${n}" aria-label="${t}"${ok?'':' disabled'}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${l}"/></svg></button>`};return`<div class="shmo">${a(-1,'M15 5l-7 7 7 7','Mes anterior')}<button type="button" class="shmt" data-shpk="1" aria-label="Elegir mes y año"><b>${MESL[m]} ${yr}</b><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>${a(1,'M9 5l7 7-7 7','Mes siguiente')}</div><div id="shmg" class="shmg" hidden></div>`})()}`;
  const amt=(()=>{const isInv=c.t=='a';sh.src=null;const inp=(v,l)=>`<label for="sa" id="salab">${l}</label><input type="text" class="samt" id="sa" inputmode="decimal" autocomplete="off" value="${v}" placeholder="0">`;if(!isInv)return inp(x&&x.a[m]?x.a[m]:'','Monto ARS');
   const cur=x&&x.src&&x.src[m],sel=cur?cur.r.slice():[],ins=R().filter(z=>z.s=='in'&&((z.a[m]||0)>0||sel.includes(z.n)));sh.src=sel;
   return inp(cur?(cur.x||''):(x&&x.a[m]?x.a[m]:''),sel.length?'Monto adicional ARS':'Monto ARS')+`
@@ -1248,7 +1265,7 @@ function sheet(i,m,k,cid){
  <label for="sn">Concepto</label>${x?'':'<div id="scon"></div>'}<input type="text" id="sn" autocomplete="off" value="${x?esc(x.n):''}" placeholder="${x?'Nombre':'Escribí un nombre nuevo'}">${x?'':'<div id="sdup"></div>'}
  ${amt}${x?catSelect(x,inc):''}
  <div class="sgrp"><div class="swr"><label for="sd">${inc?'Ya lo cobré':'Ya lo pagué'}</label><input type="checkbox" id="sd" ${x&&x.p[m]?'checked':''}></div>
- <details class="smd"><summary><span>Meses</span><b id="smsum"></b><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div id="smon"></div></details></div>
+ <details class="smd"><summary><span>${x?'Meses':'Se repite'}</span><b id="smsum"></b><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div id="smon"></div></details></div>
  <div class="prev" id="prev" aria-live="polite"></div>
  ${x&&isMan(x,m)?`<div class="note" style="margin-top:8px">Este monto lo fijaste a mano. <button class="spl-l" style="display:inline;margin:0" data-unman="1">Volver al valor automático</button></div>`:''}
  ${x?`<button class="dl2" data-del="1">Eliminar desde ${MESL[m].toLowerCase()} en adelante</button><div class="note" style="text-align:center;margin-top:0">Los meses anteriores quedan en el historial.</div>`:''}
@@ -1261,7 +1278,7 @@ function sheet(i,m,k,cid){
 const VARCAT=['aho','ext','uso'],isVarRow=x=>!autoRow({...x,src:null})&&(x.rep===false||VARCAT.includes(catOf(x).id)),conKey=n=>String(n||'').trim().toLowerCase();
 function conList(cid,inc,m){const seen=new Set(),A=[],B=[],ok=(x,y)=>x.n&&(x.s=='in')==inc&&catOf(x).id==cid&&!(y==yr&&x.end!=null&&m>=x.end)&&!seen.has(conKey(x.n));
  R().forEach(x=>{if(ok(x,yr)&&x.a[m]>0){seen.add(conKey(x.n));A.push({n:x.n,s:x.s,v:x.a[m]})}});A.sort((a,b)=>b.v-a.v);
- [yr,yr-1].forEach(y=>(S.y[y]||[]).forEach(x=>{if(!ok(x,y)||!isVarRow(x))return;if(y!=yr&&R().some(z=>conKey(z.n)==conKey(x.n)&&(z.s=='in')==inc))return;seen.add(conKey(x.n));
+ [...new Set([yr,yr-1,NOWM().y])].filter(y=>y<=yr).forEach(y=>(S.y[y]||[]).forEach(x=>{if(!ok(x,y)||!isVarRow(x))return;if(y!=yr&&R().some(z=>conKey(z.n)==conKey(x.n)&&(z.s=='in')==inc))return;seen.add(conKey(x.n));
   let l=-1;for(let k=11;k>=0;k--)if(x.a[k]&&(y<yr||k<=m)){l=y*12+k;break}B.push({n:x.n,s:x.s,l})}));
  return[...A,...B.sort((a,b)=>b.l-a.l)]}
 /* fila que ya existe con ese nombre (al agregar un concepto) */
@@ -1269,7 +1286,7 @@ function shMatch(){if(!sh||sh.i>=0)return null;const n=conKey(($('#sn')||{}).val
 /* meses propuestos: solo este si el concepto ya existe o es variable; todos si es nuevo y fijo. Si tocaste los meses, no se cambia */
 function shAuto(){if(!sh||sh.i>=0)return;const x=shMatch(),had=x?x.a[sh.m]||0:0,key=x?conKey(x.n)+'|'+sh.m:'';
  if(key!==sh.mk){sh.mk=key;sh.sum=had>0;if(x)$('#sd').checked=!!(had&&x.p[sh.m])}
- if(!sh.mt){const c=($('#scat')||{}).value,all=!x&&!VARCAT.includes(c)&&!sh.pick&&!(sh.src&&sh.src.length);if(all!=sh.all){sh.all=all;if(all)smAll();else sh.ms=new Set([sh.base]);smDraw()}}
+ if(!sh.mt){const c=($('#scat')||{}).value,all=!x&&!SHT&&!VARCAT.includes(c)&&!sh.pick&&!(sh.src&&sh.src.length);if(all!=sh.all){sh.all=all;if(all)smAll();else sh.ms=new Set([sh.base]);smDraw()}}
  const el=$('#sdup');if(el)el.innerHTML=had?`<div class="sdup"><span>${esc(x.n)} ya tiene <b>${money(had)}</b> en ${MESL[sh.m].toLowerCase()}</span><div class="chipr"><button type="button" class="opt${sh.sum?' on':''}" data-shsum="1">Sumar</button><button type="button" class="opt${sh.sum?'':' on'}" data-shsum="0">Reemplazar</button></div>${sh.sum&&srcTotal()?`<span>Queda en <b>${money(had+shAdd(x))}</b></span>`:''}</div>`:''}
 /* lo que se suma: un ingreso que ya estaba incluido ese mes no se cuenta dos veces */
 function shAdd(x){let v=srcTotal();const o=x&&x.src&&x.src[sh.m];if(o&&sh.src)sh.src.forEach(n=>{if(o.r.includes(n)){const z=R().find(q=>q.s=='in'&&q.n==n);v-=z?z.a[sh.m]||0:0}});return v}
@@ -1293,7 +1310,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  if(b.dataset.small){if(!sh.all){if(!x&&sh.ms.size)sh.base=Math.min(...sh.ms);sh.all=true;smAll()}else{sh.all=false;sh.ms=new Set([sh.base])}}
  else{const k=+b.dataset.smk;if(x&&k==sh.base)return;sh.all=false;sh.ms.has(k)?sh.ms.delete(k):sh.ms.add(k)}
  if(sh.src&&sh.src.length&&sh.ms.size>1){sh.all=false;sh.ms=new Set([sh.base]);toast('Con ingresos sumados se carga solo en '+MESL[sh.base].toLowerCase())}
- if(!x&&sh.ms.size){sh.base=Math.min(...sh.ms);sh.m=sh.base}smDraw();conDraw();updPrev()},true);
+ if(!x&&sh.ms.size){sh.base=Math.min(...sh.ms);sh.m=sh.base;const t=$('.shmt b');if(t)t.textContent=MESL[sh.m]+' '+yr;if(YRB!=null||SHT)SHT={y:yr,m:sh.m}}smDraw();conDraw();updPrev()},true);
 function srcTotal(){const ex=parse($('#sa').value)||0;if(!sh||!sh.src||!sh.src.length)return ex;let s=ex;document.querySelectorAll('.srcc.on').forEach(b=>s+=+b.dataset.v||0);return s}
 function srcDraw(){const el=$('#srct');if(!el)return;const n=sh.src?sh.src.length:0,l=$('#salab');if(l)l.textContent=n?'Monto adicional ARS':'Monto ARS';el.innerHTML=n?`Total a invertir: <b>${money(srcTotal())}</b> · ${n} ingreso${n>1?'s':''}${parse($('#sa').value)?' + adicional':''}`:''}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-srcpick]');if(!b)return;e.preventDefault();e.stopPropagation();const n=b.dataset.srcpick;b.classList.toggle('on');sh.src=sh.src||[];sh.src=b.classList.contains('on')?[...sh.src,n]:sh.src.filter(z=>z!=n);if(sh.src.length&&sh.ms){sh.all=false;sh.ms=new Set([sh.base]);smDraw()}srcDraw();shAuto();updPrev()},true);
@@ -1301,23 +1318,24 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id=='sa'&&sh&&sh.src
 function updPrev(){const el=$('#prev');if(!el||!sh)return;const x=sh.i>=0?R()[sh.i]:shMatch(),isIn=(x?x.s:sh.k)=='in',m=sh.m,old=x?(x.a[m]||0):0,v=sh.sum?old+shAdd(x):srcTotal(),oldPaid=x?!!x.p[m]:false,paid=$('#sd').checked,sg=isIn?1:-1;
  const t=tot(m),r0=t.i-t.e,r1=r0+sg*(v-old),b0=bal(m).real,bNow=b0-sg*(oldPaid?old:0),b1=bNow+sg*v,bAfter=paid?b1:bNow;
  const cl=n=>n<0?'neg':'pos',arrow=(a,b)=>a===b?`<b class="${cl(b)}">${money(b)}</b>`:`<span class="mutc">${money(a)}</span> → <b class="${cl(b)}">${money(b)}</b>`;
+ if(ymK(yr,m)>NOWK&&!paid){const e0=bal(m).est,e1=e0+sg*(v-old);el.innerHTML=`<div class="pr1"><span>Estimado a fin de ${MESL[m].toLowerCase()} ${yr}</span><span>${arrow(e0,e1)}</span></div>`;return}
  el.innerHTML=`<div class="pr1"><span>En el banco ${paid?'después de '+(isIn?'cobrarlo':'pagarlo'):'hoy'}</span><span>${arrow(b0,bAfter)}</span></div>
  ${!paid&&v?`<div class="pr1 s"><span>Si lo ${isIn?'cobrás':'pagás'} ahora</span><span><b class="${cl(b1)}">${money(b1)}</b></span></div>`:''}
  ${!isIn&&!paid&&v&&b1<0?`<div class="prw">No te alcanza con lo que tenés en el banco: faltan ${money(-b1)}.</div>`:''}`}
 document.addEventListener('input',e=>{if(e.target&&e.target.id=='sa'){shAuto();updPrev()}});
 document.addEventListener('change',e=>{if(e.target&&e.target.id=='sd')updPrev();});
-function closeSheet(){const ae=document.activeElement;if(ae&&ae!==document.body&&ae.blur)ae.blur();$('#ov').innerHTML='';sh=null;mfn=null}
+function closeSheet(){const ae=document.activeElement;if(ae&&ae!==document.body&&ae.blur)ae.blur();$('#ov').innerHTML='';sh=null;mfn=null;yrBack();SHT=null}
 /* sumar a un concepto que ya tiene monto: se agrega a cada mes elegido, sin tocar los demás */
 function sumRow(x,add,ex,srcs,ms,ap,dn){const m0=sh.m,o=x.src&&x.src[m0],had=x.a[m0]||0,put=(r,k)=>{const v=(r.a[k]||0)+add;r.a[k]=v;setMan(r,k,v)};
  if(srcs||o){x.src=x.src||{};x.src[m0]={r:[...new Set([...(o?o.r:[]),...(srcs||[])])],x:(o?o.x||0:had)+ex}}
  (ap?[...Array(12).keys()].filter(k=>k==m0||(k>m0&&!x.p[k])):ms).forEach(k=>put(x,k));x.p[m0]=dn?1:0;if(x.end!=null&&ms[ms.length-1]>=x.end)delete x.end;
  if(ap)Object.keys(S.y).filter(y=>+y>yr).forEach(y=>{const r=S.y[y].find(z=>z.s==x.s&&z.n==x.n);if(r)for(let k=0;k<12;k++)if(!r.p[k])put(r,k)})}
-function saveSheet(){
+function saveSheet(){const far=sh&&sh.i<0&&(YRB!=null&&YRB!=yr||sh.m!=mo),wh=()=>{if(far)toast('Guardado en '+whT)};let whT='';
  const n=$('#sn').value.trim(),dup=shMatch(),sum=!!(dup&&sh.sum),add=sum?shAdd(dup):0,ex=parse($('#sa').value)||0;if(sum&&!add)return toast('Poné cuánto querés sumar');const srcs=sh.src&&sh.src.length?sh.src.slice():null,v=srcs?srcTotal():parse($('#sa').value),dn=$('#sd').checked,ms=[...(sh.ms||[sh.m])].sort((a,b)=>a-b),ap=sh.all&&!srcs;
  if(!ms.length)return toast('Elegí al menos un mes');let isNew=sh.i<0;if(isNew&&$('#scat').value=='__new'&&!$('#scatn').value.trim())return toast('Poné el nombre de la categoría');
  if(isNew){if(!n)return toast('Poné el nombre del concepto');sh.m=ms[0];const j=dup?R().indexOf(dup):-1;
   if(j>=0){sh.i=j;isNew=false}else{R().push({s:sh.pick&&sh.pick.n.trim().toLowerCase()==n.toLowerCase()?sh.pick.s:sh.k,n,a:Array(12).fill(0),p:Array(12).fill(0)});sh.i=R().length-1}}
- if(sum){sumRow(R()[sh.i],add,ex,srcs,ms,ap,dn);if(sh.ct)applyCat(R()[sh.i],R()[sh.i].s=='in');closeSheet();loanAuto();save();render();return}
+ if(sum){sumRow(R()[sh.i],add,ex,srcs,ms,ap,dn);if(sh.ct)applyCat(R()[sh.i],R()[sh.i].s=='in');whT=MESL[ms[0]].toLowerCase()+' '+yr;closeSheet();loanAuto();save();render();wh();return}
  const x=R()[sh.i],old=x.n,wasV=x.a[sh.m]||0;if(n&&!dup)x.n=n;x.a[sh.m]=v;if(!isNew&&(v!==wasV||isMan(x,sh.m)))setMan(x,sh.m,v);if(srcs){x.src=x.src||{};x.src[sh.m]={r:srcs,x:ex}}else if(x.src){delete x.src[sh.m];if(!Object.keys(x.src).length)delete x.src}x.p[sh.m]=dn?1:0;if(x.end!=null&&ms[ms.length-1]>=x.end&&v)delete x.end;
  if(isNew||ap)x.rep=ap;
  Object.keys(S.y).filter(y=>+y>yr).forEach(y=>{let r=S.y[y].find(z=>z.s==x.s&&z.n==old);if(r&&n&&!dup)r.n=n;
@@ -1325,7 +1343,7 @@ function saveSheet(){
  if(ap)for(let k=sh.m+1;k<12;k++){if(!x.p[k]){x.a[k]=v;if(isMan(x,sh.m))setMan(x,k,v)}}
  else ms.forEach(k=>{if(k==sh.m)return;x.a[k]=v;if(!isNew||isMan(x,sh.m))setMan(x,k,v)});
  if(!dup||sh.ct)applyCat(x,x.s=='in');
- closeSheet();loanAuto();save();render()}
+ whT=MESL[ms[0]].toLowerCase()+' '+yr;closeSheet();loanAuto();save();render();wh()}
 
 /* ---------- gráficos: librería común ---------- */
 let GID=0;
@@ -3936,7 +3954,7 @@ let lastView='',SCR={};
 let NAVH=[],NAVK=null,NAVB=false;
 function navTrack(){const k=sec+'|'+(sec=='g'?tab:'');if(NAVK&&k!=NAVK&&!NAVB){NAVH.push(NAVK);if(NAVH.length>30)NAVH.shift()}NAVB=false;NAVK=k}
 function navBack(){while(NAVH.length){const k=NAVH.pop();if(k==NAVK)continue;const [sc,tb]=k.split('|');NAVB=true;sec=sc;if(tb)tab=tb;try{localStorage.setItem('gastos-sec',sec)}catch(x){}hideTip();render();scrollTo(0,0);const a=$('#app');a.classList.remove('sw-l','sw-r');void a.offsetWidth;a.classList.add('sw-r');return true}return false}
-function render(){atEnd();/* escribiendo en el convertidor: no rehacer la pantalla (se iría el foco y el teclado); solo recalcular y dejar el render para cuando sale del campo */{const ae=document.activeElement;if(sec=='d'&&ae&&ae.id=='cnva'&&lastView==sec+'|'+tab&&!$('#ov').innerHTML){const o=$('#cnvo');if(o)o.innerHTML=cnvRows();render.pend=1;return}}render.pend=0;navTrack();document.body.dataset.view=sec;prfApply();drawEye();setTimeout(()=>{setHH();const g=$('#gtabs'),o=g&&g.querySelector('.on');if(o&&g.scrollWidth>g.clientWidth+2){const x=g.scrollLeft+o.getBoundingClientRect().left-g.getBoundingClientRect().left-(g.clientWidth-o.offsetWidth)/2;g.scrollLeft=Math.max(0,x)}},0);badgeSet();{const v=sec+'|'+tab,a=$('#app');if(a&&v!=lastView){const [ps,pt]=lastView.split('|'),push=sec=='g'&&GSUB.includes(tab)&&ps=='g'&&pt=='gest',pop=sec=='g'&&tab=='gest'&&ps=='g'&&GSUB.includes(pt),an=push?'sw-l':pop?'sw-r':'vin';if(lastView){a.classList.remove('vin','sw-l','sw-r');void a.offsetWidth;a.classList.add(an)}SCR[lastView]=scrollY;if(push)SCR[v]=0;const back=SCR[v];if(back>0)setTimeout(()=>{if(sec+'|'+tab==v)scrollTo(0,back)},40);lastView=v;a.classList.add('enter');clearTimeout(render.et);render.et=setTimeout(()=>a.classList.remove('enter'),400)}}if(S&&S.y&&sec=='g')try{loanAuto()}catch(e){}
+function render(){if(YRB!=null){const t=yr,b=YRB;yr=b;YRB=null;try{render()}finally{if($('#ov .scsh')){yr=t;YRB=b}}return}atEnd();/* escribiendo en el convertidor: no rehacer la pantalla (se iría el foco y el teclado); solo recalcular y dejar el render para cuando sale del campo */{const ae=document.activeElement;if(sec=='d'&&ae&&ae.id=='cnva'&&lastView==sec+'|'+tab&&!$('#ov').innerHTML){const o=$('#cnvo');if(o)o.innerHTML=cnvRows();render.pend=1;return}}render.pend=0;navTrack();document.body.dataset.view=sec;prfApply();drawEye();setTimeout(()=>{setHH();const g=$('#gtabs'),o=g&&g.querySelector('.on');if(o&&g.scrollWidth>g.clientWidth+2){const x=g.scrollLeft+o.getBoundingClientRect().left-g.getBoundingClientRect().left-(g.clientWidth-o.offsetWidth)/2;g.scrollLeft=Math.max(0,x)}},0);badgeSet();{const v=sec+'|'+tab,a=$('#app');if(a&&v!=lastView){const [ps,pt]=lastView.split('|'),push=sec=='g'&&GSUB.includes(tab)&&ps=='g'&&pt=='gest',pop=sec=='g'&&tab=='gest'&&ps=='g'&&GSUB.includes(pt),an=push?'sw-l':pop?'sw-r':'vin';if(lastView){a.classList.remove('vin','sw-l','sw-r');void a.offsetWidth;a.classList.add(an)}SCR[lastView]=scrollY;if(push)SCR[v]=0;const back=SCR[v];if(back>0)setTimeout(()=>{if(sec+'|'+tab==v)scrollTo(0,back)},40);lastView=v;a.classList.add('enter');clearTimeout(render.et);render.et=setTimeout(()=>a.classList.remove('enter'),400)}}if(S&&S.y&&sec=='g')try{loanAuto()}catch(e){}
  {const tt=sec=='g'&&isGest()?['Gestión',tab=='gest'?'Gestión':((GSUBL.find(x=>x[0]==(tab=='sus'?'fij':tab))||[0,'Gestión'])[1])]:TT[sec];$('#eb').textContent=tt[0];$('#ht').textContent=tt[1]}stRender();
  const g=sec=='g';$('#yrw').hidden=true;$('#tabs').hidden=!g||isGest();$('#mch').hidden=$('#ypr').hidden=true;
  const gr=grpOf(sec);{const B=[...document.querySelectorAll('#nav>button')];B.forEach(b=>b.classList.toggle('on',b.dataset.grp==gr));$('#nav').style.setProperty('--i',Math.max(0,B.findIndex(b=>b.dataset.grp==gr)));$('#nav').style.setProperty('--n',B.length)}
