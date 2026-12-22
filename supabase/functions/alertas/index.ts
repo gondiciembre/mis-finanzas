@@ -112,30 +112,34 @@ function rentAt(S: Any, C: Any, k: string) { if (k < C.start || (C.end && k > C.
 
 // ---------- reglas ----------
 type Alert = { key: string; cat: string; title: string; body: string; tag?: string; url?: string };
-const DEF = { on: { mv: true, fx: true, uva: true, cob: true, cobh: true, ont: true, rot: true, crd: true, res: true, tc: true, bill: true, ma: true }, mv: 5, pm: 2, fx: 2, tir: 0.5, conc: 20, liq: 10, priv: true };
+const DEF = { on: { mv: true, fx: true, uva: true, cob: true, cobh: true, ont: true, rot: true, crd: true, res: true, tc: true, bill: true, ma: true, gas: true }, mv: 5, pm: 2, fx: 2, tir: 0.5, conc: 20, liq: 10, priv: true };
 function rules(S: Any, cfg: Any, M: Any, st: Any): Alert[] {
   const A: Alert[] = [], now = nowART(), today = dISO(now), hh = now.getUTCHours() + now.getUTCMinutes() / 60, wd = now.getUTCDay(), mkt = wd >= 1 && wd <= 5 && hh >= 11 && hh <= 17.2;
   const on = { ...DEF.on, ...(cfg.on || {}) }, priv = cfg.priv !== false, money = (n: number) => priv ? "" : " (US$ " + nf(Math.round(n)) + ")", ars = (n: number) => priv ? "" : " · $ " + nf(Math.round(n));
   const I = S.inv;
-  // 1) subas / bajas abruptas
+  // 1) subas / bajas abruptas: CEDEARs y RSU avisan en el momento (para tomar ganancias); bonos, ONs y el total van al resumen del cierre
   if (I && on.mv && mkt && M.ok) {
     const P = portfolio(I, M), th = +cfg.mv || DEF.mv;
-    P.items.forEach((x: Any) => { if (x.c == null || !x.live || x.v < 50) return; const lv = Math.floor(Math.abs(x.c) / th); if (lv < 1) return;
+    P.items.forEach((x: Any) => { if (x.k != "ced" || x.c == null || !x.live || x.v < 50) return; const lv = Math.floor(Math.abs(x.c) / th); if (lv < 1) return;
       A.push({ key: `mv:${x.t}:${today}:${x.c > 0 ? "u" : "d"}${lv}`, cat: "mv", title: `${x.c > 0 ? "▲" : "▼"} ${x.raw} ${pc(x.c)} hoy`, body: `${x.c > 0 ? "Suba" : "Baja"} fuerte en tu posición${money(x.v - x.v / (1 + x.c / 100))}. Revisá si querés tomar ganancia o promediar.`, tag: "mv-" + x.raw, url: "#cartera" }); });
-    const dp = P.T ? P.D / (P.T - P.D) * 100 : 0, tp = +cfg.pm || DEF.pm, lv = Math.floor(Math.abs(dp) / tp);
-    if (lv >= 1) A.push({ key: `pm:${today}:${dp > 0 ? "u" : "d"}${lv}`, cat: "mv", title: `Tu cartera ${pc(dp)} hoy`, body: `Movimiento fuerte del día${money(P.D)}.`, tag: "pm", url: "#cartera" });
     const tk = I.rsu && I.rsu.tk, x = tk ? M.us[tk] : null; if (x && x[1] != null && Math.abs(x[1]) >= th && I.rsu) A.push({ key: `xom:${today}:${x[1] > 0 ? "u" : "d"}`, cat: "mv", title: `${tk} ${pc(x[1])} hoy`, body: `Tus RSU${I.rsu.co ? " de " + I.rsu.co : ""} se movieron fuerte. Precio US$ ${nf(x[0], 2)}.`, tag: "xom", url: "#rsu" });
   }
-  // 1b) TIR de tus ONs: aviso si se mueve fuerte en el día (contra el cierre del día hábil anterior)
+  // 1b) TIR de tus ONs: durante la rueda se sigue contra el cierre del día hábil anterior; se avisa una sola vez, en el resumen del cierre
   if (I && on.ont && mkt && M.ok) {
-    st.tir = st.tir || {}; const th = +cfg.tir || DEF.tir;
+    st.tir = st.tir || {};
     (I.pos || []).filter((h: Any) => h.k == "on").forEach((h: Any) => {
       const q = M.usd[dtk(h)]; if (!q || !q[0]) return; const y = yieldOf(q[0], onFlowsOf(I, h, M, today), today); if (y == null) return;
       const s0 = st.tir[h.t]; if (!s0 || s0.d != today) st.tir[h.t] = { d: today, b: s0 ? s0.v : y, v: y }; else s0.v = y;
-      const dv = y - st.tir[h.t].b, lv = Math.floor(Math.abs(dv) / th + 1e-9); if (lv < 1) return;
-      A.push({ key: `tir:${h.t}:${today}:${dv > 0 ? "u" : "d"}${lv}`, cat: "ont", title: `${dtk(h)}: TIR ${nf(y, 2)}% (${dv > 0 ? "+" : "−"}${nf(Math.abs(dv), 2)} pp hoy)`,
-        body: dv > 0 ? `Bajó el precio a US$ ${nf(q[0], 2)} y ahora rinde más. Puede ser momento de sumar.` : `Subió el precio a US$ ${nf(q[0], 2)} y ahora rinde menos. Evaluá si conviene rotar.`, tag: "tir-" + h.t, url: "#ons" });
     });
+  }
+  // 1b') resumen del cierre: un solo aviso por día hábil, después de la rueda
+  if (I && (on.ont || on.mv) && M.ok && wd >= 1 && wd <= 5 && hh > 17.2 && hh < 21 && st.dig != today) {
+    st.dig = today; const up: string[] = [], P = portfolio(I, M), th = +cfg.mv || DEF.mv, tt = +cfg.tir || DEF.tir;
+    const dp = P.T ? P.D / (P.T - P.D) * 100 : 0; if (on.mv && Math.abs(dp) >= (+cfg.pm || DEF.pm)) up.push(`Cartera ${pc(dp)}${money(P.D)}`);
+    if (on.mv) P.items.filter((x: Any) => x.k != "ced" && x.c != null && x.live && x.v >= 50 && Math.abs(x.c) >= th).sort((a: Any, b: Any) => Math.abs(b.c) - Math.abs(a.c)).forEach((x: Any) => up.push(`${x.raw} ${pc(x.c)}`));
+    if (on.ont) (I.pos || []).filter((h: Any) => h.k == "on").map((h: Any) => ({ h, z: (st.tir || {})[h.t] })).filter((o: Any) => o.z && o.z.d == today && Math.abs(o.z.v - o.z.b) >= tt - 1e-9)
+      .sort((a: Any, b: Any) => Math.abs(b.z.v - b.z.b) - Math.abs(a.z.v - a.z.b)).forEach((o: Any) => { const dv = o.z.v - o.z.b; up.push(`${dtk(o.h)} TIR ${nf(o.z.v, 2)}% (${dv > 0 ? "+" : "−"}${nf(Math.abs(dv), 2)} pp)`); });
+    if (up.length) A.push({ key: `dig:${today}`, cat: "ont", title: "Cierre del día: bonos y ONs", body: up.join(" · ") + ".", tag: "dig", url: "#cartera" });
   }
   // 1c) cobros del día: renta, amortización, cupones y vestings que se acreditan hoy
   if (I && on.cobh && hh >= 10) {
@@ -185,6 +189,20 @@ function rules(S: Any, cfg: Any, M: Any, st: Any): Alert[] {
     }
   }
 
+  // 6) gastos fuera de lo normal: pagados este mes, contra la mediana de los últimos 6 meses con monto. Cada uno avisa una vez por mes
+  if (on.gas && hh >= 9 && hh < 22 && S.y) {
+    const y = +today.slice(0, 4), m = +today.slice(5, 7) - 1, k = today.slice(0, 7), seen = st.gas && st.gas.k == k ? st.gas.n : [], L: Any[] = [];
+    (S.y[y] || []).forEach((x: Any) => {
+      const a = x.a && x.a[m]; if (!a || !(x.p && x.p[m]) || x.s == "in" || x.s == "iv" || x.c == "aho" || x.rep === false || seen.includes(x.n) || (x.end != null && m >= x.end)) return;
+      if (x.dom && (m == 5 || m == 6 || m == 11)) return; // aguinaldo del personal
+      const h: number[] = []; for (let i = 1; i <= 12 && h.length < 6; i++) { const q = mAdd(k, -i), z = +q.slice(0, 4) == y ? x : (S.y[q.slice(0, 4)] || []).find((w: Any) => w.n == x.n && w.s == x.s), v = z && z.a && z.a[+q.slice(5, 7) - 1]; if (v > 0) h.push(v); }
+      if (h.length < 3) return; h.sort((p, q) => p - q); const md = h.length % 2 ? h[(h.length - 1) / 2] : (h[h.length / 2 - 1] + h[h.length / 2]) / 2;
+      if (a / md >= 1.4 && a - md >= 80000) L.push({ n: x.n, p: (a / md - 1) * 100, a, md });
+    });
+    if (L.length) { L.sort((p, q) => (q.a - q.md) - (p.a - p.md)); st.gas = { k, n: [...seen, ...L.map((z) => z.n)] };
+      A.push({ key: `gas:${k}:${L.map((z) => z.n).join("|").slice(0, 80)}`, cat: "gas", title: L.length == 1 ? `${L[0].n}: más alto que lo normal` : `${L.length} gastos más altos que lo normal`,
+        body: L.slice(0, 5).map((z) => `${L.length == 1 ? "" : z.n + " "}+${nf(z.p, 0)}%${priv ? "" : ` ($ ${nf(Math.round(z.a))} contra $ ${nf(Math.round(z.md))})`}`).join(" · ") + (L.length == 1 ? " contra tus últimos meses." : ". Comparados con tus últimos meses."), tag: "gas", url: "#gastos" }); }
+  }
   // 7) resumen del mes: el día 1 (o hasta el 3 si no se pudo antes), desde las 9
   if (on.res && ((+today.slice(8, 10) <= 3 && hh >= 9) || st.forceRes)) {
     const MESL = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -312,7 +330,7 @@ async function sendTo(uid: string, push: Any, list: Alert[], keys: Any) {
   await SB.from("docs").upsert({ user_id: uid, id: "alerts", data: { items, u: Date.now() }, updated_at: new Date().toISOString() }, { onConflict: "user_id,id" });
 }
 
-const FNVER = "2026-12-12";
+const FNVER = "2026-12-21";
 // ---------- Agua (Debitia): el 1° de cada mes lee el total de la cuenta y lo deja en el doc "agua" ----------
 async function aguaRun(uid: string, led: Any, force = false) {
   const A = led && led.agua; if (!A || !A.url || !/^https:\/\/[a-z0-9.-]*debitia\.com\//i.test(A.url)) return null;
