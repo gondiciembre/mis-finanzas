@@ -199,7 +199,7 @@ function msumAuto(){const nm=NOWM();let ch=false;S.msum=S.msum||{};
   if(k==-1&&old&&old.fin)continue; // un mes cerrado y ya resumido no se recalcula
   if(k==-1&&+TODAY.slice(8,10)>=3)v.fin=1;
   const sk=o=>o?JSON.stringify(Object.keys(o).filter(k=>k!='mep').sort().map(k=>[k,o[k]])):'';if(sk(old)!=sk(v)){S.msum[key]=v;ch=true}}
- Object.keys(S.msum).sort().slice(0,-14).forEach(k=>{delete S.msum[k];ch=true});return ch}
+ return ch}
 /* ---------- valores editados a mano: ninguna estimación automática los pisa ---------- */
 function autoRow(x){try{return!!(x.ipc||x.tc||x.bl||x.uva||x.alq||x.dom||x.pat||x.bil||x.src||x.fxo||x.rsu||x.sac||x.n==payRow()||x.n==SAC_CFG.row||x.n==aguaRow()||RSUV().includes(x.n)||x.n==RSU_ROWS.d.n)}catch(e){return false}}
 const isMan=(x,m)=>!!(x&&x.man&&x.man[m]!=null);
@@ -490,9 +490,29 @@ const TCAT=[['super','Súper y almacén','#2e7d5b',/CARREFOUR|COTO|JUMBO|DISCO\b
 const TCATX={id:'otros',n:'Otros',c:'#888780'};
 const tcKey=t=>String(t||'').toUpperCase().replace(/^MERPAGO\*|^MP \*|^DLO\*|^PAYU\*/,'').replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim().split(' ').slice(0,2).join(' ');
 function tcCatOf(it){const k=tcKey(it.t),o=S.tcat&&S.tcat[k];if(o)return TCAT.find(c=>c[0]==o)?{id:o,n:TCAT.find(c=>c[0]==o)[1],c:TCAT.find(c=>c[0]==o)[2]}:TCATX;const m=TCAT.find(c=>c[3].test(it.t));return m?{id:m[0],n:m[1],c:m[2]}:TCATX}
-function tcSpend(k){const out=[];try{tcCfg().cards.forEach(C=>{const L=(S.tc.res&&S.tc.res[C.id])||[],R=L.find(r=>r.vto&&r.vto.slice(0,7)==k);if(!R||!R.items||!R.items.length)return;const m=R.mep||mepE();
- R.items.forEach(it=>{const a=(it.ars||0)+(it.usd||0)*m;if(!a)return;out.push({t:it.t,a,card:C.n,c:tcCatOf(it),cu:it.c})})})}catch(e){}return out}
-function tcSpendSheet(k){const L=tcSpend(k);if(!L.length)return toast('Subí el resumen de '+MESL[+k.slice(5,7)-1].toLowerCase()+' para ver en qué gastaste');
+/* Detalle de consumos: se guarda para siempre. Los 2 últimos resúmenes de cada tarjeta lo llevan adentro; el de los anteriores
+   va a un registro propio en Supabase (docs id "tcd:tarjeta:vencimiento") para que el archivo principal no crezca.
+   Se saca del principal SOLO después de releer el registro y ver que está completo; si algo falla queda donde estaba y se reintenta. */
+const TCD={},tcdId=(c,v)=>'tcd:'+c+':'+v;let tcArchBusy=false;
+async function tcArch(){if(tcArchBusy||!SB||!SESSION||SESSION.offline||!S||!S.tc||!S.tc.res)return;tcArchBusy=true;let ch=false;
+ try{const J=[];Object.keys(S.tc.res).forEach(c=>{const L=S.tc.res[c]||[];L.forEach((x,i)=>{if(i<L.length-2&&x.vto&&(x.items||[]).length)J.push([c,x.vto,cp(x.items)])})});
+  for(const [c,v,items] of J){const id=tcdId(c,v),w=await SB.from('docs').upsert({user_id:SESSION.user.id,id,data:{vto:v,items},updated_at:new Date().toISOString()},{onConflict:'user_id,id'});if(w.error)throw w.error;
+   const d=await getDoc(id);if(!d||!sEq(d.items,items))throw new Error('detalle incompleto');
+   const x=((S.tc.res||{})[c]||[]).find(z=>z.vto==v);if(!x||!sEq(x.items,items))continue;
+   let rec=new Set();try{rec=new Set(subsDetect(true).map(g=>g.mk))}catch(e){}
+   TCD[id]=items;x.sub=items.filter(it=>!it.c&&(it.fijo||rec.has(subKey(it.t))));x.items=[];x.ar=1;ch=true}
+ }catch(e){logErr&&logErr('tcArch: '+(e.message||e))}
+ tcArchBusy=false;if(ch){save();if(sec=='g'&&tab=='tc'&&!$('#ov .sheet')){const y=scrollY;render();scrollTo(0,y)}}}
+/* consumos de un resumen, estén donde estén. Si hay que traerlos, los pide y vuelve a dibujar */
+function tcItems(C,R){if(!R)return[];if((R.items||[]).length||!R.ar)return R.items||[];const id=tcdId(C.id,R.vto),v=TCD[id];if(Array.isArray(v))return v;
+ if(!v&&SB&&SESSION&&!SESSION.offline){TCD[id]='wait';getDoc(id).then(d=>{TCD[id]=(d&&d.items)||'err'}).catch(()=>{TCD[id]='err';setTimeout(()=>{if(TCD[id]=='err')delete TCD[id]},15000)}).then(()=>{if(sec=='g'&&tab=='tc'&&!$('#ov .sheet')){const y=scrollY;render();scrollTo(0,y)}})}
+ return[]}
+const tcWait=(C,R)=>!!(R&&R.ar&&!(R.items||[]).length&&!Array.isArray(TCD[tcdId(C.id,R.vto)]));
+const tcWaitM=k=>{try{return tcCfg().cards.some(C=>tcWait(C,((S.tc.res&&S.tc.res[C.id])||[]).find(r=>r.vto&&r.vto.slice(0,7)==k)))}catch(e){return false}};
+async function tcdAll(){const o={};if(!SB||!SESSION||SESSION.offline)return o;for(let a=0;;a+=100){const {data,error}=await SB.from('docs').select('id,data').like('id','tcd:%').order('id').range(a,a+99);if(error)throw error;(data||[]).forEach(z=>{o[z.id]=z.data});if(!data||data.length<100)return o}}
+function tcSpend(k){const out=[];try{tcCfg().cards.forEach(C=>{const L=(S.tc.res&&S.tc.res[C.id])||[],R=L.find(r=>r.vto&&r.vto.slice(0,7)==k);const IT=tcItems(C,R);if(!IT.length)return;const m=R.mep||mepE();
+ IT.forEach(it=>{const a=(it.ars||0)+(it.usd||0)*m;if(!a)return;out.push({t:it.t,a,card:C.n,c:tcCatOf(it),cu:it.c})})})}catch(e){}return out}
+function tcSpendSheet(k){const L=tcSpend(k);if(!L.length)return toast(tcWaitM(k)?(SESSION&&!SESSION.offline?'Buscando el detalle de ese mes. Probá de nuevo en un momento.':'Necesitás conexión para ver el detalle de ese mes'):'Subí el resumen de '+MESL[+k.slice(5,7)-1].toLowerCase()+' para ver en qué gastaste');
  const tot=L.reduce((a,x)=>a+x.a,0),G={};L.forEach(x=>{const g=G[x.c.id]=G[x.c.id]||{c:x.c,a:0};g.a+=x.a});const gs=Object.values(G).filter(g=>g.a>0).sort((a,b)=>b.a-a.a),mx=(gs[0]||{a:1}).a;
  const M={};L.forEach(x=>{const k2=tcKey(x.t);const z=M[k2]=M[k2]||{t:x.t.replace(/^MERPAGO\*/,''),a:0,n:0,c:x.c};z.a+=x.a;z.n++});const ms=Object.values(M).sort((a,b)=>b.a-a.a).slice(0,8);
  mfn=null;$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><div class="shhd">${shI('card')}<div><h2>En qué gastaste</h2><div class="m">${MESL[+k.slice(5,7)-1]} ${k.slice(0,4)} · ${money(tot)}</div></div></div>
@@ -554,7 +574,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  if(d.sbak){SBA.k=d.sbak;on('#sbk button',b)}else if(d.sbac){if(SBA.pick)return;SBA.usd=+d.sbac;on('#sbc button',b)}
  else if(d.sbap){const p=SBA.L[+d.sbap],same=SBA.pick===p,i=$('#sba');SBA.pick=same?null:p;on('.sbl .fxr',same?null:b);i.disabled=!same;i.value=same?'':String(p.a).replace('.',',');SBA.usd=same?0:p.usd;document.querySelectorAll('#sbc button').forEach(z=>z.classList.toggle('on',+z.dataset.sbac==SBA.usd));const n=$('#sbn');if(!same&&!n.value.trim())n.value=p.n}});
 function tcTiles(k){const L=tcSpend(k),tot=L.reduce((a,x)=>a+x.a,0),G={};L.forEach(x=>G[x.c.n]=(G[x.c.n]||0)+x.a);const top=Object.entries(G).sort((a,b)=>b[1]-a[1])[0],U=subAll();
- return`<div class="tctl"><button class="card" data-tcwin="gas"><small>En qué gastaste ›</small><b>${tot?HV('$ '+short(tot)):'—'}</b><span>${top?'Más en '+esc(top[0].toLowerCase()):'sin resumen de '+MESL[+k.slice(5,7)-1].toLowerCase()}</span></button><button class="card" data-tcwin="sub"><small>Suscripciones y seguros ›</small><b>${U.A.length?HV('$ '+short(U.t)):'—'}</b><span class="${U.no.length?'neg':''}">${U.no.length?U.no.length+' sin usar':U.A.length?[U.su.length&&U.su.length+(U.su.length==1?' suscripción':' suscripciones'),U.sg.length&&U.sg.length+(U.sg.length==1?' seguro':' seguros')].filter(Boolean).join(' · '):'se detectan en tus resúmenes'}</span></button></div>`}
+ return`<div class="tctl"><button class="card" data-tcwin="gas"><small>En qué gastaste ›</small><b>${tot?HV('$ '+short(tot)):'—'}</b><span>${top?'Más en '+esc(top[0].toLowerCase()):tcWaitM(k)?'buscando el detalle…':'sin resumen de '+MESL[+k.slice(5,7)-1].toLowerCase()}</span></button><button class="card" data-tcwin="sub"><small>Suscripciones y seguros ›</small><b>${U.A.length?HV('$ '+short(U.t)):'—'}</b><span class="${U.no.length?'neg':''}">${U.no.length?U.no.length+' sin usar':U.A.length?[U.su.length&&U.su.length+(U.su.length==1?' suscripción':' suscripciones'),U.sg.length&&U.sg.length+(U.sg.length==1?' seguro':' seguros')].filter(Boolean).join(' · '):'se detectan en tus resúmenes'}</span></button></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tcwin],[data-subuse]');if(!b||!S)return;e.stopPropagation();if(b.dataset.subuse)return subUse(b.dataset.subuse);if(b.dataset.tcwin=='sub'){tab='subs';render();scrollTo(0,0)}else tcSpendSheet(ymK(yr,mo))});
 function tcCatSheet(k){mfn=null;$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><div class="shhd">${shI('tag')}<div><h2>${esc(k)}</h2><div class="m">¿En qué rubro va? Se aplica a todas las compras de este comercio.</div></div></div><div class="mfg">${TCAT.concat([[TCATX.id,TCATX.n,TCATX.c]]).map(c=>`<button data-tcatset="${esc(k)}|${c[0]}"><i style="background:${c[2]}"></i>${esc(c[1])}</button>`).join('')}</div><div class="btns"><button data-close="1">Cancelar</button></div></div></div>`}
 /* ---------- 3. Fijos y suscripciones ---------- */
@@ -987,7 +1007,7 @@ function subsDetect(all){const T=S.tc;if((!T||!T.res)&&!(S.subMan||[]).length)re
  const TR=(T&&T.res)||{};tcCfg().cards.forEach(C=>((TR[C.id])||[]).forEach(R=>((R.items||[]).length?R.items:R.sub||[]).forEach(it=>{if(it.c&&it.c[1]>1)return;const k=subKey(it.t);if(!k||k.length<3||!(+it.ars>0||+it.usd>0))return;
   (G[k]=G[k]||{k,oc:[]}).oc.push({vto:R.vto||'',m:(R.vto||'').slice(0,7),ars:+it.ars||0,usd:+it.usd||0,mep:R.mep||m0,card:C.n,raw:it.t,fijo:!!it.fijo||!!pick[k]})})));
  /* último resumen con detalle de cada tarjeta: lo que no aparece ahí, dejó de cobrarse */
- const LV={},FV={};tcCfg().cards.forEach(C=>(TR[C.id]||[]).forEach(R=>{if(R.vto&&(R.items||[]).length&&!(LV[C.n]>=R.vto))LV[C.n]=R.vto;if(R.vto&&(R.items||[]).length&&!(FV[C.n]<=R.vto))FV[C.n]=R.vto}));
+ const LV={},FV={};tcCfg().cards.forEach(C=>(TR[C.id]||[]).forEach(R=>{if(R.vto&&(R.items||[]).length&&!(LV[C.n]>=R.vto))LV[C.n]=R.vto;if(R.vto&&((R.items||[]).length||R.ar)&&!(FV[C.n]<=R.vto))FV[C.n]=R.vto}));
  const out=[];
  Object.values(G).forEach(g=>{const fj=g.oc.some(o=>o.fijo),kw=g.oc.some(o=>SUBKW.test(o.raw)),oc=fj?g.oc.filter(o=>o.fijo):kw?g.oc.filter(o=>SUBKW.test(o.raw)):g.oc;
   const amt=o=>o.usd&&!o.ars?o.usd:o.ars,months=[...new Set(oc.map(o=>o.m))].sort(),perM=m=>oc.filter(o=>o.m==m);
@@ -1758,7 +1778,7 @@ async function loadRemote(){
    if(String(r.id).startsWith('tcin:'))tcInList();
    if(r.id=='history'&&r.data.pts){HIST.pts=Object.assign({},HIST.pts,r.data.pts);render()}}).subscribe();
  }catch(e){SYNC='err';SYNCERR=e.message||String(e)}
- getDoc('alerts').then(x=>{ALR=x;drawBell()}).catch(()=>{});tcInList();aguaLoad();setTimeout(()=>{weeklyCheck();errFlush()},8000);setTimeout(()=>backupDaily(false),3000);setTimeout(()=>{goHash();goPending()},50);
+ getDoc('alerts').then(x=>{ALR=x;drawBell()}).catch(()=>{});tcInList();aguaLoad();setTimeout(()=>{weeklyCheck();errFlush()},8000);setTimeout(()=>backupDaily(false),3000);setTimeout(tcArch,12000);setTimeout(()=>{goHash();goPending()},50);
  loanAuto();loanFetch(false);
  stRender();render()}
 
@@ -1964,10 +1984,10 @@ ${lockCfg()?`<div class="li" style="cursor:default;flex-wrap:wrap;gap:8px"><div 
  <div class="li" style="cursor:default;flex-wrap:wrap;gap:8px"><div class="l1"><b>Número en el ícono</b><small>${'setAppBadge' in navigator?'Se ve en la app instalada en la pantalla de inicio':'Este navegador no lo muestra; sí la app instalada en el iPhone'}</small></div><div class="chipr">${[['all','Pendientes y avisos'],['al','Solo avisos'],['off','Apagado']].map(([v,l])=>`<button class="opt${badgeMode()==v?' on':''}" data-badge="${v}">${l}</button>`).join('')}</div></div>
  <button class="li" data-logout="1"><div class="l1"><b>Cerrar sesión</b><small>En este dispositivo</small></div></button></div>
  <button class="btn" data-status="1" style="width:100%;margin-top:12px">Estado y seguridad</button><div class="btns"><button data-close="1">Cerrar</button></div><p class="note" id="imsg" role="status"></p></div></div>`}
-function doExport(){const blob=new Blob([JSON.stringify({app:'mis-finanzas',v:1,ledger:S,history:HIST},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mis-finanzas-'+TODAY+'.json';document.body.appendChild(a);a.click();try{localStorage.setItem('fin-exp',String(Date.now()));localStorage.removeItem('fin-exps')}catch(e){}if(sec=='h')setTimeout(()=>{const y=scrollY;render();scrollTo(0,y)},300);setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+async function doExport(){let det=null;try{det=await Promise.race([tcdAll(),new Promise((a,b)=>setTimeout(()=>b(new Error('demora')),6000))])}catch(e){toast('No pude incluir el detalle viejo de tarjetas en esta copia')}const blob=new Blob([JSON.stringify({app:'mis-finanzas',v:1,ledger:S,history:HIST,tcdet:det||undefined},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mis-finanzas-'+TODAY+'.json';document.body.appendChild(a);a.click();try{localStorage.setItem('fin-exp',String(Date.now()));localStorage.removeItem('fin-exps')}catch(e){}if(sec=='h')setTimeout(()=>{const y=scrollY;render();scrollTo(0,y)},300);setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 function doImport(file){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result),L=d.ledger||d;if(!L||!L.y)throw new Error('El archivo no tiene datos de gastos');
   S=L;S.u=Date.now();if(d.history&&d.history.pts){HIST=HIST||{pts:{}};HIST.pts=Object.assign({},HIST.pts,d.history.pts);putDoc('history',cp(HIST))}
-  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}putDoc('ledger',cp(S));closeSheet();render();liveFetch(true);toast('Datos importados')}
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}putDoc('ledger',cp(S));if(d.tcdet&&SB&&SESSION)Object.entries(d.tcdet).forEach(([id,data])=>{if(id.startsWith('tcd:')&&data&&Array.isArray(data.items)){TCD[id]=data.items;SB.from('docs').upsert({user_id:SESSION.user.id,id,data,updated_at:new Date().toISOString()},{onConflict:'user_id,id'}).then(w=>{if(w&&w.error)logErr('tcdet: '+w.error.message)})}});closeSheet();render();liveFetch(true);toast('Datos importados')}
  catch(e){const m=$('#imsg');if(m)m.textContent='No pude leer el archivo: '+e.message}};r.readAsText(file)}
 document.addEventListener('change',e=>{if(e.target&&e.target.id=='impf'&&e.target.files[0])doImport(e.target.files[0])});
 async function authAct(kind){const em=$('#lem').value.trim(),pw=$('#lpw').value,msg=$('#lmsg');if(!em||!pw){msg.textContent='Completá email y contraseña.';return}
@@ -2950,8 +2970,8 @@ function tcConfirm(id,R,inb){const C0=tcCfg().cards.find(c=>c.id==id);if(!C0)ret
 let TCPEND=null;
 function tcRead(){if(!TCPEND)return null;const R=JSON.parse(JSON.stringify(TCPEND.R)),g=i=>$('#'+i)&&$('#'+i).value;R.cierre=g('tc1')||null;R.vto=g('tc2')||null;R.ars=retNum(g('tc3'));R.usd=retNum(g('tc4'))||0;R.perc=retNum(g('tc5'))||0;R.min=retNum(g('tc6'));if(!R.vto||R.ars==null)return null;R.items=R.items||[];R.cuotas=R.cuotas||{};tcNorm(R);return R}
 function tcSave(){const R=tcRead();if(!R)return toast('Faltan el vencimiento o el total.');const T=tcCfg(),id=$('#tc0')?$('#tc0').value:TCPEND.id,inb=TCPEND.inb;R.mep=Math.round(mepE()*100)/100;R.at=Date.now();
- const L=(T.res[id]=T.res[id]||[]).filter(x=>x.vto!=R.vto);L.push(R);L.sort((a,b)=>a.vto<b.vto?-1:1);{/* de los resúmenes viejos se guardan solo los cargos que se repiten: es el historial de precios de Suscripciones */let rec=new Set();try{rec=new Set(subsDetect(true).map(g=>g.mk))}catch(e){}L.forEach((x,i)=>{if(i<L.length-2){if((x.items||[]).length)x.sub=x.items.filter(it=>!it.c&&(it.fijo||rec.has(subKey(it.t))));delete x.items;x.items=[]}})}T.res[id]=L.slice(-12);
- TCPEND=null;tcAuto();save();closeSheet();sec='g';tab='tc';TCO=id;render();if(inb)tcInDel(inb).then(()=>{if(TCIN.length)toast('Guardado. '+(TCIN.length==1?'Queda 1 resumen':'Quedan '+TCIN.length+' resúmenes')+' por cargar');else toast('Resumen guardado: Gastos actualizado')});else toast('Resumen guardado: Gastos actualizado')}
+ const L=(T.res[id]=T.res[id]||[]).filter(x=>x.vto!=R.vto);L.push(R);L.sort((a,b)=>a.vto<b.vto?-1:1);T.res[id]=L;
+ TCPEND=null;tcAuto();save();closeSheet();sec='g';tab='tc';TCO=id;render();setTimeout(tcArch,2500);if(inb)tcInDel(inb).then(()=>{if(TCIN.length)toast('Guardado. '+(TCIN.length==1?'Queda 1 resumen':'Quedan '+TCIN.length+' resúmenes')+' por cargar');else toast('Resumen guardado: Gastos actualizado')});else toast('Resumen guardado: Gastos actualizado')}
 /* ---------- resúmenes recibidos desde Compartir (Atajo del iPhone) ---------- */
 /* ---------- Facturas de servicios (PDF): monto y vencimiento → fila de Gastos ---------- */
 const emptyS=(ic,t,sub,btn)=>`<div class="est"><div class="esi">${ic}</div><b>${t}</b>${sub?`<span>${sub}</span>`:''}${btn||''}</div>`;
@@ -3176,7 +3196,7 @@ function ccSave(){const {R,M:M0,inb}=CCUP||{};if(!R)return;if(!S.inv)S.inv={pos:
  if(R.cash.length){I.cash=I.cash||[];R.cash.forEach(c=>{const x=I.cash.find(z=>z.fx==c.fx);if(x)x.u=c.u;else I.cash.push({fx:c.fx,n:'Saldo '+(c.fx=='ars'?'ARS':c.fx=='mep'?'USD MEP':'USD Cable'),u:c.u})})}
  const mvOk=new Set([...document.querySelectorAll('.ccmv')].filter(c=>c.checked).map(c=>c.dataset.n)),mvAll=!document.querySelector('.ccmv');let mr=null;try{mr=ccMovApply(R,mvAll?null:mvOk)}catch(e){logErr&&logErr('ccMovApply: '+e.message)}
  I.asof=R.date||TODAY;I.mt=Date.now();
- if(!S.ccs)S.ccs=[];const snap={d:R.date,tot:R.total,mep:R.mep||mepE(),q:Object.fromEntries(R.rows.map(r=>[r.tk||ccKey(r.nm).slice(0,10),r.q])),cash:R.cash};const ex=S.ccs.findIndex(z=>z.d==R.date);if(ex>=0)S.ccs[ex]=snap;else S.ccs.push(snap);S.ccs.sort((a,b)=>a.d<b.d?-1:1);if(S.ccs.length>60)S.ccs.splice(0,S.ccs.length-60);
+ if(!S.ccs)S.ccs=[];const snap={d:R.date,tot:R.total,mep:R.mep||mepE(),q:Object.fromEntries(R.rows.map(r=>[r.tk||ccKey(r.nm).slice(0,10),r.q])),cash:R.cash};const ex=S.ccs.findIndex(z=>z.d==R.date);if(ex>=0)S.ccs[ex]=snap;else S.ccs.push(snap);S.ccs.sort((a,b)=>a.d<b.d?-1:1);
  CCUP=null;save();closeSheet();sec='i';render();const msg=`Cartera actualizada: ${nChg} cambios${nAdd?', '+nAdd+' nuevas':''}${rm.length?', '+rm.length+' quitadas':''}${mr&&(mr.b||mr.s)?` · movimientos: ${mr.b} compras, ${mr.s} ventas/rescates${mr.cl.length?' ('+mr.cl.join(', ')+' al historial con precio real)':''}`:''}`;if(inb)tcInDel(inb).then(()=>toast(msg));else toast(msg)}
 /* ---------- Gestión · Historial de la comitente ---------- */
 function ccDiffs(){const C=S.ccs||[],out=[];for(let i=1;i<C.length;i++){const a=C[i-1].q||{},b=C[i].q||{},ks=new Set([...Object.keys(a),...Object.keys(b)]),ch=[];
@@ -3229,7 +3249,7 @@ function billSave(){const {B,inb}=BLUP||{};if(!B)return;const n=x=>retNum(x);B.v
  if(!B.v1||!B.a1)return toast('Faltan el vencimiento o el total');const L=billS();L.cfg[B.prov]=Object.assign(L.cfg[B.prov]||{},{pick:BLUP.pick==2?2:1});
  if(B.prov=='arba'&&B.orig){const k=B.a1/B.orig;if(k>0.5&&k<1)L.cfg.arba.k=Math.round(k*1e5)/1e5;else if(Math.abs(k-1)<1e-4)delete L.cfg.arba.k}
  const ex=L.list.find(z=>z.prov==B.prov&&z.per&&z.per==B.per&&(z.who||'')==(B.who||''));B.id=ex?ex.id:'b'+Date.now().toString(36);B.at=Date.now();if(ex)L.list[L.list.indexOf(ex)]=B;else L.list.push(B);
- L.list.sort((a,b)=>(a.v1||'')<(b.v1||'')?-1:1);if(L.list.length>60)L.list=L.list.slice(-60);
+ L.list.sort((a,b)=>(a.v1||'')<(b.v1||'')?-1:1);
  BLUP=null;loanAuto();save();closeSheet();sec='g';tab='fac';const P=billPay(B);yr=+P.d.slice(0,4);mo=+P.d.slice(5,7)-1;render();
  if(inb)tcInDel(inb).then(()=>toast(TCIN.length?'Guardada. Quedan '+TCIN.length+' por cargar':'Factura guardada: Gastos actualizado'));else toast('Factura guardada: Gastos actualizado')}
 function vFac(){mchDraw();const L=billS().list,k=ymK(yr,mo),M=L.filter(b=>{const P=billPay(b);return P.d&&P.d.slice(0,7)==k}),tot=M.reduce((a,b)=>a+(billPay(b).a||0),0);
@@ -3332,13 +3352,13 @@ function vTc(){const T=tcCfg();if(!T.cards.length)return`<div class="card">${emp
  ls.forEach(([C,M])=>{const op=TCO==C.id,R=M.R,P=M.P;
   h+=`<div class="card tcc${op?' open':''}" id="tc-${C.id}"><button class="tchd" data-tcopen="${C.id}" aria-expanded="${op}"><span class="chev">›</span>${ccArt(tcBrand(C),'cc-sm')}<span class="nm"><b>${esc(C.n)}</b><small>${when(M)}${M.u?` · + US$ ${f2u(M.u)}`:''}</small></span><span class="r"><b>${M.a?money(M.a):'—'}</b>${pill(M)}</span></button>`;
   if(op){h+=`<div class="tcb">`;
-   if(M.kind=='real'){const k0=R.vto.slice(0,7),nxt=[1,2,3].map(i=>tcMAdd(k0,i));
+   if(M.kind=='real'){const k0=R.vto.slice(0,7),nxt=[1,2,3].map(i=>tcMAdd(k0,i)),IT=tcItems(C,R),old=!!R.ar&&!(R.items||[]).length;
     h+=`<div class="mutc" style="font:500 13px var(--mono)">Cierre ${fd(R.cierre||R.vto).slice(0,5)} · ${!M.paid&&R.vto>=TODAY?`<em class="tcv">vence ${fd(R.vto)}</em>`:`venció ${fd(R.vto)}`}${R.min?' · mínimo '+money(R.min):''}</div>
     <div class="stat" style="margin-top:10px"><span>A pagar en pesos${R.perc&&C.usdUsd!==false?' (sin percepción)':''}</span><b>${money(P.pay)}</b></div>${R.usd?`<div class="stat"><span>A pagar en dólares</span><b>US$ ${f2u(R.usd)}</b></div>`:''}
     <div class="stat"><span>Cuotas en este resumen</span><b>${money(R.cnow||0)}</b></div><div class="stat"><span>Fijos (seguros, servicios)</span><b>${money(P.fijA)}${P.fijU?' + US$ '+f2u(P.fijU):''}</b></div>
     <div class="tcn">${nxt.map(x=>{const cu=(R.cv&&R.cv[x])||0;return`<div><small>${mLab(x)}</small><b>${short(tcEst(C,R,x))}</b><span class="mutc">${cu?'cuotas '+short(cu):'sin cuotas'}</span></div>`}).join('')}</div>
-    ${R.items&&R.items.filter(i=>!i.c).length?`<details class="cdet"><summary><span>Consumos del resumen · marcá los fijos</span><b></b></summary>${R.items.map((it,j)=>it.c?'':`<label class="tci"><input type="checkbox" data-tcfix="${C.id}|${j}"${it.fijo?' checked':''}><span>${esc(it.t)}</span><b>${it.usd?'US$ '+f2u(it.usd):money(it.ars)}</b></label>`).join('')}<p class="note" style="margin:6px 0 0">Los fijos se repiten todos los meses aunque cambies la proyección a “solo cuotas y fijos”.</p></details>`:R.items&&R.items.length?'':'<p class="note" style="margin:8px 0 0">El detalle de consumos se guarda solo para los últimos 2 resúmenes.</p>'}
-    ${R.items&&R.items.some(i=>i.c)?`<details class="cdet"><summary><span>Cuotas (${R.items.filter(i=>i.c).length})</span><b></b></summary>${R.items.filter(i=>i.c).map(it=>`<div class="stat"><span>${esc(it.t)} <span class="mutc">${it.c[0]}/${it.c[1]}</span></span><b>${money(it.ars)}</b></div>`).join('')}</details>`:''}`}
+    ${IT.filter(i=>!i.c).length?`<details class="cdet"><summary><span>Consumos del resumen${old?'':' · marcá los fijos'}</span><b></b></summary>${IT.map((it,j)=>it.c?'':old?`<div class="stat"><span>${esc(it.t)}</span><b>${it.usd?'US$ '+f2u(it.usd):money(it.ars)}</b></div>`:`<label class="tci"><input type="checkbox" data-tcfix="${C.id}|${j}|${R.vto}"${it.fijo?' checked':''}><span>${esc(it.t)}</span><b>${it.usd?'US$ '+f2u(it.usd):money(it.ars)}</b></label>`).join('')}${old?'':'<p class="note" style="margin:6px 0 0">Los fijos se repiten todos los meses aunque cambies la proyección a “solo cuotas y fijos”.</p>'}</details>`:IT.length?'':`<p class="note" style="margin:8px 0 0">${tcWait(C,R)?(SESSION&&!SESSION.offline?'Buscando el detalle de consumos…':'Necesitás conexión para ver el detalle de este resumen.'):'Este resumen se cargó sin detalle de consumos.'}</p>`}
+    ${IT.some(i=>i.c)?`<details class="cdet"><summary><span>Cuotas (${IT.filter(i=>i.c).length})</span><b></b></summary>${IT.filter(i=>i.c).map(it=>`<div class="stat"><span>${esc(it.t)} <span class="mutc">${it.c[0]}/${it.c[1]}</span></span><b>${money(it.ars)}</b></div>`).join('')}</details>`:''}`}
    else if(M.kind=='est'){const vA=C.mode=='fix'?0:P.varA,vU=C.mode=='fix'?0:P.varU;
     h+=`<div class="mutc" style="font:500 13px var(--mono)">Estimado con el resumen que venció el ${fd(R.vto)}</div>
     ${C.mode!='fix'?`<div class="stat" style="margin-top:10px"><span>Consumos (igual que ese resumen)</span><b>${money(vA)}${vU?' + US$ '+f2u(vU):''}</b></div>`:''}
@@ -4045,7 +4065,7 @@ document.addEventListener('click',e=>{
  if(d.tccopy){let k='';try{k=localStorage.getItem('fin-tckey')||''}catch(e){}return copyTxt(d.tccopy=='k'?k:d.tccopy=='a'?(sbConf()||{}).key:(sbConf()||{}).url+'/functions/v1/alertas',d.tccopy=='k'?'Clave':d.tccopy=='a'?'Clave pública':'URL')}
  if(d.tccfg)return tcCfgSheet(d.tccfg);
  if(d.tccsave){const C=tcCfg().cards.find(c=>c.id==d.tccsave);C.n=$('#tq1').value.trim()||C.n;C.row=$('#tq2').value;C.usdUsd=$('#tq3').value=='1';C.mode=$('#tq4').value;tcAuto();save();closeSheet();render();return toast('Guardado')}
- if(d.tcfix){if(e.target.tagName!='INPUT')return;const [id,j]=d.tcfix.split('|'),R=tcLast(id);if(R&&R.items[+j]){R.items[+j].fijo=e.target.checked;tcAuto();save();const y=scrollY;render();scrollTo(0,y)}return}
+ if(d.tcfix){if(e.target.tagName!='INPUT')return;const [id,j,v]=d.tcfix.split('|'),R=((S.tc.res&&S.tc.res[id])||[]).find(z=>z.vto==v);if(R&&R.items[+j]){R.items[+j].fijo=e.target.checked;tcAuto();save();const y=scrollY;render();scrollTo(0,y)}return}
  if(d.goto){const [sc,tb]=d.goto.split('|');sec=sc;if(tb)tab=tb;try{localStorage.setItem('gastos-sec',sec)}catch(x){}closeSheet();render();scrollTo(0,0);return}
  if(d.domraise!==undefined)return domRaise(+d.domraise);
  if(d.domrsave!==undefined)return domRSave(+d.domrsave);
