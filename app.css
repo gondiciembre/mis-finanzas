@@ -1379,10 +1379,17 @@ body{font-variant-numeric:tabular-nums}
 /* tarjetas: accesos a En qué gastaste y Suscripciones */
 .tctl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.tctl .card{display:flex;flex-direction:column;gap:3px;min-width:0;margin:0;padding:14px;text-align:left;color:var(--fg)}.tctl .card:active{transform:scale(.98)}
 .tctl small{font:500 13px var(--sans);color:var(--mut)}.tctl b{font:700 22px var(--sans)}.tctl .card span{font:400 13px/1.3 var(--sans);color:var(--mut)}.tctl .card span.neg{color:var(--dn)}
-.sbs{padding:12px 14px;border-radius:12px;background:var(--up-s);font:400 15px/1.4 var(--sans);color:var(--fg)}.sbs b{color:var(--up)}
 .sbx{padding-bottom:12px}.sbx+.sbx{border-top:1px solid var(--line)}.sbu{display:flex;gap:8px}.sbu .opt{flex:1;min-height:38px;font-size:15px}.sbu .opt.no.on{color:var(--dn);border-color:var(--dn);background:color-mix(in srgb,var(--dn) 10%,transparent)}
 .sbu .opt{justify-content:center;text-align:center}.sheet .tsn{white-space:normal;overflow:visible;line-height:1.25}
 
 .sbx.nb{padding-bottom:0}.sbh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.sbh small{font:500 13px var(--sans);color:var(--mut)}
 .sbm{display:grid;grid-template-columns:1fr 130px;gap:10px;align-items:center}.sheet .sbm .seg,.sheet #sbk{margin:0}.sbm input:disabled{opacity:.6}
 .sbl{border-top:1px solid var(--line)}.sbl .fxr.on b{color:var(--acc)}.sbl .fxr.on b::before{content:"✓ "}
+
+/* pantalla Suscripciones */
+.sbsv{display:flex;flex-direction:column;gap:2px;margin-top:12px;background:var(--up-s)}.sbsv small{font:500 13px var(--sans);color:var(--mut)}.sbsv b{font:700 28px/1.15 var(--sans);color:var(--up)}.sbsv span{font:400 15px/1.35 var(--sans);color:var(--fg)}
+.sba{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--acc-s);color:var(--acc);font:700 16px var(--sans)}
+.fxr em small{text-align:right;font-weight:400}.sbx .fxr{min-height:62px}.sbx .sbu{padding-left:48px}.sbnw{color:var(--acc)}
+.sbadd{display:block;width:100%;margin-top:14px;min-height:48px;font-size:15px}
+.sbq{margin-bottom:14px}.fxb.sbhs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,64px);justify-content:center;height:130px;gap:8px}.sbhs em{font:600 12px/18px var(--sans);text-align:center;color:var(--fg)}
+.fxr em{text-align:right}.sbadd,.sheet .btn[data-subrn]{justify-content:center;text-align:center}.sbadd{border-radius:12px}
