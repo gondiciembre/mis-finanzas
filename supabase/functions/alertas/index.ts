@@ -51,8 +51,8 @@ async function market() {
 }
 
 // ---------- cartera (misma lógica que la app) ----------
-const DTK: Record<string, string> = { BPOB8: "BPB8D", GOOGL: "GOGLD", PETR: "PETRD" }, NOD: Record<string, 1> = { TMVE8: 1, COCORMA: 1, ALLLF: 1 };
-const dtk = (h: Any) => { if (h.k == "est" || h.k == "fci" || NOD[h.t]) return h.t; if (DTK[h.t]) return DTK[h.t]; if (h.k == "on" && /O$/.test(h.t)) return h.t.slice(0, -1) + "D"; return h.t + "D"; };
+const DTK: Record<string, string> = { BPOB8: "BPB8D", GOOGL: "GOGLD", PETR: "PETRD" }, noD = (t: string) => t == "COCORMA" || /^TM[A-Z]{2}\d$|^ALL[A-Z]{2}$/.test(t);
+const dtk = (h: Any) => { if (h.k == "est" || h.k == "fci" || noD(h.t)) return h.t; if (DTK[h.t]) return DTK[h.t]; if (h.k == "on" && /O$/.test(h.t)) return h.t.slice(0, -1) + "D"; return h.t + "D"; };
 function portfolio(I: Any, M: Any) {
   const mep = (M.mep && (M.mep.compra || M.mep.venta)) || I.mep || 1700, items: Any[] = [];
   (I.pos || []).forEach((h: Any) => {

@@ -378,7 +378,7 @@ function vCars(){if(!loanTimer)loanLoop();if((!DOL||Date.now()-DOL.ts>60e3)&&Dat
  const L=carOps(),M=fxq('mep'),B=fxq('blue');
  let h=`<div class="hrow2" style="margin-top:0;margin-bottom:12px"><span class="pill up">● en vivo</span><span class="pill nt">MEP ${f2u(M.c)} / ${f2u(M.v)}</span>${B?`<span class="pill nt">Blue ${f2u(B.c)} / ${f2u(B.v)}</span>`:''}<button class="btn" data-loanref="1">↻ Cotizaciones</button></div>`;
  if(!L.length)return h+`<div class="card"><h3 style="margin:0 0 6px">Cambio de auto</h3><p class="note" style="margin-top:0">Cargá la venta de tu auto actual, la compra del nuevo y todos los gastos (patente, verificación, polarizado…). Vas a ver cuánta plata tenés que poner o cuánto te queda, y si te conviene vender en dólares y comprar en pesos al MEP o al blue.</p>
-  <div class="hrow2"><button class="btn" data-car="new" style="background:var(--acc);color:#fff">+ Nuevo cambio</button></div></div>`;
+  <div class="hrow2"><button class="btn" data-car="new" style="background:var(--accb);color:#fff">+ Nuevo cambio</button></div></div>`;
  const ord=L.map((o,i)=>[o,i]).sort((a,b)=>a[0].date<b[0].date?1:-1),nx=L.filter(o=>o.st!='done').sort((a,b)=>a.date<b.date?-1:1)[0];
  if(nx){const C=carCalc(nx);if(C.pick)h+=`<div class="hero"><div class="k">Próximo cambio · ${mFull(nx.date)} · ${esc(nx.n)}</div><div class="big ${C.pick.put>0?'':'pos'}">${C.pick.put>=0?'':'+'}${money(Math.abs(C.pick.put))}</div>
   <div class="s">${C.pick.put>=0?'tenés que poner':'te quedan en mano'} · ≈ ${usdA(Math.abs(C.pick.put)/C.fxV)} al MEP<br>${esc(C.pick.l)}${C.best&&C.pick.k==C.best.k&&C.sc.length>1?' · la mejor opción':''}</div></div>`}
@@ -430,28 +430,15 @@ function carAct(k){const [a,b]=String(k).split(':'),L=carOps(),i=+b;
  if(a=='del'){if(carAct.arm!==i){carAct.arm=i;toast('Tocá Eliminar de nuevo para confirmar');return}carAct.arm=null;const o=L[i];if(o.led){const R0=S.y[o.led.y];if(R0){const j=R0.findIndex(x=>x.n==o.led.n&&x.car);if(j>=0)R0.splice(j,1)}}L.splice(i,1);closeSheet();save();return render()}
  if(a=='next'){const o=L[i],nd=mAdd(o.date,6);return carEdit(-1,{n:'',date:nd,st:'plan',orig:o.orig,sellD:o.buyD,sellA:o.buyA,buyD:o.buyD,buyA:o.buyA,mkt:o.mkt,costs:adjC(o.costs,o.date,nd),adj:1})}
  if(a=='led')return carLedger(L[i])}
-function vGA(){const ys=Object.keys(S.y).filter(y=>yearStats(y).tot>0).sort();const Y=yr,st=yearStats(Y),pv=S.y[Y-1]?yearStats(Y-1):null,P=pv&&pv.tot?pv:null;
- const L=cats(),gC=L.filter(c=>c.t=='g'),iC=L.filter(c=>c.t=='i'||c.t=='u'),rate=st.incG?(st.incG-st.cons)/st.incG*100:0,mAvg=st.cons/12;
- let h=`<div class="hrow2" style="margin-top:0;margin-bottom:12px"><span class="pill nt">${Y} · ${pc0(st.tot?st.paid/st.tot*100:0)} ya pagado o cobrado</span><button class="btn" data-cats="1">Editar categorías</button></div>`;
- h+=gastoChart().replace('class="chart gcard" style="margin-top:12px"','class="chart gcard" style="margin-top:0;margin-bottom:12px"');
-
- // categorías
- const cs=gC.map(c=>({c,v:st.byCat[c.id]||0})).filter(z=>z.v>0).sort((a,b)=>b.v-a.v);const tc=st.cons||1;
- if(st.byCat._)cs.push({c:{id:'_',n:'Sin categoría',t:'g'},v:st.byCat._});
- h+=`<div class="chart" style="margin-top:12px"><h3>Gasto por categoría</h3><div class="cs">${Y} · ${ms(st.cons)} en total, sin ahorro${P?' · vs '+(Y-1):''}</div><div class="gcat">
-  <div class="donut"><svg viewBox="0 0 150 150" role="img" aria-label="Gasto por categoría">${donut(cs.map(z=>({v:z.v,col:catColor(z.c),lab:z.c.n,fmt:money})),tc)}<text x="75" y="70" text-anchor="middle" class="ax" style="font-size:11px;letter-spacing:.08em">GASTOS</text><text x="75" y="86" text-anchor="middle" style="fill:var(--fg);font:700 13px var(--mono)">${ms(st.cons)}</text></svg></div>
-<div class="list" style="border:0">${cs.map(z=>`<div class="li" style="padding:9px 0"><i class="sw" style="background:${catColor(z.c)}"></i><div class="l1"><b style="font-family:var(--sans);font-weight:600">${esc(z.c.n)}</b><small>${pc0(z.v/tc*100)} del gasto · ${ms(z.v/12)} por mes</small></div><div class="r1"><b>${money(z.v)}</b><small>${P&&P.byCat[z.c.id]?vsPrev(z.v,P.byCat[z.c.id]):''}</small></div></div>`).join('')}</div></div></div>`;
- // top conceptos
- const top=st.byRow.filter(r=>r.c.t=='g').sort((a,b)=>b.s-a.s).slice(0,10);
- h+=`<div class="chart" style="margin-top:12px"><h3>Los 10 conceptos que más pesan</h3><div class="cs">% sobre el gasto total del año</div><div class="hb2">${top.map(r=>`<div class="hb2r" data-tip="${tipA({t:r.x.n,r:[[catColor(r.c),r.c.n,''],['','Anual',money(r.s)],['','Por mes',money(r.s/12)],['','% del gasto',pc0(r.s/tc*100)]]})}"><div class="hb2t"><span>${esc(r.x.n)}</span><b>${pc0(r.s/tc*100)} · ${ms(r.s)}</b></div><div class="tr"><i style="width:${Math.max(1,r.s/top[0].s*100)}%;background:${catColor(r.c)}"></i></div></div>`).join('')}</div></div>`;
- const ic=iC.map(c=>({c,v:st.byCat[c.id]||0})).filter(z=>z.v>0).sort((a,b)=>b.v-a.v),sue=st.byCat.sue||0,def=st.m.map((M,i)=>({i,d:M.incG-M.cons})).filter(z=>z.d<0);
- h+=`<div class="chart" style="margin-top:12px"><h3>¿Alcanza el sueldo?</h3><div class="cs">${Y}</div>
+/* al final de Año: lo que no está en la lista de rubros */
+function yearMore(){const st=yearStats(yr),tc=st.cons||1,sue=st.byCat.sue||0,def=st.m.map((M,i)=>({i,d:M.incG-M.cons})).filter(z=>z.d<0).sort((a,b)=>a.d-b.d),top=st.byRow.filter(r=>r.c.t=='g').sort((a,b)=>b.s-a.s).slice(0,10);
+ return`<div class="chart" style="margin-top:12px"><h3>¿Alcanza el sueldo?</h3>
    <div class="stat"><span>El sueldo cubre</span><b class="${sue>=st.cons?'pos':'neg'}">${st.cons?pc0(sue/st.cons*100):'—'} del gasto</b></div>
-   <div class="stat"><span>Ingresos sin uso de ahorros</span><b>${money(st.incG)}</b></div>
-   <div class="stat"><span>Uso de ahorros</span><b>${money(st.uso)}</b></div>
+   ${st.uso?`<div class="stat"><span>Uso de ahorros</span><b>${money(st.uso)}</b></div>`:''}
    <div class="stat"><span>Meses en negativo</span><b class="${def.length?'neg':'pos'}">${def.length?def.map(z=>MES[z.i]).join(', '):'ninguno'}</b></div>
-   ${def.length?`<div class="note" style="margin-top:6px">Peor mes: ${MESL[def.sort((a,b)=>a.d-b.d)[0].i]}, con ${money(def[0].d)}.</div>`:''}</div>`;
- return h}
+   ${def.length?`<div class="note" style="margin-top:6px">Peor mes: ${MESL[def[0].i]}, con ${money(def[0].d)}.</div>`:''}</div>
+ ${top.length?`<details class="chart ytop" style="margin-top:12px"><summary><h3>Los conceptos que más pesan</h3><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="hb2">${top.map(r=>`<div class="hb2r"><div class="hb2t"><span>${esc(r.x.n)}</span><b>${pc0(r.s/tc*100)} · ${ms(r.s)}</b></div><div class="tr"><i style="width:${Math.max(1,r.s/top[0].s*100)}%;background:${catColor(r.c)}"></i></div></div>`).join('')}</div></details>`:''}
+ <div style="text-align:center;margin-top:14px"><button class="btn" data-cats="1">Editar categorías</button></div>`}
 function gCol(){try{return JSON.parse(localStorage.getItem('fin-gcol')||'[]')}catch(e){return[]}}
 function gColSet(a){try{localStorage.setItem('fin-gcol',JSON.stringify(a))}catch(e){}const y=scrollY;render();scrollTo(0,y)}
 function secFor(c,rs){const n={};rs.forEach(([x])=>n[x.s]=(n[x.s]||0)+1);const top=Object.entries(n).sort((a,b)=>b[1]-a[1])[0];if(top)return top[0];const k=Object.keys(CAT_SEC).find(k=>CAT_SEC[k]==c.id);return k||(c.t=='i'||c.t=='u'?'in':'gv')}
@@ -636,7 +623,7 @@ function closeInfo(){const pk=mAdd(NOWK,-1),y=+pk.slice(0,4),m=+pk.slice(5,7)-1;
  return{pk,y,m,t,rows,miss,bills,sv:t.i-t.e,sr:t.i?(t.i-t.e)/t.i*100:0}}
 /* recordatorio: una vez por mes, bajar una copia al teléfono (por si algún día pasa algo con Supabase) */
 function expCard(){let last=0,sn=0;try{last=+localStorage.getItem('fin-exp')||0;sn=+localStorage.getItem('fin-exps')||0}catch(e){}const now=Date.now();if(now-last<30*864e5||now<sn)return'';
- return`<div class="card" style="margin-top:12px"><div class="hoyt"><b>Bajá una copia de tus datos</b></div><div class="mutc" style="font-size:13px;margin-top:2px">${last?'Hace '+Math.floor((now-last)/864e5)+' días que no descargás una.':'Nunca descargaste una.'} Tus copias diarias están en Supabase; esta queda en tu teléfono, por las dudas.</div><div class="hrow2" style="margin-top:10px"><button class="btn" data-export="1" style="background:var(--acc);color:#fff">Descargar copia</button><button class="btn" data-expsn="1">Ahora no</button></div></div>`}
+ return`<div class="card" style="margin-top:12px"><div class="hoyt"><b>Bajá una copia de tus datos</b></div><div class="mutc" style="font-size:13px;margin-top:2px">${last?'Hace '+Math.floor((now-last)/864e5)+' días que no descargás una.':'Nunca descargaste una.'} Tus copias diarias están en Supabase; esta queda en tu teléfono, por las dudas.</div><div class="hrow2" style="margin-top:10px"><button class="btn" data-export="1" style="background:var(--accb);color:#fff">Descargar copia</button><button class="btn" data-expsn="1">Ahora no</button></div></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-expsn]');if(!b)return;try{localStorage.setItem('fin-exps',String(Date.now()+7*864e5))}catch(x){}const y=scrollY;render();scrollTo(0,y)});
 function closeCard(){const d=+TODAY.slice(8,10);if(d>10)return'';const I=closeInfo();if(!I)return'';let dn=false;try{dn=localStorage.getItem('fin-cierre')==I.pk}catch(e){}if(dn)return'';
  const todo=I.rows.length+I.miss.length+I.bills.length;
@@ -731,7 +718,7 @@ function treemap(items){let L=items.filter(x=>x.v>0&&!x.cash&&!noMkt(x))/* sin c
  (function sq(list,x,y,w,h){if(!list.length)return;if(list.length==1){out.push({it:list[0],x,y,w,h});return}const s=list.reduce((a,z)=>a+z.v,0);let acc=0,k=0;for(;k<list.length-2;k++){acc+=list[k].v;if(acc>=s/2)break}/* siempre parte en dos: nunca se repite la misma lista */const A=list.slice(0,k+1),Bl=list.slice(k+1),fa=A.reduce((a,z)=>a+z.v,0)/s;
   if(w>=h){sq(A,x,y,w*fa,h);sq(Bl,x+w*fa,y,w*(1-fa),h)}else{sq(A,x,y,w,h*fa);sq(Bl,x,y+h*fa,w,h*(1-fa))}})(L,0,0,W,H);
  const col=heatCol;
- return`<div class="card" style="margin-top:12px"><div class="hoyt"><b>Hoy en tu cartera</b><span class="mutc" style="font-size:13px">tamaño = peso · color = variación</span></div><div class="tmap" style="aspect-ratio:${W}/${H}">${out.map(({it,x,y,w,h})=>{const a=w*h,sz=a>9000?' xl':a>3500?' lg':w>30&&h>18?'':w<20&&h>w*1.6?' xs vt':' xs',nr=!/xs/.test(sz)&&w<String(it.u||it.t).length*(a>9000?12:a>3500?10.5:9)+6?' nr':'',pc=it.ch!=null?(it.ch>=0?'+':'−')+String(Math.abs(it.ch).toFixed(1)).replace('.',',')+'%':'';return`<button class="tmc${sz}${nr}${it.oth?' oth':''}" ${it.oth?'data-sec="i"':`data-hp="${it.i}"`} style="left:${x/W*100}%;top:${y/H*100}%;width:${w/W*100}%;height:${h/H*100}%;background:${col(it.ch)}" title="${esc(it.oth?it.n+' tenencias chicas: '+it.lst:it.t)} · ${pc0(it.v/tot*100)} de la cartera${pc?' · '+pc+' hoy':''}"><b>${esc(it.u||it.t)}</b>${w>36&&h>32&&pc?`<small>${pc}</small>`:''}</button>`}).join('')}</div></div>`}
+ return`<div class="card" style="margin-top:12px"><div class="hoyt"><b>Hoy en tu cartera</b><span class="mutc" style="font-size:13px">tamaño = peso · color = variación</span></div><div class="tmap" style="aspect-ratio:${W}/${H}">${out.map(({it,x,y,w,h})=>{const a=w*h,sz=a>9000&&w>70?' xl':a>3500&&w>50?' lg':w>30&&h>18?'':w<20&&h>w*1.6?' xs vt':' xs',nr=!/xs/.test(sz)&&w<String(it.u||it.t).length*(a>9000?12:a>3500?10.5:9)+6?' nr':'',pc=it.ch!=null?(it.ch>=0?'+':'−')+String(Math.abs(it.ch).toFixed(1)).replace('.',',')+'%':'';return`<button class="tmc${sz}${nr}${it.oth?' oth':''}" ${it.oth?'data-sec="i"':`data-hp="${it.i}"`} style="left:${x/W*100}%;top:${y/H*100}%;width:${w/W*100}%;height:${h/H*100}%;background:${col(it.ch)}" title="${esc(it.oth?it.n+' tenencias chicas: '+it.lst:it.t)} · ${pc0(it.v/tot*100)} de la cartera${pc?' · '+pc+' hoy':''}"><b>${esc(it.u||it.t)}</b>${w>36&&h>32&&pc?`<small>${pc}</small>`:''}</button>`}).join('')}</div></div>`}
 /* cartera contra referencias, último mes: tu cartera (sin contar compras/ventas), S&P 500 y quedarte en dólar MEP */
 function benchCard(){try{const ks=Object.keys((HIST&&HIST.pts)||{}).sort(),lim=addDays0(TODAY,-31),D=ks.filter(k=>k>=lim);if(D.length<4)return`<div class="chart" style="margin-top:12px"><h3>Tu cartera contra referencias</h3><p class="note" style="margin:6px 0 0">Se arma con el valor de tu cartera de cada día que abrís la app. Volvé en unos días.</p></div>`;
  const F={};((S.inv&&S.inv.mlog)||[]).forEach(z=>{F[z.d]=(F[z.d]||0)+(z.ty=='buy'?z.u:-z.u)});const ix=[100];for(let i=1;i<D.length;i++){const a=HIST.pts[D[i-1]][0],b=HIST.pts[D[i]][0],r=a?(b-(F[D[i]]||0))/a:1;ix.push(ix[i-1]*(isFinite(r)&&r>0.5&&r<1.5?r:1))}
@@ -763,15 +750,15 @@ function tirCurve(rows){const P=rows.map(r=>{const t=onTir(r),y=r.vto?(Date.pars
  return`<div class="chart" style="margin-top:12px"><h3>Curva de rendimientos</h3><div class="cs">TIR contra años al vencimiento, con la curva promedio · <span style="color:var(--up)">●</span> rinde más que la curva para su plazo · <span style="color:var(--acc)">●</span> las tuyas · tocá un punto</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Curva de TIR">${g}</svg></div>`}
 /* Mundo: baldosas por variación */
 /* misma escala de color para todos los mapas de variación */
-const heatCol=c=>c==null?'rgba(127,140,170,.35)':`color-mix(in srgb,var(${c>=0?'--up':'--dn'}) ${Math.min(92,22+Math.abs(c)*26)}%,var(--panel2))`;
+const heatCol=c=>c==null?'rgba(127,140,170,.35)':`color-mix(in srgb,var(${c>=0?'--hup':'--hdn'}) ${Math.min(92,22+Math.abs(c)*26)}%,var(--panel2))`;
 function monHeat(W){const L=W.filter(x=>x.c!=null);if(!L.length)return'';const col=heatCol;
  return`<div class="mhm">${L.map(x=>`<button class="mht" data-mrow="${esc(x.id)}" style="background:${col(x.c)}"><small>${esc(MLAB[x.id]||x.n||x.id)}</small><b>${(x.c>=0?'+':'−')+String(Math.abs(x.c).toFixed(2)).replace('.',',')}%</b></button>`).join('')}</div>`}
 /* notas largas: plegadas detrás de un ⓘ para que la pantalla quede limpia */
 function noteFold(){const app=$('#app');if(!app)return;lgtSet();
  const L=[...app.querySelectorAll('.note')].filter(n=>!n.closest('.sheet')&&n.textContent.trim().length>=110);L.forEach(n=>n.classList.add('nfd'));
- app.querySelectorAll('.nfi').forEach(b=>b.remove());if(!L.length)return;
+ document.querySelectorAll('.nfi').forEach(b=>b.remove());if(!L.length)return;
  const b=document.createElement('button');b.type='button';b.className='nfi';b.dataset.nfi='1';b.setAttribute('aria-label','Cómo se calcula');b.title='Cómo se calcula';b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>';
- const host=app.querySelector(':scope>.lgt')||app.querySelector(':scope>.gbk')||app.querySelector('.hyhd')||app.querySelector('.ihero .k')||(sec=='c'&&!$('#app .gbk')?app.querySelector('.hero .k'):null)||(sec=='w'?app.querySelector('.brief .hoyt'):null)||(sec=='g'&&tab=='gest'?app.querySelector('.dcard .hoyt'):null);if(host)host.appendChild(b);else{b.classList.add('fl');app.prepend(b)}}
+ document.querySelector('header .ttl').appendChild(b)}/* siempre en el mismo lugar: al lado del título */
 /* una sola ⓘ por pantalla: todas las explicaciones juntas en una hoja */
 function nfiSheet(){mfn=null;const L=[...$('#app').querySelectorAll('.note.nfd')];let last='';
  const ttl=n=>{const c=n.closest('.chart,.card,details,.list,.grp,.gsec,.hero');const h=c&&c.querySelector('h3,h2,summary,.k,.hoyt b');return h?h.textContent.replace(/\s+/g,' ').trim():''};
@@ -884,7 +871,9 @@ function calEvents(k){const E=[],inM=d=>d&&d.slice(0,7)==k,k0=k+'-01';
  try{(S.pays||[]).forEach(x=>{if(inM(x.fp))E.push({d:x.fp,t:'Sueldo'+(x.per?' de '+MESL[+x.per.slice(5,7)-1].toLowerCase():''),v:money(x.neto||0),c:'up',done:x.fp<=TODAY,go:'sue'})})}catch(e){}
  try{if(k>=NOWK)docMonth(k).filter(x=>!x.ok&&!x.skip).forEach(x=>{const dd=Math.min(x.day||1,28);E.push({d:k+'-'+String(dd).padStart(2,'0'),t:'Llega '+x.n,v:'',c:'nt',doc:1,go:'gest'})})}catch(e){}
  return E.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)}
-const mviewSeg=()=>`<div class="mvw2"><div class="seg mvw">${[['res','Resumen'],['in','Ingresos'],['eg','Egresos']].map(([k,l])=>`<button class="${MVIEW==k?'on':''}" data-mview="${k}">${l}</button>`).join('')}</div><button class="mvi${MVIEW=='dia'?' on':''}" data-mview="dia" aria-label="Por día" title="Por día"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button class="mvi${MVIEW=='cal'?' on':''}" data-mview="cal" aria-label="Calendario" title="Calendario"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button></div>`;
+const mDayV=()=>{try{return localStorage.getItem('fin-mday')=='dia'?'dia':'cal'}catch(e){return'cal'}};
+/* un solo botón para las fechas del mes; adentro se elige calendario o lista */
+const mviewSeg=()=>{const dy=MVIEW=='dia'||MVIEW=='cal';return`<div class="mvw2"><div class="seg mvw">${[['res','Resumen'],['in','Ingresos'],['eg','Egresos']].map(([k,l])=>`<button class="${MVIEW==k?'on':''}" data-mview="${k}">${l}</button>`).join('')}</div><button class="mvi${dy?' on':''}" data-mview="${dy?MVIEW:mDayV()}" aria-label="Fechas del mes" aria-pressed="${dy}" title="Fechas del mes"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button></div>${dy?`<div class="seg mvd">${[['cal','Calendario'],['dia','Lista por día']].map(([k,l])=>`<button class="${MVIEW==k?'on':''}" data-mview="${k}">${l}</button>`).join('')}</div>`:''}`};
 /* encabezado del mes en grande (Resumen, Ingresos y Egresos) */
 function mrSt(){const k=ymK(yr,mo),cur=k==NOWK,ld=new Date(yr,mo+1,0).getDate(),left=cur?ld-(+TODAY.slice(8,10)):0;return cur?(left?`faltan ${left} ${left==1?'día':'días'}`:'último día'):k<NOWK?'mes pasado':'por venir'}
 /* mes en grande con flechas (reemplaza la fila de meses): tocá el nombre para elegir otro mes, deslizá para pasar */
@@ -894,16 +883,18 @@ let YRM=null;
 function yrGo(y,m){if(S.y[y]){yr=y;if(m!=null)mo=m;render();const a=$('#app');a.classList.remove('sw-l','sw-r');void a.offsetWidth;a.classList.add(m===0||y>yr?'sw-l':'sw-r');return true}
  const ks=Object.keys(S.y).map(Number),mx=Math.max(...ks);if(y<Math.min(...ks)){toast('No hay datos de '+y);return false}if(y>mx+1){toast('Primero empezá '+(mx+1));return false}
  YRM=m!=null?m:null;$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><div class="shhd">${shI('cal')}<div><h2>${y}</h2><div class="m">Todavía sin datos</div></div></div><p class="note" style="margin:6px 0 16px">Lo empiezo con tus gastos fijos e ingresos que se repiten de ${y-1}, como hacía hasta ahora. Después podés editar cualquier monto.</p><div class="btns"><button data-close="1">Ahora no</button><button class="pr" data-yrnew="${y}">Empezar ${y}</button></div></div></div>`;return false}
+/* Mes o Año, en el mismo renglón que las flechas */
+const gTog=()=>`<div class="seg gtog">${[['mes','Mes'],['anio','Año']].map(([k,l])=>`<button class="${tab==k?'on':''}" data-tab="${k}" aria-pressed="${tab==k}">${l}</button>`).join('')}</div>`;
 function yNav(){let full=0,any=0;for(let i=0;i<12;i++){const T=tot(i);if(T.n){any++;if(!T.pend)full++}}const cy=now.getFullYear(),st=yr==cy?'en curso':yr<cy?(full>=12?'año cerrado ✓':'por cerrar'):'por venir';
  const ch='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
- return`<div class="mnav"><button class="mnb" data-yr="-1" aria-label="Año anterior"${S.y[yr-1]?'':' disabled'}>${ch}</button><div class="mnt"><small>${st}</small><b>${yr}</b></div><div class="mnp keep"><b>${full} de 12</b><small>meses cerrados</small></div><button class="mnb nx" data-yr="1" aria-label="Año siguiente">${ch}</button></div>`}
+ return`<div class="mnav"><button class="mnb" data-yr="-1" aria-label="Año anterior"${S.y[yr-1]?'':' disabled'}>${ch}</button><div class="mnt"><small>${st}</small><b>${yr}</b></div><div class="mnp keep"><b>${full} de 12</b><small>meses cerrados</small></div><button class="mnb nx" data-yr="1" aria-label="Año siguiente">${ch}</button>${gTog()}</div>`}
 function mBar(){const ch='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
  return`<div class="mbar"><button class="mnb" data-mstep="-1" aria-label="Mes anterior">${ch}</button><button class="mbt" data-mpick="1" aria-label="Elegir mes"><b>${MESL[mo]} ${yr}</b><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button class="mnb nx" data-mstep="1" aria-label="Mes siguiente">${ch}</button></div>`}
 /* avance de un mes para la hoja de meses: en Tarjetas, cuántas están pagas; en el resto, lo confirmado en Gastos */
 function mDone(y,i){if(sec=='g'&&tab=='tc'){try{const k=ymK(y,i),L=tcCfg().cards.map(C=>tcMonth(C,k)).filter(M=>M.paid||M.a||M.u);return{n:L.length,c:L.filter(M=>M.paid).length}}catch(e){}}return mMonthPc(y,i)}
 function mNav(){const k=ymK(yr,mo),P=mMonthPc(yr,mo),pc=P.n?Math.round(P.c/P.n*100):0,st=k==NOWK?mrSt():k<NOWK?(P.n&&P.c>=P.n?'mes cerrado ✓':'por cerrar'):'por venir';
  const ch='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
- return`<div class="mnav"><button class="mnb" data-mstep="-1" aria-label="Mes anterior">${ch}</button><button class="mnt" data-mpick="1" aria-label="Elegir mes"><small>${yr} · ${st}</small><b>${MESL[mo]}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></b></button><div class="mnp"><b>${pc}%</b><small>${P.c} de ${P.n} confirmados</small></div><button class="mnb nx" data-mstep="1" aria-label="Mes siguiente">${ch}</button></div>`}
+ return`<div class="mnav"><button class="mnb" data-mstep="-1" aria-label="Mes anterior">${ch}</button><button class="mnt" data-mpick="1" aria-label="Elegir mes"><small>${yr} · ${st}${P.n&&pc<100?`<i> · ${pc}%</i>`:''}</small><b>${MESL[mo]}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></b></button><div class="mnp"><b>${pc}%</b><small>${P.c} de ${P.n} confirmados</small></div><button class="mnb nx" data-mstep="1" aria-label="Mes siguiente">${ch}</button>${gTog()}</div>`}
 function mStep(d){let m=mo+d,y=yr;if(m>11){m=0;y++}if(m<0){m=11;y--}if(y!=yr)return yrGo(y,m);mo=m;render();const a=$('#app');a.classList.remove('sw-l','sw-r');void a.offsetWidth;a.classList.add(d>0?'sw-l':'sw-r');return true}
 function mPick(){const cm=now.getMonth(),cy=now.getFullYear();$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><div class="mpy"><button class="mnb" data-mpy="-1" aria-label="Año anterior">‹</button><h2>${yr}</h2><button class="mnb" data-mpy="1" aria-label="Año siguiente">›</button></div><div class="m">Elegí un mes · ✓ = ${sec=='g'&&tab=='tc'?'todas las tarjetas pagas':'todo confirmado'}</div><div class="mpg">${MESL.map((n,i)=>{const P=mDone(yr,i),v=P.n?P.c/P.n:0,dn=P.n&&P.c>=P.n;return`<button class="mpk${i==mo?' on':''}${i==cm&&yr==cy?' cur':''}" data-mpk="${i}"><b>${n.slice(0,3)}${dn?' ✓':''}</b><i><i style="width:${Math.round(v*100)}%"></i></i></button>`}).join('')}</div><div class="btns"><button data-close="1">Cerrar</button></div></div></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mstep],[data-mpick],[data-mpk],[data-mpy],[data-yrnew]');if(!b||!S)return;e.stopPropagation();const d=b.dataset;
@@ -992,7 +983,7 @@ function tcxSheet(q){const L=tcxFind(q);if(!L.length)return toast('No encontré 
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tcxb],[data-tcxo]');if(!b||!S)return;e.preventDefault();e.stopPropagation();srchOpen(b.dataset.tcxb||'')});
 function srchIdx(){const I=[],nrm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(),add=(n,sub,go,ex)=>I.push({n,sub,go,q:nrm(n+' '+(ex||'')+' '+sub)});
  Object.entries(SUBL).forEach(([k,l])=>add(TT[k]?TT[k][1]:l,'Sección · '+TT[k][0],{sec:k},l));
- [['mes','Gastos del mes'],['anio','Gastos del año'],['flujo','Análisis de gastos'],['gest','Gestión']].concat(GSUBL).forEach(([t,l])=>add(l,'Gastos',{sec:'g',tab:t}));
+ [['mes','Gastos del mes'],['anio','Gastos del año'],['gest','Gestión']].concat(GSUBL).forEach(([t,l])=>add(l,'Gastos',{sec:'g',tab:t}));
  try{(S.inv&&S.inv.pos||[]).forEach((h,i)=>add(h.t,(h.n&&h.n!=h.t?h.n+' · ':'')+'Cartera',{hp:i},h.n))}catch(e){}
  try{const seen=new Set();(S.y[yr]||[]).forEach((x,i)=>{if(seen.has(x.n))return;seen.add(x.n);add(x.n,(x.s=='in'?'Ingreso':'Gasto')+' · '+yr,{row:i})})}catch(e){}
  try{tcCfg().cards.forEach(C=>add(C.n,'Tarjeta',{sec:'g',tab:'tc'}))}catch(e){}
@@ -1166,18 +1157,18 @@ function vAnio(){
  let yi=0,ye=0,ya=0,cl=0;for(let m=0;m<12;m++){const t=tot(m);yi+=t.i;ye+=t.e;if(t.i+t.e>0&&!t.pend)cl++;R().forEach(x=>{if(catOf(x).t=='a'&&!(x.end!=null&&m>=x.end))ya+=x.a[m]||0})}
  const sv=yi-ye,sr=yi?sv/yi*100:0;
  let h=sumHero({k:'Año '+yr+' · lo que te queda',big:HV((sv<0?'−':'')+money(Math.abs(sv))),cls:sv<0?'neg':'',sub:`${pc0(sr)} de los ingresos · ${cl} de 12 meses cerrados`,bar:cl/12*100,st:[['Ingresos','$ '+short(yi),'pos'],['Gastos','$ '+short(ye-ya)],['Invertido','$ '+short(ya)]]});
- h+=yearCards();
- return h+'<div class="note">Tocá un rubro para ver sus conceptos; tocá un mes de un concepto para editarlo. Color lleno: pagado o cobrado.</div>'}
+ h+=gastoChart()+yearCards()+yearMore();
+ return h+'<div class="note">Tocá un rubro para ver su gráfico y sus conceptos; tocá un mes de un concepto para editarlo. Color lleno: pagado o cobrado. El porcentaje de cada rubro es contra el año anterior.</div>'}
 let AOPEN=(()=>{try{return JSON.parse(localStorage.getItem('fin-aopen')||'[]')}catch(e){return[]}})();
 function yearCards(){const G={};R().forEach((x,i)=>{const c=catOf(x);(G[c.id]=G[c.id]||{c,rs:[]}).rs.push([x,i])});
- const L=cats(),ix=id=>{const j=L.findIndex(c=>c.id==id);return j<0?999:j},live=(x,m)=>!(x.end!=null&&m>=x.end);let h='';
+ const L=cats(),ix=id=>{const j=L.findIndex(c=>c.id==id);return j<0?999:j},live=(x,m)=>!(x.end!=null&&m>=x.end),pv=S.y[yr-1]?yearStats(yr-1):null,P=pv&&pv.tot?pv:null;let h='';
  [['in','Ingresos'],['eg','Egresos']].forEach(([sk,lab])=>{const gs=Object.values(G).filter(g=>(g.c.t=='i'||g.c.t=='u')==(sk=='in')).map(g=>{const sm=MES.map((_,m)=>g.rs.reduce((a,[x])=>a+(live(x,m)?x.a[m]||0:0),0)),pd=MES.map((_,m)=>g.rs.reduce((a,[x])=>a+(live(x,m)&&x.p[m]?x.a[m]||0:0),0));return{...g,sm,pd,t:sm.reduce((a,b)=>a+b,0)}}).filter(g=>g.t>0).sort((a,b)=>b.t-a.t||ix(a.c.id)-ix(b.c.id));
-  if(!gs.length)return;const T=gs.reduce((a,g)=>a+g.t,0),TM=MES.map((_,m)=>gs.reduce((a,g)=>a+g.sm[m],0)),mxT=Math.max(...TM)||1;
-  h+=`<div class="card ytt ${sk}"><div class="mttk">${lab} · ${yr}</div><div class="mttv">${HIDE?'•••':money(T)}</div><div class="ybars">${TM.map((v,m)=>`<button data-mo="${m}" data-go="mes" title="${MESL[m]}: ${money(v)}"><i style="height:${Math.max(3,v/mxT*100)}%"></i><small>${MES[m][0]}</small></button>`).join('')}</div><div class="mttr"><span><small>Promedio por mes</small><b>${money(T/12)}</b></span><span><small>El mes más alto</small><b>${MESL[TM.indexOf(Math.max(...TM))]}</b></span></div></div>`;
-  h+=`<div class="ycs">`+gs.map(g=>{const c=g.c,op=AOPEN.includes(c.id),mx=Math.max(...g.sm)||1,cc=catColor(c);
-   return`<div class="sec gsec gc2 yc${op?'':' closed'}"><button class="gsh" data-aopen="${esc(c.id)}" aria-expanded="${op}"><span class="gcic" style="--cc:${cc}" aria-hidden="true">${catIco(c)}</span><span class="gn2"><b>${esc(c.n)}</b><small>${g.rs.filter(([x])=>sumA(x)>0).length} conceptos · ${pc0(g.t/T*100)} del total</small></span><span class="gv2"><b>${money(g.t)}</b><small>$ ${short(g.t/12)} por mes</small></span><svg class="gch" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-   <div class="ymb" aria-hidden="true" style="--cc:var(${sk=='in'?'--up':'--eg'})">${g.sm.map((v,m)=>`<i style="height:${v?Math.max(8,v/mx*100):0}%;--f:${v?(g.pd[m]/v):0}"></i>`).join('')}</div>
-   ${op?`<div class="list">${g.rs.filter(([x])=>sumA(x)>0).map(([x,i])=>`<div class="yrw"><div class="yrn"><span>${esc(x.n)}</span><b>$ ${short(sumA(x))}</b></div><div class="yrc">${x.a.map((a,m)=>`<button class="cl${x.p[m]&&a?' g':''}" data-ed="${i}" data-m="${m}" aria-label="${esc(x.n)} ${MESL[m]}"><small>${MES[m][0]}</small>${a?short(a):'·'}</button>`).join('')}</div></div>`).join('')}</div>`:''}</div>`}).join('')+`</div>`});
+  if(!gs.length)return;const T=gs.reduce((a,g)=>a+g.t,0);
+  h+=`<div class="sec"><div class="sh"><h2>${lab}</h2><span class="m">${money(T)}</span></div>`;
+  h+=`<div class="ycs ycl">`+gs.map(g=>{const c=g.c,op=AOPEN.includes(c.id),mx=Math.max(...g.sm)||1,cc=catColor(c);
+   return`<div class="sec gsec gc2 yc${op?'':' closed'}"><button class="gsh" data-aopen="${esc(c.id)}" aria-expanded="${op}"><span class="gcic" style="--cc:${cc}" aria-hidden="true">${catIco(c)}</span><span class="gn2"><b>${esc(c.n)}</b><small>${pc0(g.t/T*100)} · $ ${short(g.t/12)} por mes</small></span><span class="gv2"><b>${money(g.t)}</b><small>${P&&P.byCat[c.id]?(sk=='in'||c.t=='a'?pct((g.t/P.byCat[c.id]-1)*100,1):vsPrev(g.t,P.byCat[c.id])):''}</small></span><svg class="gch" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+   ${op?`<div class="ymb" aria-hidden="true" style="--cc:var(${sk=='in'?'--up':'--eg'})">${g.sm.map((v,m)=>`<i style="height:${v?Math.max(8,v/mx*100):0}%;--f:${v?(g.pd[m]/v):0}"></i>`).join('')}</div><div class="ymx" aria-hidden="true">${MES.map(m=>`<span>${m[0]}</span>`).join('')}</div>`:''}
+   ${op?`<div class="list">${g.rs.filter(([x])=>sumA(x)>0).map(([x,i])=>`<div class="yrw"><div class="yrn"><span>${esc(x.n)}</span><b>$ ${short(sumA(x))}</b></div><div class="yrc">${x.a.map((a,m)=>`<button class="cl${x.p[m]&&a?' g':''}" data-ed="${i}" data-m="${m}" aria-label="${esc(x.n)} ${MESL[m]}"><small>${MES[m][0]}</small>${a?short(a):'·'}</button>`).join('')}</div></div>`).join('')}</div>`:''}</div>`}).join('')+`</div></div>`});
  return h}
 let GSEL=(()=>{try{return localStorage.getItem('fin-gsel')||'*'}catch(e){return'*'}})();
 const sumA=x=>x.a.reduce((p,q)=>p+(q||0),0);
@@ -1225,17 +1216,6 @@ function gPick(){const rows=gRows(),byC={};rows.forEach(x=>{const c=catOf(x);(by
  <div class="btns"><button data-close="1">Cerrar</button></div></div></div>`;
  const q=$('#gq');q.addEventListener('input',()=>{const s=q.value.trim().toLowerCase();document.querySelectorAll('#gpl .gpi').forEach(b=>b.hidden=!!s&&!b.dataset.q.includes(s)&&!b.classList.contains('gcat'));document.querySelectorAll('#gpl .gcat,#gpl .gph').forEach(b=>b.hidden=!!s)})}
 function gSet(v){GSEL=v;try{localStorage.setItem('fin-gsel',GSEL)}catch(x){}closeSheet();const y=scrollY;render();scrollTo(0,y)}
-function vFlujo(){
- const T=[...Array(12).keys()].map(m=>tot(m)),B=[...Array(12).keys()].map(m=>bal(m)),vals=B.map(b=>b.est),op=T.map(t=>t.pend==0&&t.n?1:.45);
- const bars=barChart({cats:MES,series:[{n:'Ingresos',col:'var(--c3)',vals:T.map(t=>t.i),opi:op},{n:'Gastos',col:'var(--c2)',vals:T.map(t=>t.e),opi:op}],fy:short,H:170,aria:'Ingresos y gastos por mes',
-  tip:i=>({t:MESL[i]+' '+yr,r:[['var(--c3)','Ingresos',money(T[i].i)],['var(--c2)','Gastos',money(T[i].e)],['','Resto',money(T[i].i-T[i].e)]]})});
- const line='';
- let h=`<div class="chart"><h3>Ingresos y gastos por mes</h3><div class="cs">ARS · tenue = mes con pendientes</div>${bars}${legend([['var(--c3)','Ingresos'],['var(--c2)','Gastos']])}</div>`;
- h+=line+`<div class="card" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span class="mutc" style="font-size:13px">Saldo inicial del año <button data-open="1" class="btn" style="margin-left:6px">${money(S.o[yr]||0)}</button></span><span style="font-size:13px">Fin de año proyectado <b class="mono">${money(vals[11])}</b></span></div>`;
- h+='<div class="sec"><div class="list">';
- T.forEach((t,m)=>{const st=t.n&&t.pend==0?['Cerrado','c']:t.pend<t.n?['En curso','p']:['Estimado','e'];
-  h+=`<button class="fm" data-mo="${m}" data-go="mes"><div><div class="t">${MESL[m]}<span class="st ${st[1]}">${st[0]}</span></div><div class="s">+${short(t.i)} · −${short(t.e)}</div></div><div class="r"><div class="t ${t.i-t.e<0?'neg':'pos'}">${money(t.i-t.e)}</div><div class="s">Saldo ${money(B[m].est)}</div></div></button>`});
- return h+'</div></div>'}
 /* mes de un concepto nuevo: puede ser cualquiera, también de otro año. Mientras la ventana está abierta "yr" apunta al año elegido
    (todo lo que calcula la ventana sale de ahí) y YRB guarda el año que se estaba mirando; al cerrar o redibujar la pantalla vuelve */
 let YRB=null,SHT=null,shPY=0;
@@ -1403,21 +1383,29 @@ addEventListener('scroll',hideTip,{passive:true});
 /* ---------- inversiones: datos de referencia ---------- */
 const CL={rf:['Renta fija','var(--rf)'],rv:['Renta variable','var(--rv)'],cr:['Cripto','var(--cr)'],es:['Estructurados','var(--es)'],lq:['Liquidez','var(--lq)']};
 const CORD=['rf','rv','es','cr','lq'];
-const META={
- IBIT:['cr','Bitcoin','Global'],ETHA:['cr','Ethereum','Global'],VST:['rv','Utilities','EE.UU.'],BRKB:['rv','Financiero','EE.UU.'],BABA:['rv','Consumo','China'],MU:['rv','Tecnología','EE.UU.'],UBER:['rv','Tecnología','EE.UU.'],AMZN:['rv','Consumo','EE.UU.'],MELI:['rv','Consumo','LatAm'],NU:['rv','Financiero','LatAm'],GOOGL:['rv','Comunicaciones','EE.UU.'],NVDA:['rv','Tecnología','EE.UU.'],SPY:['rv','Índice S&P 500','EE.UU.'],
- AO27:['rf','Soberano','Argentina'],AO28:['rf','Soberano','Argentina'],AO29:['rf','Soberano','Argentina'],TMVE8:['rf','Soberano','Argentina'],BPOB8:['rf','BCRA','Argentina'],
- DNC7O:['rf','Energía','Argentina'],MGCRO:['rf','Energía','Argentina'],TTCEO:['rf','Energía','Argentina'],YM34O:['rf','Energía','Argentina'],ARC1O:['rf','Infraestructura','Argentina'],TLCPO:['rf','Telecom','Argentina'],
- ALLLF:['rf','Crédito privado','Argentina'],COCORMA:['lq','Money market ARS','Argentina'],
- 'NE-MELI-NU':['es','Estructurado','LatAm'],'BBVA-WMT-B':['es','Estructurado','EE.UU.'],'SAN-GOOGL-AMZN':['es','Estructurado','EE.UU.']};
+/* clasificación por tipo de instrumento, con reglas generales: ninguna lista sale de una cartera */
+const EEUU='EE.UU.',CEDS={'Tecnología':'AAPL MSFT NVDA AMD INTC MU AVGO QCOM TXN ORCL CRM ADBE IBM CSCO SNOW PLTR UBER ASML TSM',Consumo:'AMZN MELI BABA JD PDD KO PEP MCD WMT COST PG NKE SBUX HD DISN TSLA ABNB',Financiero:'BRKB JPM BAC C GS WFC V MA AXP PYPL NU ITUB BBD COIN',Comunicaciones:'GOOGL META NFLX T VZ BIDU',Salud:'JNJ PFE MRK LLY UNH ABBV',Energía:'CVX PBR VIST OXY SLB',Utilities:'VST NEE CEG',Industria:'BA CAT DE GE LMT','Índice S&P 500':'SPY','Índice Nasdaq 100':'QQQ','Índice Dow Jones':'DIA'},
+ CEDG={China:'BABA JD PDD BIDU',LatAm:'MELI NU PBR VIST ITUB BBD'},ONSC={'Energía':'YM|YC|YF|DNC|MGC|TTC|PND|VSC|TSC|PLC|RUC|CP\\d','Infraestructura':'ARC','Telecom':'TLC','Inmobiliario':'IRC'},
+ inL=(o,t)=>Object.keys(o).find(k=>o[k].split(' ').includes(t)),COINS={IBIT:'Bitcoin',FBTC:'Bitcoin',GBTC:'Bitcoin',ARKB:'Bitcoin',BITO:'Bitcoin',BTC:'Bitcoin',ETHA:'Ethereum',ETH:'Ethereum'};
+function meta(h){const t=String(h.t),k=h.k;
+ if(k=='est'||t.includes('-'))return['es','Estructurado',/(^|-)(MELI|NU)(-|$)/.test(t)&&!/AMZN|GOOGL|WMT/.test(t)?'LatAm':EEUU];
+ if(COINS[t]&&k=='ced')return['cr',COINS[t],'Global'];
+ if(k=='ced')return['rv',inL(CEDS,t)||'Otros',inL(CEDG,t)||EEUU];
+ if(t=='COCORMA')return['lq','Money market ARS','Argentina'];
+ if(/^ALL[A-Z]{2}$/.test(t))return['rf','Crédito privado','Argentina'];
+ if(k=='fci')return['lq','Otros','Argentina'];
+ if(/^BPO/.test(t))return['rf','BCRA','Argentina'];
+ const on=Object.keys(ONSC).find(z=>new RegExp('^('+ONSC[z]+')').test(t));if(k!='bono'&&on)return['rf',on,'Argentina'];
+ if(/^(A[A-Z]|GD)\d{2}$|^T[A-Z]+\d/.test(t))return['rf','Soberano','Argentina'];
+ return['rf','Otros','Argentina']}
 const CRYPTO={IBIT:1,ETHA:1,BITO:1,FBTC:1,ARKB:1,GBTC:1,BTC:1,ETH:1};
 const ARS_ASSET={COCORMA:1};
 const DTK={BPOB8:'BPB8D',GOOGL:'GOGLD',PETR:'PETRD'};
-const NOD={TMVE8:1,COCORMA:1,ALLLF:1};
+const noD=t=>t=='COCORMA'||/^TM[A-Z]{2}\d$|^ALL[A-Z]{2}$/.test(t);/* sin especie en dólares */
 const KN={ced:'CEDEAR',on:'ON',bono:'Bono',fci:'FCI',est:'Estructurado'};
-const dtk=h=>{if(h.k=='est'||h.k=='fci'||NOD[h.t])return h.t;if(DTK[h.t])return DTK[h.t];if(h.k=='on'&&/O$/.test(h.t))return h.t.slice(0,-1)+'D';return h.t+'D'};
+const dtk=h=>{if(h.k=='est'||h.k=='fci'||noD(h.t))return h.t;if(DTK[h.t])return DTK[h.t];if(h.k=='on'&&/O$/.test(h.t))return h.t.slice(0,-1)+'D';return h.t+'D'};
 /* sin mercado secundario: contratos (estructurados) y fondos (FCI) */
 const noMkt=x=>x.c=='es'||!!(x.h&&(x.h.k=='fci'||x.h.k=='est'||ARS_ASSET[x.h.t]));
-const meta=h=>META[h.t]||[h.k=='ced'?(CRYPTO[h.t]?'cr':'rv'):h.k=='est'?'es':h.k=='fci'?'lq':'rf','Otros',h.k=='ced'?'EE.UU.':'Argentina'];
 const TY={r:'Renta',k:'Capital',p:'Cupón condicional',q:'Capital al vencimiento',v:'Vesting RSU (neto)',d:'Dividendo RSU (neto)'};
 
 /* cotizaciones: Q (tenencias, en vivo o de la tarea), CAT (todo el mercado en D) */
@@ -1600,7 +1588,7 @@ function fiDetail(i){const h=S.inv.pos[i];if(!h)return;if(h.k=='on'&&!ONS){onsFe
   <tr class="tot"><th>Total</th>${sp?`<td>${HV(f2u(ren))}</td><td>${HV(f2u(cap))}</td>`:''}<td><b>${HV(f2u(tot))}</b></td></tr></tbody></table>
   <p class="note">Montos en US$ para tus ${h.q.toLocaleString('es-AR')}${h.per>1?' VN':''}, antes de impuestos. Fuente: ${src=='cartera'?'flujos de tu comitente':src=='condiciones'?'las condiciones que cargaste':src=='byma'?'ficha técnica de BYMA (cronograma armado por la app; puede ser estimado)':'flujo publicado (rendimientos.co)'}.${sp?'':' El flujo público de este bono no separa renta de capital.'}${L.some(x=>x.c)?' "cond." = cupón condicional del estructurado.':''}</p>`}
  mfn=null;$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet ondet" id="fid" role="dialog" aria-modal="true" aria-label="Flujo de ${esc(dtk(h))}">
- <div class="ondh"><div><h2>${esc(dtk(h))}</h2><div class="m">${esc(h.n||'')} · ${h.q.toLocaleString('es-AR')}${h.per>1?' VN':''}</div></div><div style="text-align:right"><b>${val!=null?HV(usd(val)):'—'}</b>${tir!=null&&tir>-20&&tir<60?`<div class="m">TIR ${pcs(tir)}</div>`:''}${(()=>{const c=costOf(h);return c&&c.res!=null?`<div class="m ${c.res>=0?'pos':'neg'}">${c.res>=0?'+':'−'}${HV(usd(Math.abs(c.res)))} · ${pcs(c.pct)}</div>`:''})()}</div></div>
+ <div class="ondh"><div><h2>${esc(dtk(h))}</h2><div class="m">${esc(h.n||'')} · ${h.q.toLocaleString('es-AR')}${h.per>1?' VN':''}${(()=>{const T=port().T;return val!=null&&T?' · '+pc0(val/T*100)+' de la cartera':''})()}</div></div><div style="text-align:right"><b>${val!=null?HV(usd(val)):'—'}</b>${tir!=null&&tir>-20&&tir<60?`<div class="m">TIR ${pcs(tir)}</div>`:''}${(()=>{const c=costOf(h);return c&&c.res!=null?`<div class="m ${c.res>=0?'pos':'neg'}">${c.res>=0?'+':'−'}${HV(usd(Math.abs(c.res)))} · ${pcs(c.pct)}</div>`:''})()}</div></div>
  ${body}
  ${h.k=='on'&&onr?`<div class="hrow2" style="margin-top:14px"><button class="btn" data-on="${esc(k)}">Ver ficha de la ON</button></div>`:''}
  <button class="oplk" data-hpe="${i}">Corregir datos</button>
@@ -1935,7 +1923,7 @@ async function openNotif(keep){if(!FNCODE)fetch('./supabase/functions/alertas/in
  mfn=null;$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><div class="shhd">${shI('bell')}<div><h2>Notificaciones</h2><div class="m">${n?`Activas en ${n} dispositivo${n>1?'s':''}: ${esc([...new Set(PUSH.subs.map(x=>x.dev))].join(', '))}`:'Todavía no activaste ningún dispositivo'}</div></div></div>
  <div class="stat"><span>Este dispositivo</span><b class="${mine?'pos':''}">${mine?'Activadas':'No activadas'}</b></div>
  ${isIOS()&&!isStandalone()?'<p class="note">En el iPhone abrí la app desde el ícono de la pantalla de inicio para poder activarlas.</p>':''}
- <div class="hrow2">${mine?'<button class="btn" data-npush="test">Enviar prueba</button><button class="btn" data-npush="res">Ver resumen del mes</button><button class="btn" data-npush="off">Desactivar acá</button>':'<button class="btn" data-npush="on" style="background:var(--acc);color:#fff">Activar en este dispositivo</button>'}<button class="btn" data-npush="prev">¿Qué me avisaría ahora?</button></div>
+ <div class="hrow2">${mine?'<button class="btn" data-npush="test">Enviar prueba</button><button class="btn" data-npush="res">Ver resumen del mes</button><button class="btn" data-npush="off">Desactivar acá</button>':'<button class="btn" data-npush="on" style="background:var(--accb);color:#fff">Activar en este dispositivo</button>'}<button class="btn" data-npush="prev">¿Qué me avisaría ahora?</button></div>
  <p class="note" id="nmsg" role="status"></p><div id="nprev"></div>
  <h3 style="margin:18px 0 6px;font-size:15px">Qué te aviso</h3>
  ${NCAT.map(([k,t2,d])=>`<label class="nck"><input type="checkbox" id="nc_${k}" ${c.on[k]?'checked':''}><span><b>${t2}</b><small>${d}</small></span></label>`).join('')}
@@ -1959,7 +1947,8 @@ addEventListener('hashchange',()=>goHash());
 async function goPending(){try{if(!S||!('caches' in window))return;const c=await caches.open('fin-nav'),r=await c.match('./__go');if(!r)return;const j=await r.json();await c.delete('./__go');if(j&&j.go&&Date.now()-(j.ts||0)<10*60000)goHash(j.go)}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')setTimeout(goPending,300)});
 /* el + se aparta al llegar al final. Con margen distinto para irse y volver, así no titila en el borde */
-let atEnd=()=>{};{let raf=0;const chk=()=>{raf=0;const c=document.body.classList,D=document.documentElement,left=D.scrollHeight-innerHeight-scrollY,on=c.contains('atend');c.toggle('atend',D.scrollHeight>innerHeight+80&&left<=(on?110:40))};atEnd=()=>{if(!raf)raf=requestAnimationFrame(chk)};addEventListener('scroll',atEnd,{passive:true});addEventListener('resize',atEnd)}
+let atEnd=()=>{};{let raf=0;const chk=()=>{raf=0;const c=document.body.classList,D=document.documentElement,left=D.scrollHeight-innerHeight-scrollY,on=c.contains('atend');c.toggle('atend',D.scrollHeight>innerHeight+80&&left<=(on?110:40))};atEnd=()=>{if(!raf)raf=requestAnimationFrame(chk)};addEventListener('scroll',atEnd,{passive:true});
+ /* al bajar, el + se aparta para no tapar montos; vuelve al subir */let y0=0;addEventListener('scroll',()=>{const D=document.documentElement,y=Math.max(0,Math.min(scrollY,D.scrollHeight-innerHeight)),d=y-y0;if(y<24)document.body.classList.remove('fbh');else if(Math.abs(d)<8)return;else document.body.classList.toggle('fbh',d>0);y0=y},{passive:true});addEventListener('resize',atEnd)}
 /* teclado del iPhone: al cerrarse, a veces la parte visible queda corrida y la barra de abajo se despega.
    Mientras se escribe se ocultan la barra y el +; al terminar se acomoda la página */
 {const V=window.visualViewport,ed=()=>{const a=document.activeElement;return!!(a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),textarea,select'))};let t=0;
@@ -1991,7 +1980,7 @@ function iolSheet(keep){if(!IOLCODE)fetch('./supabase/functions/iol/index.ts',{c
  const html=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><div class="shhd">${shI('bolt')}<div><h2>Cotizaciones en tiempo real · IOL</h2><div class="m">Precios de BYMA en tiempo real desde tu cuenta de IOL, para tu cartera y las ONs</div></div></div>
  <div class="stat" id="iolst"><span>Estado</span><b class="${s.st=='ok'?'pos':s.st=='err'?'neg':''}">${!on?'Apagado':s.st=='ok'?`✓ ${s.n} precios · hace ${ago}s`:s.st=='err'?'Error':s.st=='run'?'Consultando…':'Sin datos todavía'}</b></div>
  ${s.st=='err'&&on?`<p class="note" style="color:var(--dn)">${esc(s.err)}</p>`:''}
- <div class="hrow2"><button class="btn" data-iol="${on?'off':'on'}" ${on?'':'style="background:var(--acc);color:#fff"'}>${on?'Apagar':'Activar'}</button>${on?'<button class="btn" data-iol="test">Probar conexión</button>':''}</div>
+ <div class="hrow2"><button class="btn" data-iol="${on?'off':'on'}" ${on?'':'style="background:var(--accb);color:#fff"'}>${on?'Apagar':'Activar'}</button>${on?'<button class="btn" data-iol="test">Probar conexión</button>':''}</div>
  <p class="note" id="iolmsg" role="status"></p>
  <p class="note">Con esto activado, los precios de tu cartera y de las ONs salen de IOL cada 30 segundos mientras la app está abierta. Si IOL no responde, se usa rendimientos.co como siempre.</p>
  <details ${on&&s.st=='ok'?'':'open'}><summary style="cursor:pointer;font-weight:600">Configuración (una sola vez)</summary>
@@ -2112,15 +2101,15 @@ function vInv(){iolPoll(false);extFetch();if(S.inv){const nz=zeroToClosed();if(n
    const pxs=x.cash?'—':x.np?'s/p':f2(x.px);
    const qty=x.cash?(x.cur=='USD'?x.vA/m:x.vA).toLocaleString('es-AR',{maximumFractionDigits:2}):x.h.q.toLocaleString('es-AR');
    const tagN=x.cur=='ARS'?' · ARS':'';
-   const inner=`<div class="t1 tlw">${logoHTML(x)}<div class="tlt"><div class="tk">${esc(x.t)} ${tagS}${x.h?extTag(x.h):''}</div><div class="nm">${esc(x.n)}${tagN} · ${qty}${x.h&&x.h.per>1?' VN':''}${x.v>0?' · '+pc0(x.v/T*100):''}</div></div></div>
+   const inner=`<div class="t1 tlw">${logoHTML(x)}<div class="tlt"><div class="tk">${esc(x.t)} ${tagS}${x.h?extTag(x.h):''}</div><div class="nm">${esc(x.n)}${tagN} · ${qty}${x.h&&x.h.per>1?' VN':''}</div></div></div>
    <div class="c nm2">${esc(x.n)}${tagN}</div><div class="c">${qty}</div><div class="c">${pxs}${x.h&&x.h.per>1?'<small class="mutc"> /100</small>':''}</div><div class="c"><b>${x.np?'<span class="mutc">s/p</span>':usd(x.v)}</b></div><div class="c ${x.ch==null?'mutc':sgn(x.ch)}">${x.ch==null?'—':pct(x.ch,2)}</div><div class="c mutc">${pc0(x.v/T*100)}</div>
-   <div class="vv">${x.np?'<b class="mutc">Sin precio</b><small>'+(x.h.k=='est'?'VN US$ '+nfu.format(x.h.q):'tocá para cargar')+'</small>':`<b>${usd(x.v)}</b><small><span class="${x.ch==null?'':sgn(x.ch)}">${x.ch==null?(x.cash?'liquidez':'sin variación'):pct(x.ch,2)+(x.v&&x.ch!=null?' · '+(x.ch>=0?'+':'−')+usd(Math.abs(x.v-x.v/(1+x.ch/100))):'')}</span>${x.cr!=null?` · <span class="${x.cr>=0?'pos':'neg'}" title="Resultado contra tu precio promedio de compra">total ${pct(x.cr,1)}</span>`:''}</small>`}</div>`;
+   <div class="vv">${x.np?'<b class="mutc">Sin precio</b><small>'+(x.h.k=='est'?'VN US$ '+nfu.format(x.h.q):'tocá para cargar')+'</small>':`<b>${usd(x.v)}</b><small><span class="${x.ch==null?'':sgn(x.ch)}">${x.ch==null?(x.cash?'liquidez':'sin variación'):pct(x.ch,2)}</span></small>`}</div>`;
    const tkA=esc(String(x.u||x.t).toUpperCase()+'|'+String(x.t).toUpperCase());return x.i>=0?`<button class="hr" data-hp="${x.i}" data-tk="${tkA}">${inner}</button>`:`<button class="hr" data-cash="${x.ci}" data-tk="${tkA}">${inner}</button>`}).join('')+'</div>'});
  h+='</div>';
  try{const nx=flows().filter(x=>x.ty=='r'||x.ty=='k').sort((a,b)=>a.d<b.d?-1:1)[0];if(nx){const dd=Math.round((Date.parse(nx.d)-Date.parse(TODAY))/864e5);h+=`<button class="inx" data-sec="c">Próximo cobro: <b>${esc(nx.t)}</b> ${dd==0?'hoy':dd==1?'mañana':'el '+fd(nx.d).slice(0,5)} · <span class="pos">+${usd(nx.x)}</span> ›</button>`}}catch(e){}
  h+=I.asof?`<div class="m" style="text-align:center;margin-top:10px">Cantidades al ${fd(I.asof)} · para actualizarlas, + › Subir PDF</div>`:'';
  h+=closedList();
- return h+`<div class="note">Precios en D (dólar MEP) directos de BYMA vía ${esc(Q&&Q.src||'rendimientos.co')}; los bonos y ONs cotizan cada 100 VN. Se actualizan al abrir la app y cada minuto mientras está abierta. Fuera de la rueda de EE.UU., los CEDEAR muestran el pre-market (☀ PRE) o el after-market (☾ AFTER) de la acción en Wall Street contra su último cierre: anticipa cómo puede abrir el CEDEAR. Sin cotización en D (TMVE8, BPB8D, FCI, notas): pesos ÷ MEP o último resumen de Cocos. ${np.length?np.length+' sin precio no suman al total. ':''}${cost?'Resultado contra lo invertido ('+money(cost)+'), tocalo para cambiarlo.':''} Tocá una tenencia para cambiar la cantidad, registrar una compra o venta, o cerrarla: las cerradas quedan en el historial.</div>`}
+ return h+`<div class="note">Precios en D (dólar MEP) directos de BYMA vía ${esc(Q&&Q.src||'rendimientos.co')}; los bonos y ONs cotizan cada 100 VN. Se actualizan al abrir la app y cada minuto mientras está abierta. Fuera de la rueda de EE.UU., los CEDEAR muestran el pre-market (☀ PRE) o el after-market (☾ AFTER) de la acción en Wall Street contra su último cierre: anticipa cómo puede abrir el CEDEAR. Sin cotización en D (algunos bonos, FCI, notas): pesos ÷ MEP o último resumen de Cocos. ${np.length?np.length+' sin precio no suman al total. ':''}${cost?'Resultado contra lo invertido ('+money(cost)+'), tocalo para cambiarlo.':''} Tocá una tenencia para cambiar la cantidad, registrar una compra o venta, o cerrarla: las cerradas quedan en el historial.</div>`}
 
 /* ---------- dólar: arbitraje entre tipos de cambio ---------- */
 const DOLK={mep:['MEP Cocos','bolsa'],ccl:['CCL','contadoconliqui'],oficial:['Oficial BNA','oficial'],blue:['Blue','blue']};
@@ -2514,7 +2503,7 @@ function onDetail(k){const r=onRows().find(x=>x.k==k);if(!r)return;const nx=r.fl
  <div class="ondfacts">${fact('Vencimiento',r.vto?fd(r.vto):'—')}${fact('Cupón',r.cup?String(r.cup).replace('.',',')+'%':'—')}${(()=>{const b=BYF&&BYF.on&&BYF.on[k];const fq=r.freq||(r.fsrc=='byma'&&b?12/b.p:null),am=r.amort||(r.fsrc=='byma'&&b?(b.bullet?'B':'A'):null);return fact('Frecuencia',fq?({1:'Anual',2:'Semestral',4:'Trimestral',12:'Mensual'}[fq]||fq+'/año')+(r.fsrc=='byma'&&!r.freq&&r.fest?' ≈':''):'—')+fact('Amortización',am=='B'?'Bullet':am=='A'?'En cuotas':'—')})()}${fact('Calificación',r.cal?esc(r.cal)+' <small class="mutc">FIX</small>':'—')}${fact('Lámina mínima',r.lam?'US$ '+nfu.format(r.lam):'—')}${fact('Compra / venta',(r.bid?f2u(r.bid):'—')+' / '+(r.ask?f2u(r.ask):'—'))}</div>
  ${ys.length?`<h3 class="csh">Cobros por año <small class="mutc">cada 100 VN${r.fsrc=='cupón'?' · armado con el cupón':r.fsrc=='byma'?' · ficha BYMA'+(r.fest?' (estimado)':''):r.fsrc=='manual'?' · con tus condiciones':r.fsrc=='verif'?' · condiciones verificadas':''}</small></h3>${barChart({cats:ys,series:[{n:'Cobro',col:'var(--c3)',vals:ys.map(y=>fy[y])}],fy:q=>Math.round(q),H:130,aria:'Cobros por año',tip:i=>({t:ys[i],r:[['var(--c3)','Cobro','US$ '+f2u(fy[ys[i]])]]})})}
  <details class="cdet"><summary><span>Ver cada pago (${r.fl.length})</span><b></b></summary>${r.fl.map(f=>`<div class="stat"><span>${fd(f.d)}</span><b>US$ ${f2u(f.m)}</b></div>`).join('')}</details>`:'<p class="note">Sin flujo de fondos para esta ON. Cargá las condiciones del prospecto y armo el flujo, la TIR y la calculadora.</p>'}
- <div class="hrow2" style="margin-top:10px"><button class="btn" data-oncond="${k}" ${!r.fl.length?'style="background:var(--acc);color:#fff"':''}>${S.onCond&&S.onCond[k]?'Editar condiciones':r.fl.length?'Corregir condiciones':'Cargar condiciones'}</button>${r.fl.length&&r.px?`<button class="btn" data-cmp="${k}">⇄ Comparar con otra</button>`:''}</div>
+ <div class="hrow2" style="margin-top:10px"><button class="btn" data-oncond="${k}" ${!r.fl.length?'style="background:var(--accb);color:#fff"':''}>${S.onCond&&S.onCond[k]?'Editar condiciones':r.fl.length?'Corregir condiciones':'Cargar condiciones'}</button>${r.fl.length&&r.px?`<button class="btn" data-cmp="${k}">⇄ Comparar con otra</button>`:''}</div>
  <h3 class="csh" style="margin-top:18px">Calculadora</h3><div class="chipr" style="margin-bottom:8px">${(()=>{const md=oncMode();return[['vn','Nominales'],['usd','US$']].map(([v,l])=>`<button class="opt${md==v?' on':''}" data-oncmode="${k}:${v}">${l}</button>`).join('')})()}</div><div class="grid g2" style="gap:10px"><div><label for="onc1">${oncMode()=='vn'?'Nominales (VN)':'Invertir US$'}</label><input class="inp" id="onc1" inputmode="decimal" value="${(()=>{try{return localStorage.getItem('fin-oncalc-'+oncMode())||(oncMode()=='vn'?'1000':'1000')}catch(e){return'1000'}})()}" oninput="onCalc('${k}')"></div><div><label for="onc2">Precio cada 100 VN</label><input class="inp" id="onc2" inputmode="decimal" value="${String(r.ask||r.px||'').replace('.',',')}" oninput="onCalc('${k}')"></div></div><div id="oncout"></div>
  <div id="onbyma"></div>
  <div class="hrow2" style="margin-top:14px"><span class="mutc" style="font-size:13px">${r.leyU?'Ley marcada por vos:':ONMETA[k]&&ONMETA[k][1]?'Ley del informe. Corregir:':'¿Sabés la ley? Marcala:'}</span><button class="btn" data-onley="${k}:NY">Ley NY</button><button class="btn" data-onley="${k}:ARG">Ley ARG</button>${r.leyU?`<button class="btn" data-onley="${k}:">Quitar</button>`:''}</div>
@@ -2552,7 +2541,7 @@ function vNW(){if(!LD)loanFetch(false);const N=nwCalc();nwRecord(N);const pts=Ob
  const row=x=>`<button class="li nwr" ${x.go?`data-nwgo="${x.go}"`:x.man?`data-nwed="${x.i}"`:''}><div class="l1"><b>${esc(x.n)}${x.auto?' <em class="ctag">auto</em>':''}</b><small>${esc(x.d||'')}</small></div><b class="mono">${usd(x.v)}</b></button>`;
  h+=`<div class="sec"><div class="sh"><h2>Activos</h2><span class="m">${usd(N.ta)}</span></div><div class="list">${N.A.sort((a,b)=>b.v-a.v).map(row).join('')}</div></div>
  <div class="sec"><div class="sh"><h2>Deudas</h2><span class="m">${usd(N.tl)}</span></div><div class="list">${N.Lb.map(row).join('')||'<p class="note" style="padding:12px">Sin deudas cargadas.</p>'}</div></div>
-${N.Lb.some(x=>x.k=='hipo')&&!N.A.some(x=>x.man&&x.g=='Bienes')?`<div class="creco nt" style="margin-top:12px"><div class="k">Falta un activo importante</div><b>¿Cuánto vale el depto del hipotecario?</b><p>Hoy contás la deuda del crédito pero no el inmueble. Cargá su valor estimado en dólares para que el patrimonio sea real.</p><div class="hrow2" style="margin-top:8px"><button class="btn" data-nwed="-1" style="background:var(--acc);color:#fff">Cargar el depto</button></div></div>`:''}
+${N.Lb.some(x=>x.k=='hipo')&&!N.A.some(x=>x.man&&x.g=='Bienes')?`<div class="creco nt" style="margin-top:12px"><div class="k">Falta un activo importante</div><b>¿Cuánto vale el depto del hipotecario?</b><p>Hoy contás la deuda del crédito pero no el inmueble. Cargá su valor estimado en dólares para que el patrimonio sea real.</p><div class="hrow2" style="margin-top:8px"><button class="btn" data-nwed="-1" style="background:var(--accb);color:#fff">Cargar el depto</button></div></div>`:''}
  <div class="hrow2"><button class="btn" data-nwed="-1">+ Agregar activo</button><button class="btn" data-nwed="-2">+ Agregar deuda</button></div>
  <p class="note">Lo marcado "auto" se calcula solo: cartera con precios en vivo, RSU sin vestear netas del 35%, dinero en cuenta del mes, auto según tu próximo cambio y saldo del hipotecario con la UVA de hoy. Agregá a mano lo que falta: el depto, otras propiedades, plazos fijos, préstamos. Valores en pesos se pasan a dólares al MEP.</p>`;
  return h}
@@ -3318,7 +3307,7 @@ async function tcInList(){if(!SB||!SESSION||SESSION.offline)return;try{const {da
  const sig=n.map(id=>id+TCK[id]).join();if(sig!=tcInList.sig){tcInList.sig=sig;TCIN=n;tcInBadge();if((sec=='h'||sec=='i'||sec=='g'&&(tab=='tc'||tab=='fac'||tab=='mes'||tab=='sue'))&&!$('#ov').innerHTML)render()}}catch(e){}}
 /* Web: submenús dentro del menú lateral */
 function navSub(){const nv=$('#nav');if(!nv)return;
- if(!nv.dataset.sb){nv.dataset.sb=1;Object.keys(GRP).forEach(g=>{const b=nv.querySelector(':scope>button[data-grp="'+g+'"]');if(!b)return;const L=g=='g'?[['g','mes','Mes'],['g','anio','Año'],['g','flujo','Análisis']]:g=='x'?[['g','gest','Resumen']].concat(GSUBL.map(([k,n])=>['g',k,n]),[['p','','Patrimonio'],['j','','Retiro']]):GRP[g].map(x=>[x,'',SUBL[x]]);if(L.length<2)return;const d=document.createElement('div');d.className='nsub';d.innerHTML=L.map(([x,t,l])=>`<button data-nv="${x}|${t}">${l}</button>`).join('');b.after(d)});
+ if(!nv.dataset.sb){nv.dataset.sb=1;Object.keys(GRP).forEach(g=>{const b=nv.querySelector(':scope>button[data-grp="'+g+'"]');if(!b)return;const L=g=='g'?[['g','mes','Mes'],['g','anio','Año']]:g=='x'?[['g','gest','Resumen']].concat(GSUBL.map(([k,n])=>['g',k,n]),[['p','','Patrimonio'],['j','','Retiro']]):GRP[g].map(x=>[x,'',SUBL[x]]);if(L.length<2)return;const d=document.createElement('div');d.className='nsub';d.innerHTML=L.map(([x,t,l])=>`<button data-nv="${x}|${t}">${l}</button>`).join('');b.after(d)});
   nv.addEventListener('click',e=>{const b=e.target.closest('[data-nv]');if(!b||!S||LOCKED)return;e.stopPropagation();const [x,t]=b.dataset.nv.split('|');sec=x;if(t)tab=t;lastSub[grpOf(x)]=x;try{localStorage.setItem('fin-sub',JSON.stringify(lastSub));localStorage.setItem('gastos-sec',sec)}catch(z){}render();scrollTo(0,0)})}
  const gd=document.querySelector('#nav>button[data-grp="x"]');
  nv.querySelectorAll('[data-nv]').forEach(b=>{const [x,t]=b.dataset.nv.split('|');b.classList.toggle('on',x==sec&&(!t||t==tab))})}
@@ -3615,12 +3604,13 @@ function vAna(){const I=S.inv;if(!I)return none('Todavía no hay datos de invers
  h+=benchCard();h+=(()=>{try{return maCard()}catch(e){return''}})();return h+'<div class="note">Riesgo Argentina incluye bonos, ONs, BOPREAL, FCI y efectivo locales. Vencimientos y renta de bonos y ONs: Cartera → Cronograma de cobros.</div>'}
 /* ---------- tendencia: medias de 50 y 200 días y EMA de 100 semanas (en US$, sobre la acción subyacente; función "hist" de Supabase) ---------- */
 const USTK={BRKB:'BRK-B',DISN:'DIS',GOGL:'GOOGL',BRKA:'BRK-A'};
-let MAH=(()=>{try{return JSON.parse(localStorage.getItem('fin-hist')||'null')}catch(e){return null}})(),MAHST='',MAOPEN=null;
+let MAH=(()=>{try{return JSON.parse(localStorage.getItem('fin-ma')||'null')}catch(e){return null}})(),MAHST='',MAOPEN=null,MAERR=0;
 function maTks(){const o={};try{port().items.filter(x=>(x.c=='rv'||x.c=='cr')&&x.v>0).forEach(x=>{o[USTK[x.u]||x.u]=x.u})}catch(e){}if(RTK())o[RTK()]=o[RTK()]||'RSU';return o}
 async function maFetch(force){const tk=Object.keys(maTks());if(!tk.length||MAHST=='run')return;
  if(!force&&MAH&&MAH.day==TODAY&&tk.every(t=>MAH.data[t]))return;
+ if(!force&&Date.now()-MAERR<5*6e4)return;/* si falló, no reintentar en cada redibujo */
  MAHST='run';try{const r=await fnCallN('hist',{tickers:tk}),D={};(r.data||[]).forEach(x=>{if(x.c&&x.c.length)D[x.tk]={d:x.d,c:x.c};else D[x.tk]={err:x.err||'sin datos'}});
-  MAH={day:TODAY,at:Date.now(),data:D};try{localStorage.setItem('fin-hist',JSON.stringify(MAH))}catch(e){}MAHST=''}catch(e){MAHST='err:'+(e.message||e)}
+  MAH={day:TODAY,at:Date.now(),data:D};try{localStorage.setItem('fin-ma',JSON.stringify(MAH))}catch(e){}MAHST='';MAERR=0}catch(e){MAHST='err:'+(e.message||e);MAERR=Date.now()}
  if(sec=='a')render()}
 const maS=(c,n,i=c.length-1)=>{if(i+1<n)return null;let s=0;for(let k=i-n+1;k<=i;k++)s+=c[k];return s/n};
 function wkCloses(d,c){const o=[];let wk=null;d.forEach((x,i)=>{const t=new Date(x+'T12:00:00Z'),mon=new Date(t-((t.getUTCDay()+6)%7)*864e5).toISOString().slice(0,10);if(mon!=wk){o.push({d:x,c:c[i]});wk=mon}else o[o.length-1]={d:x,c:c[i]}});return o}
@@ -3646,7 +3636,7 @@ function maCard(){const tk=maTks(),K=Object.keys(tk);if(!K.length)return'';maFet
   return`<div class="mar${o?' on':''}"><button class="mat" data-maopen="${esc(r.t)}"><span><b>${esc(r.lab)}</b><small class="mutc">US$ ${f2u(M.px)}${M.cx?` · <em class="${M.cx.t=='up'?'pos':'neg'}">${M.cx.t=='up'?'cruce alcista':'cruce bajista'} ${fd(M.cx.d).slice(0,5)}</em>`:''}</small></span><span class="pill ${tg[0]}">${tg[1]}</span></button>
   <div class="mags">${maChip('vs 50 d',maPct(M.px,M.m50))}${maChip('vs 200 d',maPct(M.px,M.m200))}${maChip('vs EMA 100 sem',maPct(M.px,M.e100))}</div>
   ${o?`<div class="maex">${maSpark(r.H,M)}<div class="mavl"><span>50 d <b>${M.m50?f2u(M.m50):'—'}</b></span><span>200 d <b>${M.m200?f2u(M.m200):'—'}</b></span><span>EMA 100 sem <b>${M.e100?f2u(M.e100):'—'}</b></span></div></div>`:''}</div>`}).join('');
- return`<div class="chart macard" style="margin-top:12px"><div class="hoyt"><b>Tendencia · medias móviles</b>${MAH&&MAH.at?`<button class="btn" data-mare="1">${MAHST=='run'?'…':'Actualizar'}</button>`:''}</div><div class="cs">Acción subyacente en US$ · cierre ${rows[0]&&rows[0].H&&rows[0].H.d?fd(rows[0].H.d[rows[0].H.d.length-1]).slice(0,5):'—'} · tocá una para ver el gráfico</div>${body}
+ return`<div class="chart macard" style="margin-top:12px"><div class="hoyt"><b>Tendencia · medias móviles</b>${MAH&&MAH.at||MAERR?`<button class="btn" data-mare="1">${MAHST=='run'?'…':MAERR?'Reintentar':'Actualizar'}</button>`:''}</div><div class="cs">Acción subyacente en US$ · cierre ${rows[0]&&rows[0].H&&rows[0].H.d?fd(rows[0].H.d[rows[0].H.d.length-1]).slice(0,5):'—'} · tocá una para ver el gráfico</div>${body}
  <p class="note" style="margin:8px 0 0">% = distancia del precio a cada media. Alcista: precio y media de 50 d sobre la de 200 d. Las medias confirman tendencias con atraso: sirven como contexto, no como señal de compra o venta.</p></div>`}
 const addY=(s,n)=>(+s.slice(0,4)+n)+s.slice(4);
 const yrs=d=>(Date.parse(d)-Date.parse(TODAY))/(365.25*864e5);
@@ -3955,8 +3945,8 @@ let NAVH=[],NAVK=null,NAVB=false;
 function navTrack(){const k=sec+'|'+(sec=='g'?tab:'');if(NAVK&&k!=NAVK&&!NAVB){NAVH.push(NAVK);if(NAVH.length>30)NAVH.shift()}NAVB=false;NAVK=k}
 function navBack(){while(NAVH.length){const k=NAVH.pop();if(k==NAVK)continue;const [sc,tb]=k.split('|');NAVB=true;sec=sc;if(tb)tab=tb;try{localStorage.setItem('gastos-sec',sec)}catch(x){}hideTip();render();scrollTo(0,0);const a=$('#app');a.classList.remove('sw-l','sw-r');void a.offsetWidth;a.classList.add('sw-r');return true}return false}
 function render(){if(YRB!=null){const t=yr,b=YRB;yr=b;YRB=null;try{render()}finally{if($('#ov .scsh')){yr=t;YRB=b}}return}atEnd();/* escribiendo en el convertidor: no rehacer la pantalla (se iría el foco y el teclado); solo recalcular y dejar el render para cuando sale del campo */{const ae=document.activeElement;if(sec=='d'&&ae&&ae.id=='cnva'&&lastView==sec+'|'+tab&&!$('#ov').innerHTML){const o=$('#cnvo');if(o)o.innerHTML=cnvRows();render.pend=1;return}}render.pend=0;navTrack();document.body.dataset.view=sec;prfApply();drawEye();setTimeout(()=>{setHH();const g=$('#gtabs'),o=g&&g.querySelector('.on');if(o&&g.scrollWidth>g.clientWidth+2){const x=g.scrollLeft+o.getBoundingClientRect().left-g.getBoundingClientRect().left-(g.clientWidth-o.offsetWidth)/2;g.scrollLeft=Math.max(0,x)}},0);badgeSet();{const v=sec+'|'+tab,a=$('#app');if(a&&v!=lastView){const [ps,pt]=lastView.split('|'),push=sec=='g'&&GSUB.includes(tab)&&ps=='g'&&pt=='gest',pop=sec=='g'&&tab=='gest'&&ps=='g'&&GSUB.includes(pt),an=push?'sw-l':pop?'sw-r':'vin';if(lastView){a.classList.remove('vin','sw-l','sw-r');void a.offsetWidth;a.classList.add(an)}SCR[lastView]=scrollY;if(push)SCR[v]=0;const back=SCR[v];if(back>0)setTimeout(()=>{if(sec+'|'+tab==v)scrollTo(0,back)},40);lastView=v;a.classList.add('enter');clearTimeout(render.et);render.et=setTimeout(()=>a.classList.remove('enter'),400)}}if(S&&S.y&&sec=='g')try{loanAuto()}catch(e){}
- {const tt=sec=='g'&&isGest()?['Gestión',tab=='gest'?'Gestión':((GSUBL.find(x=>x[0]==(tab=='sus'?'fij':tab))||[0,'Gestión'])[1])]:TT[sec];$('#eb').textContent=tt[0];$('#ht').textContent=tt[1]}stRender();
- const g=sec=='g';$('#yrw').hidden=true;$('#tabs').hidden=!g||isGest();$('#mch').hidden=$('#ypr').hidden=true;
+ {const tt=sec=='g'&&isGest()?['Gestión',tab=='gest'?'Gestión':((GSUBL.find(x=>x[0]==(tab=='sus'?'fij':tab))||[0,'Gestión'])[1]).replace('Fijos y suscripciones','Fijos')]:TT[sec];$('#eb').textContent=tt[0];const ht=$('#ht');ht.textContent=tt[1];ht.classList.toggle('lg',tt[1].length>11)}stRender();
+ const g=sec=='g';if(tab=='flujo')tab='anio';$('#yrw').hidden=true;$('#tabs').hidden=true;/* Mes y Año van junto al mes: gTog */$('#mch').hidden=$('#ypr').hidden=true;
  const gr=grpOf(sec);{const B=[...document.querySelectorAll('#nav>button')];B.forEach(b=>b.classList.toggle('on',b.dataset.grp==gr));$('#nav').style.setProperty('--i',Math.max(0,B.findIndex(b=>b.dataset.grp==gr)));$('#nav').style.setProperty('--n',B.length)}
  {const sb=$('#sub'),L=GRP[gr];sb.hidden=gr=='x'||L.length<2||!S||!SESSION;sb.innerHTML=gr=='x'||L.length<2?'':L.map(s=>`<button data-sec="${s}" class="${s==sec?'on':''}">${SUBL[s]}</button>`).join('')}
  $('#tabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tab==(GSUB.includes(tab)?'gest':tab)));tcInBadge();navSub();{const tb=$('#tabs'),on=tb.querySelector('.on'),ck=sec+'|'+tab+'|'+innerWidth;if(on&&tb.scrollWidth>tb.clientWidth+2&&tb.dataset.ck!=ck){tb.dataset.ck=ck;const x=tb.scrollLeft+on.getBoundingClientRect().left-tb.getBoundingClientRect().left-(tb.clientWidth-on.offsetWidth)/2;if(Math.abs(tb.scrollLeft-x)>4)tb.scrollLeft=Math.max(0,x)}}
@@ -3970,7 +3960,7 @@ function render(){if(YRB!=null){const t=yr,b=YRB;yr=b;YRB=null;try{render()}fina
  if(!S.y[yr])ensure(yr);
  $('#py').disabled=!S.y[yr-1];
  const dvk=sec+'|'+tab+'|'+(typeof TCO!='undefined'?TCO:''),dK=()=>{const c={};return[...app.querySelectorAll('details')].map(d=>{const t=(d.querySelector('summary')||{}).textContent||'';c[t]=(c[t]||0)+1;return[d,t+'#'+c[t]]})},dOpen=app.dataset.dvk==dvk?dK().filter(x=>x[0].open).map(x=>x[1]):[];
- app.innerHTML=g?(tab=='gest'?vGest():GSUB.includes(tab)?gBack()+(tab=='uva'?vLoan():tab=='alq'?vRent():tab=='auto'?vCars():tab=='dom'?mBar()+vDom():tab=='tc'?mBar()+vTc():tab=='fij'||tab=='sus'?vFix():tab=='subs'?vSubs():tab=='aho'?vAho():tab=='sue'?vSue():tab=='com'?vCom():mBar()+vFac()):tab=='mes'?mNav()+(MVIEW=='dia'?vMesDia():MVIEW=='cal'?vMesCal():mviewSeg()+vMes()):tab=='anio'?yNav()+vAnio():tab=='uva'?vLoan():tab=='alq'?vRent():tab=='auto'?vCars():tab=='dom'?mBar()+vDom():tab=='tc'?mBar()+vTc():tab=='fac'?mBar()+vFac():yNav()+vGA()):sec=='i'?vInv():sec=='a'?vAna():sec=='c'||sec=='y'?vCash():sec=='r'?vRsu():sec=='h'?vHoy():sec=='p'?vNW():sec=='j'?vRet():sec=='w'?vNews():sec=='m'?vMon():sec=='k'?vEarn():sec=='o'?vOns():sec=='d'?vDol():vEst();
+ app.innerHTML=g?(tab=='gest'?vGest():GSUB.includes(tab)?gBack()+(tab=='uva'?vLoan():tab=='alq'?vRent():tab=='auto'?vCars():tab=='dom'?mBar()+vDom():tab=='tc'?mBar()+vTc():tab=='fij'||tab=='sus'?vFix():tab=='subs'?vSubs():tab=='aho'?vAho():tab=='sue'?vSue():tab=='com'?vCom():mBar()+vFac()):tab=='mes'?mNav()+(MVIEW=='dia'?vMesDia():MVIEW=='cal'?vMesCal():mviewSeg()+vMes()):tab=='anio'?yNav()+vAnio():tab=='uva'?vLoan():tab=='alq'?vRent():tab=='auto'?vCars():tab=='dom'?mBar()+vDom():tab=='tc'?mBar()+vTc():tab=='fac'?mBar()+vFac():yNav()+vAnio()):sec=='i'?vInv():sec=='a'?vAna():sec=='c'||sec=='y'?vCash():sec=='r'?vRsu():sec=='h'?vHoy():sec=='p'?vNW():sec=='j'?vRet():sec=='w'?vNews():sec=='m'?vMon():sec=='k'?vEarn():sec=='o'?vOns():sec=='d'?vDol():vEst();
  app.dataset.dvk=dvk;try{navDots()}catch(e){}try{cntRun()}catch(e){}try{noteFold()}catch(e){}if(dOpen.length)dK().forEach(([d,key])=>{if(dOpen.includes(key))d.open=true});
  $('#mch').hidden=true;$('#ypr').hidden=true;
  const c=document.querySelector('#mch:not([hidden]) .chip.on')||app.querySelector('.chip.on');if(c){const pr=c.parentElement,ck=sec+tab+yr+'|'+mo+'|'+innerWidth+'|'+(pr&&pr.id);if(pr&&pr.scrollWidth>pr.clientWidth&&pr.dataset.ck!=ck){pr.dataset.ck=ck;pr.scrollLeft=c.offsetLeft-pr.offsetLeft-pr.clientWidth/2+c.offsetWidth/2}}
@@ -4054,7 +4044,7 @@ document.addEventListener('click',e=>{
  if(d.ahide){try{localStorage.setItem('fin-ahide',d.ahide)}catch(z){}return acctRefresh()}
  if(d.fabgo)return fabGo(d.fabgo);
  if(d.aopen){const k=d.aopen,a=AOPEN.indexOf(k);if(a>=0)AOPEN.splice(a,1);else AOPEN.push(k);try{localStorage.setItem('fin-aopen',JSON.stringify(AOPEN))}catch(z){}return render()}
- if(d.mview){MVIEW=d.mview;try{localStorage.setItem('fin-mview',MVIEW)}catch(z){}return render()}
+ if(d.mview){MVIEW=d.mview;try{localStorage.setItem('fin-mview',MVIEW);if(MVIEW=='dia'||MVIEW=='cal')localStorage.setItem('fin-mday',MVIEW)}catch(z){}return render()}
  if(d.cald){CALD.d=+d.cald;return render()}
  if(d.hoycfg)return hoyCfg();if(d.rendcfg)return rendCfg();if(d.subx){if(d.fixclose)closeSheet();S.subsIgn=[...new Set([...(S.subsIgn||[]),d.subx])];save();toast('Oculto');return render()}if(d.subun){S.subsIgn=(S.subsIgn||[]).filter(k=>k!=d.subun);save();return render()}if(d.csel){CSEL=d.csel;return render()}if(d.fxnav){let m=mo+(+d.fxnav),y=yr;if(m>11){m=0;y++}if(m<0){m=11;y--}if(y!=yr){if(!S.y[y]&&y<yr)return toast('No hay datos de '+y);yr=y;if(!S.y[yr]){ensure(yr);save()}}mo=m;return render()}if(d.ahosave){const v=parse($('#ahop').value);if(!(v>0&&v<=100))return toast('Poné un porcentaje entre 1 y 100.');S.aho={...(S.aho||{}),pct:v};save();render();return toast('Meta guardada')}
  if(d.hoyon)return hoySet(H=>{const k=d.hoyon;H.off=t.checked?H.off.filter(z=>z!=k):[...H.off,k]});
@@ -4186,7 +4176,7 @@ async function boot(){
  try{const c=localStorage.getItem('fin-cat');if(c)CAT=JSON.parse(c)}catch(e){}
  try{const c=localStorage.getItem('fin-mon');if(c)MON=JSON.parse(c)}catch(e){}
  try{const c=localStorage.getItem('fin-hist');if(c)HIST=JSON.parse(c)}catch(e){}
- if(!HIST)HIST={pts:{}};
+ if(!HIST||!HIST.pts)HIST={pts:{}};/* versiones viejas guardaban acá las medias móviles */
  SB=sbClient();
  if(SB){try{const {data}=await SB.auth.getSession();SESSION=data.session}catch(e){}
   SB.auth.onAuthStateChange((ev,s)=>{const had=!!SESSION;SESSION=s;if(ev=='SIGNED_OUT')render();else if(!had&&s)loadRemote()})}
@@ -4203,7 +4193,7 @@ let downT=null;document.addEventListener('pointerdown',e=>{downT=e.target},true)
 
 /* swipe lateral entre submenús del módulo */
 (()=>{let sx=0,sy=0,st=0,ok=false,edge=false;
- const segBtns=()=>{const id=sec=='g'?'#tabs':'#sub',el=$(id);if(!el||el.hidden||el.offsetParent===null)return null;return [...el.querySelectorAll('button')]};
+ const segBtns=()=>{const id=sec=='g'?'#app .gtog':'#sub',el=$(id);if(!el||el.hidden||el.offsetParent===null)return null;return [...el.querySelectorAll('button')]};
  document.addEventListener('touchstart',e=>{ok=false;if(e.touches.length!=1||LOCKED||!S)return;const tg=e.target;
   if(tg.closest('.ov,#lock,.sheet,input,select,textarea'))return;const x=e.touches[0].clientX;edge=x<30;
   if(!edge&&(tg.closest('.hsc,#mch,.msum,#nav,.seg,.row[data-sw]')||x>innerWidth-18))return;
