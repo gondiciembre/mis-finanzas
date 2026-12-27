@@ -943,8 +943,7 @@ function mesRes(by,dn,cap,inv,rate,done,b){const live=x=>!(x.end!=null&&mo>=x.en
  return `
  <button class="hero hy1 mrhero" data-mview="dia"><div class="k">Disponible en cuenta${k<NOWK?'':' a fin de '+MESL[mo].toLowerCase()}</div><div class="hyb ${b.est<0?'neg':''}">${sg(b.est)}</div><div class="hyx">venías con ${sg(p0)} de ${MESL[(mo+11)%12].toLowerCase()}</div>
  ${savMsg(by,cap,rate,done)}</button>
- <div class="hyg">${tile('in','Falta cobrar',pi,iD,iT,'--acc')}${tile('eg','Falta pagar',pe,eD,eT,'--acc')}</div>
- ${inv?`<div class="mrinv"><span>Invertido</span><b>${ss(inv)}</b></div>`:''}`}
+ <div class="hyg">${tile('in','Falta cobrar',pi,iD,iT,'--acc')}${tile('eg','Falta pagar',pe,eD,eT,'--acc')}</div>`}
 function evRow(e){const late=e.c=='dn'&&!e.done&&e.d<TODAY;return`<button class="evr${e.done?' done':''}${e.c=='nt'?' nt':''}${late?' late':''}"${e.go?` data-docgo="${e.go}"`:''}><i class="evd ${late?'late':e.c}"></i><span class="evt">${esc(e.t)}${e.done?` <small>${e.c=='up'?'cobrado':'pagado'}</small>`:late?' <small class="neg">vencido</small>':''}</span><b class="${e.c=='up'?'pos':late?'neg':e.c=='nt'?'mutc':''}">${e.v?(e.c=='up'?'+':e.c=='dn'?'−':'')+e.v:''}</b></button>`}
 function vMesDia(){mchDraw();const k=ymK(yr,mo),E=calEvents(k).filter(e=>!(e.done&&/^(US)?\$\s*0(,0+)?$/.test(String(e.v||'').trim()))),G={};E.forEach(e=>(G[e.d]=G[e.d]||[]).push(e));
  const pend=[];(S.y[yr]||[]).forEach(x=>{if(x.end!=null&&mo>=x.end)return;const a=x.a[mo]||0;if(a&&!x.p[mo]&&!E.some(e=>e.t.includes(x.n)))pend.push(x)});
