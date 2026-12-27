@@ -154,14 +154,25 @@ function bilAuto(){const B=bilCfg();if(!B.on||!B.name)return false;let ch=false;
   carry=run}
  return ch}
 /* Inversión automática: todo lo que sobra de cada mes (ingresos − egresos + lo que venía) va a la fila de Cocos, como estimado.
-   Lo pagado, lo puesto a mano y lo armado con "Sumar ingresos" se respeta; si un mes no alcanza, se descuenta de lo que se invierte en el siguiente */
+   Al revés, si un mes no alcanza, lo que falta se rescata de Cocos (fila de ingresos "Rescate Cocos").
+   Lo pagado o cobrado, lo puesto a mano y lo armado con "Sumar ingresos" se respeta */
+const isResc=x=>x.s=='in'&&/rescate/i.test(x.n)&&/cocos/i.test(x.n);
+const rescRow=()=>{for(const R0 of Object.values(S.y)){const x=R0.find(isResc);if(x)return x.n}return'Rescate Cocos'};
 function cocCfg(){if(!S.coc){for(const y of Object.keys(S.y).sort().reverse()){const x=S.y[y].find(z=>/cocos/i.test(z.n)&&z.s!='in'&&catOf(z).t=='a');if(x){S.coc={on:1,row:x.n};break}}}return S.coc||{on:0}}
 function cocAuto(){if(bilCfg().on)return false;const had=!!S.coc,C=cocCfg();if(!C.on||!C.row)return!had&&!!S.coc;let ch=!had,carry=null;const man=S.oman||{};
  for(const y of Object.keys(S.y).map(Number).sort((a,b)=>a-b)){let run=man[y]||carry==null?S.o[y]||0:carry;
   if(y<+NOWK.slice(0,4)){for(let m=0;m<12;m++){const t=tot(m,y);run+=t.i-t.e}carry=run;continue}
   const [x,nw]=rowIn(y,C.row);if(!x)return ch;if(nw)ch=true;if(!x.coc){x.coc=1;ch=true}
-  for(let m=0;m<12;m++){const t=tot(m,y),cur=x.a[m]||0;run+=t.i-t.e+cur;const k=ymK(y,m);
-   if(k>=NOWK&&!x.p[m]&&!isMan(x,m)&&!(x.src&&x.src[m])&&!(x.end!=null&&m>=x.end)){const v=Math.max(0,Math.round(run));if(cur!=v){x.a[m]=v;ch=true}}run-=x.a[m]||0}
+  const rn=rescRow();let z=S.y[y].find(q=>q.n==rn);if(z&&!z.resc){z.resc=1;ch=true}
+  const fix=(q,m)=>!!q&&((q.p[m]&&q.a[m])||isMan(q,m)||(q.src&&q.src[m])||(q.end!=null&&m>=q.end));
+  for(let m=0;m<12;m++){const t=tot(m,y),k=ymK(y,m);if(k<NOWK){run+=t.i-t.e;continue}
+   const cv=x.a[m]||0,rv=z?z.a[m]||0:0,cf=fix(x,m)||!!x.p[m],rf=fix(z,m);
+   /* lo que queda sin contar lo que calcula esta función */
+   let q=run+t.i-t.e+(cf?0:cv)-(rf?0:rv);const need=!rf&&q<=-1000?Math.round(-q):0;
+   if(!rf&&need!=rv){if(!z){z=rowIn(y,rn,{s:'in',c:'uso'})[0];z.resc=1}z.a[m]=need;if(need)z.p[m]=0;ch=true}
+   if(!rf)q+=need;
+   if(!cf){const v=Math.max(0,Math.round(q));if(cv!=v){x.a[m]=v;ch=true}q-=v}
+   run=q}
   carry=run}
  return ch}
 /* RSU: vestings y dividendos netos (35%) en pesos al CCL (cobran en el exterior), desde el mes actual. Entran como ingreso en Gastos → suman al dinero en cuenta, no a la cartera */
@@ -212,7 +223,7 @@ function msumAuto(){const nm=NOWM();let ch=false;S.msum=S.msum||{};
   const sk=o=>o?JSON.stringify(Object.keys(o).filter(k=>k!='mep').sort().map(k=>[k,o[k]])):'';if(sk(old)!=sk(v)){S.msum[key]=v;ch=true}}
  return ch}
 /* ---------- valores editados a mano: valen hasta que llega el dato nuevo de su fuente (recibo, resumen, factura, índice…) ---------- */
-function autoRow(x){try{return!!(x.ipc||x.tc||x.bl||x.uva||x.alq||x.dom||x.pat||x.bil||x.src||x.coc||x.fxo||x.rsu||x.sac||x.n==payRow()||x.n==SAC_CFG.row||x.n==aguaRow()||RSUV().includes(x.n)||x.n==RSU_ROWS.d.n)}catch(e){return false}}
+function autoRow(x){try{return!!(x.ipc||x.tc||x.bl||x.uva||x.alq||x.dom||x.pat||x.bil||x.src||x.coc||x.resc||x.fxo||x.rsu||x.sac||x.n==payRow()||x.n==SAC_CFG.row||x.n==aguaRow()||RSUV().includes(x.n)||x.n==RSU_ROWS.d.n)}catch(e){return false}}
 const isMan=(x,m)=>!!(x&&x.man&&x.man[m]!=null);
 function setMan(x,m,v){if(!autoRow(x)&&!(x.man&&x.man[m]!=null))return;x.man=x.man||{};x.man[m]=v}
 function manRestore(){let ch=false;Object.values(S.y).forEach(R=>R.forEach(x=>{if(!x.man)return;for(const k in x.man){const m=+k,v=x.man[k];if(v==null)continue;if((x.a[m]||0)!=v){x.a[m]=v;ch=true}}}));return ch}
@@ -485,7 +496,7 @@ function rowLogo(x,cc){const k=ymK(yr,mo);try{if(x.tc){const C=tcCfg().cards.fin
  const ic=x.dom?'<path d="M12 12a4 4 0 100-8 4 4 0 000 8zM5 20a7 7 0 0114 0"/>':x.rsu?'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>':isLoanRow(x)?'<path d="M4 11l8-6 8 6v9H4z"/><path d="M10 20v-5h4v5"/>':x.alq?'<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2"/>':x.fxo?'<path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.8 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.3-1.3 2.2-3 2.2-1.5 0-2.6-.6-3.1-1.6M12 6.5V8M12 16.9v1.6"/>':x.pat?'<path d="M5 16l1.5-5h11L19 16M4 16h16v3H4zM7 19v1M17 19v1"/>':null;
  if(ic)return`<span class="rlg ri"><svg viewBox="0 0 24 24">${ic}</svg></span>`;
  return`<span class="rlg rn" style="--b:${cc}">${esc((x.n.match(/[A-Za-zÁÉÍÓÚÑáéíóúñ]/)||['·'])[0].toUpperCase())}</span>`}
-function rowChg(x,isIn){if(x.coc)return'';const a=x.a[mo]||0;let p=null;if(mo>0)p=x.a[mo-1];else{const py=S.y[yr-1]&&S.y[yr-1].find(z=>z.n==x.n);p=py?py.a[11]:null}
+function rowChg(x,isIn){if(x.coc||x.resc)return'';const a=x.a[mo]||0;let p=null;if(mo>0)p=x.a[mo-1];else{const py=S.y[yr-1]&&S.y[yr-1].find(z=>z.n==x.n);p=py?py.a[11]:null}
  if(!a||!p)return'';const c=(a/p-1)*100;if(Math.abs(c)<5)return'';const bad=isIn?c<0:c>0;return`<span class="${bad?'neg':'pos'}" style="text-transform:none">${c>0?'▲':'▼'} ${Math.abs(Math.round(c))}%</span> · `}
 function inlineEd(i){const b=document.querySelector(`[data-ied="${i}"]`);if(!b)return;const x=R()[i],v=x.a[mo]||0;const inp=document.createElement('input');inp.className='inp amin';inp.inputMode='decimal';inp.value=v?String(Math.round(v*100)/100).replace('.',','):'';b.replaceWith(inp);inp.focus();inp.select();
  let done=false;const fin=ok=>{if(done)return;done=true;if(ok){const n=retNum(inp.value);if(n!=null&&n!==v){UNDO={s:JSON.stringify(S),at:Date.now()};x.a[mo]=n;setMan(x,mo,n);loanAuto();save();render();toast(isMan(x,mo)?manTx(x):'Monto actualizado');return}}render()};
@@ -987,6 +998,7 @@ function savMsg(by,cap,rate,done,same){if(!by.i&&!by.g)return'';const past=ymK(y
  if(Math.abs(c)<1000){cls='z';t=en+(done?' cerraste justo':past?' estimo que cerraste justo':' estimo que llegás justo');sub='ingresos y gastos iguales';ic='<path d="M5 9h14M5 15h14"/>'}
  else if(c>0){cls='up';t=en+(done?' ahorraste':past?' estimo que ahorraste':' estimo que vas a ahorrar');sub=by.i?'el '+Math.round(rate)+'% de tus ingresos':'';ic='<path d="M4 17l6-6 4 4 6-8M15 7h5v5"/>'}
  else{cls='us';t=en+(done?' usaste':past?' estimo que usaste':' vas a necesitar usar');sub='de tus ahorros'+(u>0?(-c-u>=1000?' · ya cargaste '+money(u):' · ya lo cargaste'):'');ic='<path d="M4 7l6 6 4-4 6 8M15 17h5v-5"/>'}
+ if(same&&cls=='us'&&by.i){const pc=Math.round(-rate);return`<div class="svm us"><i><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></i><span><small>${en}${done||past?' gastaste':' vas a gastar'}</small><b>${pc<1?'un poco más':pc+'% más'} <u>de lo que ingresa</u></b></span></div>`}
  if(same&&cls=='up'&&by.i)return`<div class="svm up"><i><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></i><span><small>${t}</small><b>${Math.round(rate)}% <u>de tus ingresos</u></b></span></div>`;
  return`<div class="svm ${cls}"><i><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></i><span><small>${t}</small>${cls=='z'?'':`<b>${CURM=='usd'&&!HIDE&&mm?ud:money(Math.abs(c))}${CURM!='usd'&&!HIDE&&mm?` <u>≈ ${ud}</u>`:''}</b>`}${sub?`<em>${sub}</em>`:''}</span></div>`}
 /* Mes · Resumen: el mes en grande, el disponible en cuenta y cuánto falta cobrar y pagar (mismo lenguaje que Inicio) */
@@ -999,10 +1011,10 @@ function mesRes(by,dn,cap,inv,rate,done,b){const live=x=>!(x.end!=null&&mo>=x.en
  /* lo que sobra cada mes (ni gastado ni invertido) se suma al anterior; lo pendiente cuenta como hecho. Lo confirmado hasta hoy está en Inicio */
  const p0=mo?bal(mo-1).est:S.o[yr]||0;
  /* con la inversión automática el disponible da casi siempre 0: en grande va lo que se invierte */
- const cc=cocCfg(),cx=cc.on&&cc.row?R().find(x=>x.n==cc.row):null,ca=cx&&cx.a[mo]||0,cg=ca>=1000&&cap>0;
+ const cc=cocCfg(),cx=cc.on&&cc.row?R().find(x=>x.n==cc.row):null,ca=cx&&cx.a[mo]||0,cg=ca>=1000&&cap>0,rx=cc.on?R().find(isResc):null,ra=rx&&rx.a[mo]||0,rg=!cg&&ra>=1000&&cap<0,ha=cg?ca:ra;
  return `
- <button class="hero hy1 mrhero" data-mview="dia">${cg?`<div class="k">${cx.p[mo]||k<NOWK?'Fue':'Va'} a Cocos en ${MESL[mo].toLowerCase()}</div><div class="hyb">${sg(ca)}${CURM!='usd'&&!HIDE&&mepMes(yr,mo)?`<u>≈ US$ ${nfu.format(Math.round(ca/mepMes(yr,mo)))}</u>`:''}</div><div class="hyx">disponible en cuenta a fin de mes: ${sg(b.est)}</div>`:`<div class="k">Disponible en cuenta${k<NOWK?'':' a fin de '+MESL[mo].toLowerCase()}</div><div class="hyb ${b.est<0?'neg':''}">${sg(b.est)}</div><div class="hyx">venías con ${sg(p0)} de ${MESL[(mo+11)%12].toLowerCase()}${inv>=1000?` · ${sg(inv)} ${k<NOWK?'fueron':'van'} a inversión`:''}</div>`}
- ${savMsg(by,cap,rate,done,cg&&Math.abs(cap-ca)<Math.max(1000,cap*.01))}</button>
+ <button class="hero hy1 mrhero" data-mview="dia">${cg||rg?`<div class="k">${cg?(cx.p[mo]||k<NOWK?'Fue':'Va')+' a Cocos':(rx.p[mo]||k<NOWK?'Rescataste':'Rescatás')+' de Cocos'} en ${MESL[mo].toLowerCase()}</div><div class="hyb">${sg(ha)}${CURM!='usd'&&!HIDE&&mepMes(yr,mo)?`<u>≈ US$ ${nfu.format(Math.round(ha/mepMes(yr,mo)))}</u>`:''}</div><div class="hyx">disponible en cuenta a fin de mes: ${sg(b.est)}</div>`:`<div class="k">Disponible en cuenta${k<NOWK?'':' a fin de '+MESL[mo].toLowerCase()}</div><div class="hyb ${b.est<0?'neg':''}">${sg(b.est)}</div><div class="hyx">venías con ${sg(p0)} de ${MESL[(mo+11)%12].toLowerCase()}${inv>=1000?` · ${sg(inv)} ${k<NOWK?'fueron':'van'} a inversión`:''}</div>`}
+ ${savMsg(by,cap,rate,done,(cg||rg)&&Math.abs(Math.abs(cap)-ha)<Math.max(1000,Math.abs(cap)*(rg?.03:.01)))}</button>
  <div class="hyg">${tile('in','Falta cobrar',pi,iD,iT,'--acc')}${tile('eg','Falta pagar',pe,eD,eT,'--acc')}</div>`}
 function evRow(e){const late=e.c=='dn'&&!e.done&&e.d<TODAY;return`<button class="evr${e.done?' done':''}${e.c=='nt'?' nt':''}${late?' late':''}"${e.go?` data-docgo="${e.go}"`:''}><i class="evd ${late?'late':e.c}"></i><span class="evt">${esc(e.t)}${e.done?` <small>${e.c=='up'?'cobrado':'pagado'}</small>`:late?' <small class="neg">vencido</small>':''}</span><b class="${e.c=='up'?'pos':late?'neg':e.c=='nt'?'mutc':''}">${e.v?(e.c=='up'?'+':e.c=='dn'?'−':'')+e.v:''}</b></button>`}
 function vMesDia(){mchDraw();const k=ymK(yr,mo),E=calEvents(k).filter(e=>!(e.done&&/^(US)?\$\s*0(,0+)?$/.test(String(e.v||'').trim()))),G={};E.forEach(e=>(G[e.d]=G[e.d]||[]).push(e));
@@ -1138,8 +1150,8 @@ function subsDetect(all){const T=S.tc;if((!T||!T.res)&&!(S.subMan||[]).length)re
  subMarks(out);out.forEach(g=>{if(g.mark&&g.mark.n)g.name=g.mark.n});
  return out.filter(g=>g.mon>0&&(all||!g.hid)).sort((a,b)=>b.mon-a.mon)}
 /* interruptor de la inversión automática y cuánto da en los próximos 12 meses */
-function cocCard(){const C=cocCfg();if(!C.row)return'';let t=0;for(let i=1;i<=12;i++){const k=mAdd(NOWK,i),R0=S.y[k.slice(0,4)],x=R0&&R0.find(z=>z.n==C.row);t+=x?x.a[+k.slice(5,7)-1]||0:0}
- return`<div class="card" style="margin-top:12px"><div style="display:flex;align-items:center;gap:12px"><div style="flex:1;min-width:0"><b>Invertir todo lo que sobra</b><div class="mutc" style="font-size:13px;margin-top:2px">${C.on?'Cada mes, lo que queda va a “'+esc(C.row)+'”. Si cambiás un ingreso o un egreso, se recalcula.':'Desactivado: los montos quedan como están.'}</div></div><label class="cocs"><input type="checkbox" data-coc="1"${C.on?' checked':''} aria-label="Invertir todo lo que sobra"></label></div>${C.on?`<div class="stat" style="margin-top:12px"><span>Próximos 12 meses, estimado</span><b>${money(t)}</b></div>`:''}</div>`}
+function cocCard(){const C=cocCfg();if(!C.row)return'';let t=0,rs=0;for(let i=1;i<=12;i++){const k=mAdd(NOWK,i),m=+k.slice(5,7)-1,R0=S.y[k.slice(0,4)]||[],x=R0.find(z=>z.n==C.row),z=R0.find(isResc);t+=x?x.a[m]||0:0;rs+=z?z.a[m]||0:0}
+ return`<div class="card" style="margin-top:12px"><div style="display:flex;align-items:center;gap:12px"><div style="flex:1;min-width:0"><b>Invertir todo lo que sobra</b><div class="mutc" style="font-size:13px;margin-top:2px">${C.on?'Cada mes, lo que queda va a “'+esc(C.row)+'”. Si un mes no alcanza, se rescata de ahí. Se recalcula solo si cambiás un ingreso o un egreso.':'Desactivado: los montos quedan como están.'}</div></div><label class="cocs"><input type="checkbox" data-coc="1"${C.on?' checked':''} aria-label="Invertir todo lo que sobra"></label></div>${C.on?`<div class="stat" style="margin-top:12px"><span>Próximos 12 meses, estimado</span><b>${money(t)}</b></div>${rs>=1000?`<div class="stat"><span>Rescates</span><b>${money(rs)}</b></div>`:''}`:''}</div>`}
 document.addEventListener('change',e=>{if(!e.target||!e.target.dataset||!e.target.dataset.coc||!S)return;cocCfg().on=e.target.checked?1:0;loanAuto();save();const y=scrollY;render();scrollTo(0,y);toast(e.target.checked?'Todo lo que sobra va a Cocos':'Inversión automática desactivada')});
 function vAho(){const y=yr,nm=NOWM(),last=y<nm.y?11:y>nm.y?-1:nm.m,g=ahoGoal(),sm=n=>HIDE?'•••':money(n);
  if(last<0)return`<div class="card">${emptyS(EIC.cal,'Todavía no empezó '+y,'Elegí otro año arriba.')}</div>`+cocCard();
@@ -1246,7 +1258,7 @@ function vMes(){
   if(!closed){cb+=`<div class="list">`;
    for(const [x,i] of vis){const a=x.a[mo]||0,d=x.p[mo],lab=isIn||x.s=='in'?['Cobrado','Estimado']:['Pagado','Estimado'];
     const lg=rowLogo(x,isIn?'var(--up)':'var(--dn)'),chg=rowChg(x,isIn);
-    cb+=`<div class="row${d?' d':''}" data-sw="${i}">${lg}<div class="nm" data-ed="${i}"><div>${esc(x.n)}</div><small>${chg}${isMan(x,mo)&&!d?manTx(x):x.src&&x.src[mo]?(d?lab[0]+' · ':'')+'Suma: '+x.src[mo].r.join(' + ')+(x.src[mo].x?' + '+money(x.src[mo].x):''):d?lab[0]:x.coc&&cocCfg().on&&ymK(yr,mo)>=NOWK?'Estimado · todo lo que sobra':!d&&x.bil&&bilCfg().on&&ymK(yr,mo)>=bilCfg().from?'Estimado · lo que queda disponible':!d&&x.a[mo]&&x.sac&&!sacRec(ymK(yr,mo))?'Estimado · 50% del mejor sueldo '+(mo<6?'ene–jun':'jul–dic'):!d&&x.a[mo]&&x.pat&&ymK(yr,mo)>=NOWK&&carOps().some(o=>o.patG)?'Estimado · patente PBA del auto nuevo':!d&&x.a[mo]&&x.bl&&x.bl[ymK(yr,mo)]?billDesc(x,ymK(yr,mo)):x.fxo&&x.fxo[ymK(yr,mo)]?fxDesc(x,ymK(yr,mo)):x.rsu&&ymK(yr,mo)>=NOWK?'Estimado · '+(x.vd&&x.vd[ymK(yr,mo)]?fd(x.vd[ymK(yr,mo)]).slice(0,5)+' · ':'')+'neto 35% × CCL '+f2u(cclE()):aguaDesc(x,ymK(yr,mo))?aguaDesc(x,ymK(yr,mo)):payDesc(x,ymK(yr,mo))?payDesc(x,ymK(yr,mo)):!d&&x.a[mo]&&x.ipc&&ipcDesc(x,ymK(yr,mo))?ipcDesc(x,ymK(yr,mo)):!d&&x.a[mo]&&x.uva&&LD?'Estimado · UVA en vivo + inflación':!d&&x.a[mo]&&x.alq&&contractFor(x.n,ymK(yr,mo))?'Estimado · contrato':!d&&x.dom&&S.dom&&S.dom.emps&&S.dom.emps.some(e=>ymK(yr,mo)>=e.from)?domDesc(ymK(yr,mo)):!d&&x.tc&&tcDesc(x,ymK(yr,mo))?tcDesc(x,ymK(yr,mo)):lab[1]}${d&&x.tc&&tcUsdM(yr,mo,x.n).u?' · '+tcUsdTx(tcUsdM(yr,mo,x.n))+' con tus dólares':''}${(()=>{const g=autoGo(x);return g?` · <button class="lnk alnk" data-goto="${g[0]}|${g[1]}">ver en ${g[2]} ›</button>`:''})()}</small></div><button class="am${a?'':' z'}" data-ied="${i}">${a?money(a):'—'}</button><button class="ck" data-chk="${i}" aria-label="Marcar ${esc(x.n)}"><b>✓</b></button></div>`}
+    cb+=`<div class="row${d?' d':''}" data-sw="${i}">${lg}<div class="nm" data-ed="${i}"><div>${esc(x.n)}</div><small>${chg}${isMan(x,mo)&&!d?manTx(x):x.src&&x.src[mo]?(d?lab[0]+' · ':'')+'Suma: '+x.src[mo].r.join(' + ')+(x.src[mo].x?' + '+money(x.src[mo].x):''):d?lab[0]:x.coc&&cocCfg().on&&ymK(yr,mo)>=NOWK?'Estimado · todo lo que sobra':x.resc&&x.a[mo]&&cocCfg().on&&ymK(yr,mo)>=NOWK?'Estimado · lo que falta para cerrar el mes':!d&&x.bil&&bilCfg().on&&ymK(yr,mo)>=bilCfg().from?'Estimado · lo que queda disponible':!d&&x.a[mo]&&x.sac&&!sacRec(ymK(yr,mo))?'Estimado · 50% del mejor sueldo '+(mo<6?'ene–jun':'jul–dic'):!d&&x.a[mo]&&x.pat&&ymK(yr,mo)>=NOWK&&carOps().some(o=>o.patG)?'Estimado · patente PBA del auto nuevo':!d&&x.a[mo]&&x.bl&&x.bl[ymK(yr,mo)]?billDesc(x,ymK(yr,mo)):x.fxo&&x.fxo[ymK(yr,mo)]?fxDesc(x,ymK(yr,mo)):x.rsu&&ymK(yr,mo)>=NOWK?'Estimado · '+(x.vd&&x.vd[ymK(yr,mo)]?fd(x.vd[ymK(yr,mo)]).slice(0,5)+' · ':'')+'neto 35% × CCL '+f2u(cclE()):aguaDesc(x,ymK(yr,mo))?aguaDesc(x,ymK(yr,mo)):payDesc(x,ymK(yr,mo))?payDesc(x,ymK(yr,mo)):!d&&x.a[mo]&&x.ipc&&ipcDesc(x,ymK(yr,mo))?ipcDesc(x,ymK(yr,mo)):!d&&x.a[mo]&&x.uva&&LD?'Estimado · UVA en vivo + inflación':!d&&x.a[mo]&&x.alq&&contractFor(x.n,ymK(yr,mo))?'Estimado · contrato':!d&&x.dom&&S.dom&&S.dom.emps&&S.dom.emps.some(e=>ymK(yr,mo)>=e.from)?domDesc(ymK(yr,mo)):!d&&x.tc&&tcDesc(x,ymK(yr,mo))?tcDesc(x,ymK(yr,mo)):lab[1]}${d&&x.tc&&tcUsdM(yr,mo,x.n).u?' · '+tcUsdTx(tcUsdM(yr,mo,x.n))+' con tus dólares':''}${(()=>{const g=autoGo(x);return g?` · <button class="lnk alnk" data-goto="${g[0]}|${g[1]}">ver en ${g[2]} ›</button>`:''})()}</small></div><button class="am${a?'':' z'}" data-ied="${i}">${a?money(a):'—'}</button><button class="ck" data-chk="${i}" aria-label="Marcar ${esc(x.n)}"><b>✓</b></button></div>`}
    if(MFIL=='all'&&!MQ)cb+=`<button class="add" data-add="${secFor(c,rs)}" data-addc="${esc(c.id)}">+ Agregar en ${esc(c.n)}</button>`;if(!MQ&&rs.some(([x])=>x.n==payRow()))cb+='<button class="add" data-psup="1">+ Cargar recibo de sueldo (PDF)</button>';cb+=`</div>`}
   cb+=`</div>`}
  if(curSec){flushC();h+=`</div>`}
