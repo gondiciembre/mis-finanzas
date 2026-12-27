@@ -1472,3 +1472,9 @@ body.fbh #fab{opacity:0;pointer-events:none;transform:translateY(16px)}
 .iol .gc2 .nm small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}.iol .gc2 .row.d .nm small{color:var(--up)}.iol .gc2 .list .add{padding:13px 14px;border-top:1px solid var(--line2);background:none;font-weight:600}
 .iol .gc2.ok .ior{--pc:var(--up)!important}.iol .row .nm .neg{color:var(--warn)}.iol .gn2 b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
 @media(max-width:400px){.svm b{font-size:21px}.svm b u{margin-left:0}}
+/* Cartera · Resumen con el mismo estilo que Ingresos y Egresos */
+.svm.dn{--k:var(--dn);--ks:var(--dn-s)}.icl{margin-top:4px}.icl .grp{margin:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}.icl .grp+.grp{border-top:1px solid var(--line)}
+.icl .gcic .cico{width:20px;height:20px;margin:0;color:var(--cc)}.icl .gv2 small.up,.icl .hr .up{color:var(--up)}.icl .gv2 small.dn,.icl .hr .dn{color:var(--dn)}
+.icl .icr{margin:0 10px 12px;border-radius:16px;background:var(--panel2);overflow:hidden}.icl .icr .hr{background:none;padding:11px 14px}.icl .icr .hr+.hr{border-top:1px solid var(--line2)}
+.ishb .mfil{margin:0}.ishb .isrt{height:38px}.ishb .msr2{height:38px}
+.icl .hr .tk{font-family:var(--sans)}.ishb .msr2{display:grid;place-items:center;width:42px;border-radius:999px;background:var(--panel);border:1px solid var(--gl);box-shadow:var(--gsh)}
