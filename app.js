@@ -2766,22 +2766,31 @@ function vHoy(){iolPoll(false);if(!LD)loanFetch(false);const N=nwCalc();nwRecord
  return h+hoyOrd().filter(x=>!x.off&&BK[x.k]).map(x=>BK[x.k]).join('')+expCard()+`<button class="btn hycz" data-hoycfg="1">Personalizar Inicio</button>`}
 
 /* ---------- camino al retiro ---------- */
-const RET_DEF={birth:'',age:50,base:6,spread:2,ap:null,hire:'',sal:null,pct:50,gr:100,unv:'keep',prop:null,pg:0,lsub:true};
+/* v:2 = supuestos nuevos. Lo guardado antes de esa versión conserva edad, rendimiento, fechas y bienes, y toma lo demás del cálculo automático.
+   null = automático: aporte, meta de gasto, RSU nuevas y sueldo salen de tus datos (retAuto) */
+const RET_DEF={birth:'',age:50,base:6,spread:2,ap:null,goal:null,wr:3.5,infl:2.5,hire:'',sal:null,pct:50,gr:null,unv:'lose',prop:null,pg:0,lsub:true};
 /* inmuebles cargados en Patrimonio que suman al retiro (por defecto: los departamentos), menos el saldo del hipotecario */
 function retProp(C,endD){const m=mepE(),its=((S.nw&&S.nw.items)||[]).filter(x=>x.t!='l'),pick=C.prop||its.filter(x=>/depto|departamento/i.test(x.n)).map(x=>x.n);
  const sel=its.filter(x=>pick.includes(x.n)).map(x=>({n:x.n,v:x.cur=='ARS'?x.v/m:x.v})),v0=sel.reduce((a,x)=>a+x.v,0);
  let debt=()=>0,d0=0;if(C.lsub&&sel.length)try{const L=loan(),uva=LD?LD.uva:L.cap0/L.uva0,M=loanMath(L,uva),r=M.r,c=M.c,P=L.uva0,bal=k=>{const g=Math.pow(1+r,k);return Math.max(0,P*g-c*(g-1)/r)};
   d0=M.balA/m;const k0=M.k;debt=d=>{if(!M.bal)return 0;const k=Math.min(L.n,Math.max(k0,k0+retMD(TODAY,d)));return d0*bal(k)/M.bal}}catch(e){}
  return{sel,v0,d0,at:d=>v0*Math.pow(1+C.pg/100,retMD(TODAY,d)/12)-debt(d),debt}}
-const retC=()=>Object.assign({},RET_DEF,S.ret||{});
+const retC=()=>{const s=S.ret||{};return Object.assign({},RET_DEF,s,s.v==2?{}:{ap:null,gr:null,unv:'lose',lsub:true})};
 const retAdd=(s,mo)=>{const d=new Date(s+'T12:00:00');d.setMonth(d.getMonth()+mo);return d.toISOString().slice(0,10)};
 const retMD=(a,b)=>{const x=new Date(a+'T12:00:00'),y=new Date(b+'T12:00:00');let mo=(y.getFullYear()-x.getFullYear())*12+y.getMonth()-x.getMonth();if(y.getDate()<x.getDate())mo--;return mo};
 const retNum=v=>{v=String(v==null?'':v).trim().replace(/US\$|\$|%|\s/g,'');if(!v)return null;v=v.replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.');const n=+v;return isFinite(n)?n:null};
-/* sugeridos: aporte = promedio de lo invertido en los últimos 12 meses; sueldo = el mejor de los últimos 12 */
-function retAuto(){const m=mepE(),nm=NOWM();let ap=0,n=0,sal=0;
- for(let k=0;k<12;k++){let y=nm.y,mo=nm.m-1-k;while(mo<0){mo+=12;y--}const R=S.y&&S.y[y];if(!R)continue;n++;
-  R.forEach(x=>{if(x.end!=null&&mo>=x.end)return;if(x.s!='in'&&catOf(x).id=='aho'&&x.p&&x.p[mo])ap+=x.a[mo]||0;if(x.s=='in'&&/^sueldo gonza/i.test(x.n))sal=Math.max(sal,x.a[mo]||0)})}
- return{ap:n?ap/n/m:0,sal:sal/m,n}}
+/* automáticos, con los últimos 12 meses pagados (el mes en curso entra cuando ya tiene su inversión paga):
+   aporte = lo invertido menos rescates, vestings y dividendos de RSU (esos se proyectan aparte); meta = lo gastado sin créditos;
+   sueldo = el bruto del recibo (o el mejor neto si no hay recibos); RSU nuevas = las del último año en que te dieron */
+function retAuto(){const m=mepE(),nm=NOWM(),isR=x=>!!x.rsu||isVest(x)||x.n==RSU_ROWS.d.n;let ap=0,go=0,n=0,sal=0;
+ const cur=((S.y&&S.y[nm.y])||[]).some(x=>x.s!='in'&&catOf(x).id=='aho'&&x.p&&x.p[nm.m]&&x.a[nm.m]);
+ for(let k=0;k<12;k++){let y=nm.y,mo=nm.m-(cur?0:1)-k;while(mo<0){mo+=12;y--}const R=S.y&&S.y[y];if(!R)continue;n++;
+  R.forEach(x=>{if(x.end!=null&&mo>=x.end)return;const v=x.a[mo]||0,c=catOf(x);if(x.s=='in'&&x.n==SAC_CFG.base)sal=Math.max(sal,v);if(!x.p||!x.p[mo])return;
+   if(x.s=='in'){if(isR(x)||c.t=='u')ap-=v}else if(c.id=='aho')ap+=v;else if(c.t=='g'&&c.id!='cre')go+=v})}
+ const gb=Math.max(0,...(S.pays||[]).filter(q=>q.base&&q.fp&&retMD(q.fp,TODAY)<12).map(q=>q.base));if(gb)sal=gb;
+ const by={};((S.inv&&S.inv.rsu&&S.inv.rsu.g)||[]).forEach(g=>{const y=(/\d{4}/.exec(g.gd||'')||[])[0];if(!y||(/^\d{4}-/.test(g.gd)&&g.gd>TODAY))return;by[y]=(by[y]||0)+g.q});const ly=Object.keys(by).sort().pop();
+ const rd=(v,s)=>Math.round(v/s)*s;
+ return{ap:n?Math.max(0,rd(ap/n/m,50)):0,goal:n?rd(go/n/m,100):0,sal:sal/m,bruto:!!gb,gr:ly?by[ly]:0,n}}
 function retInd(C,endD){if(!C.hire||C.hire>=endD)return null;const mo=retMD(C.hire,endD),yrs=Math.floor(mo/12)+(mo%12>3?1:0),sal=C.sal!=null?C.sal:retAuto().sal;return{yrs,mo,sal,amt:yrs*sal*C.pct/100}}
 function retSim(r,C,endD,A,P0,ind,PR){const ex=d=>PR?PR.at(d):0;const R=S.inv&&S.inv.rsu,px0=R?rsuPx():0,nt=R?1-R.tax/100:1,dq=R?(R.div||0):0,dy=px0?dq*4/px0:0;
  const rm=Math.pow(1+r/100,1/12)-1,gx=Math.pow(Math.max(.01,(1+r/100)/(1+dy)),1/12)-1,nM=Math.max(1,retMD(TODAY.slice(0,8)+'01',endD.slice(0,8)+'01'));
@@ -2795,61 +2804,57 @@ function retSim(r,C,endD,A,P0,ind,PR){const ex=d=>PR?PR.at(d):0;const R=S.inv&&S
   const d=last?endD:ms+'-15',u=last?(C.unv=='keep'?unvAt(endD,px):0):unvAt(d,px);
   pts.push({d,v:c0+ap+rs+u+ex(d)+(last&&ind?ind.amt:0),u})}
  const L=pts[pts.length-1];return{pts,tot:L.v,c0,ap,rs,unv:L.u,ind:ind?ind.amt:0,prop:ex(endD),apIn:A*nM,nM,gNew:G.filter(g=>g.nw).reduce((a,g)=>a+g.q,0),gLost:C.unv=='keep'?0:G.filter(g=>g.vd>=endD).reduce((a,g)=>a+g.q,0)}}
-function retChart(sc,C){const W=370,H=175,L=46,Rr=12,T=14,B=24,base=sc[1].pts,n=base.length,stp=Math.max(1,Math.round(n/36)),idx=[];for(let i=0;i<n;i+=stp)idx.push(i);if(idx[idx.length-1]!=n-1)idx.push(n-1);
- const hi=Math.max(...sc[2].pts.map(p=>p.v)),tk=ticks(0,hi*1.04),mx=tk[tk.length-1],X=k=>L+k*(W-L-Rr)/(idx.length-1),Y=q=>T+(1-q/mx)*(H-T-B);
- const P=s=>idx.map((i,k)=>[X(k),Y(s.pts[i].v)]),cols=['var(--c2)','var(--c1)','var(--c3)'];
- let s='';tk.forEach(q=>{s+=`<line class="gl" x1="${L}" x2="${W-Rr}" y1="${Y(q)}" y2="${Y(q)}"/><text class="ax" x="${L-8}" y="${Y(q)+3}" text-anchor="end">${usdS(q).replace('US$ ','')}</text>`});
- const lo=P(sc[0]),up=P(sc[2]);s+=`<path d="M${up.map(p=>p.map(v=>v.toFixed(1)).join(',')).join('L')}L${lo.slice().reverse().map(p=>p.map(v=>v.toFixed(1)).join(',')).join('L')}Z" style="fill:var(--c1)" opacity=".09"/>`;
- sc.forEach((x,j)=>{s+=`<path d="${mono(P(x))}" fill="none" style="stroke:${cols[j]}" stroke-width="${j==1?2.4:1.6}" ${j==1?'':'stroke-dasharray="5 4"'} stroke-linecap="round"/>`});
- // edades en el eje x
- const by=+C.birth.slice(0,4);let lastX=-99;idx.forEach((i,k)=>{const d=base[i].d,a=retMD(C.birth,d)/12;const prev=k?retMD(C.birth,base[idx[k-1]].d)/12:-1;const isL=k==idx.length-1;if((Math.floor(a)>Math.floor(prev)||isL)&&X(k)-lastX>26&&(isL||X(k)<W-Rr-48)){lastX=X(k);s+=`<text class="ax" x="${X(k)}" y="${H-7}" text-anchor="${k==idx.length-1?'end':'middle'}">${k==idx.length-1?C.age+' años':Math.floor(a)}</text>`}});
- const e=up[up.length-1];s+=`<circle cx="${e[0]}" cy="${e[1]}" r="4" style="fill:${cols[2]};stroke:var(--panel)" stroke-width="2"/><circle cx="${X(idx.length-1)}" cy="${Y(sc[1].tot)}" r="5" style="fill:${cols[1]};stroke:var(--panel)" stroke-width="2"/><circle cx="${lo[lo.length-1][0]}" cy="${lo[lo.length-1][1]}" r="4" style="fill:${cols[0]};stroke:var(--panel)" stroke-width="2"/>`;
- const sw=(W-L-Rr)/(idx.length-1);idx.forEach((i,k)=>{const d=base[i].d,a=retMD(C.birth,d),last=k==idx.length-1;
-  const tip={t:(last?'Retiro · ':'')+Math.floor(a/12)+' años · '+MES[+d.slice(5,7)-1]+' '+d.slice(0,4),r:[[cols[2],(C.base+C.spread)+'% anual',usd(sc[2].pts[i].v)],[cols[1],C.base+'% anual',usd(sc[1].pts[i].v)],[cols[0],(C.base-C.spread)+'% anual',usd(sc[0].pts[i].v)]].concat(last&&sc[1].ind?[['','incluye Retiro ExxonMobil',usd(sc[1].ind)]]:[])};
-  s+=`<g class="hp" data-tip="${tipA(tip)}"><rect x="${X(k)-sw/2}" y="${T}" width="${sw}" height="${H-T-B}" fill="transparent"/><line class="xh" x1="${X(k)}" x2="${X(k)}" y1="${T}" y2="${H-B}"/><circle class="hd" cx="${X(k)}" cy="${Y(sc[1].pts[i].v)}" r="4.5" style="fill:${cols[1]};stroke:var(--panel)" stroke-width="2"/></g>`});
- return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Proyección del patrimonio invertido hasta el retiro, tres escenarios">${s}</svg>`+legend([[cols[2],(C.base+C.spread)+'% anual'],[cols[1],C.base+'% anual · base'],[cols[0],(C.base-C.spread)+'% anual']])}
-function vRet(){const C=retC();
- if(!C.birth)return `<div class="card" style="margin-top:4px"><h3 style="margin:0 0 6px">Camino al retiro</h3><p class="note" style="margin:0 0 12px">Proyecta tu cartera y tus RSU con interés compuesto hasta la edad en que te querés retirar, en tres escenarios, y suma el Retiro ExxonMobil. Para empezar cargá tu fecha de nacimiento y la de ingreso a la empresa.</p><button class="btn pr" data-retcfg="1">Cargar mis datos</button></div>`;
- const endD=addY(C.birth,C.age);if(endD<=TODAY)return `<div class="card"><p class="note">La edad de retiro ya pasó. Revisá los datos.</p><button class="btn" data-retcfg="1">Editar supuestos</button></div>`;
- let P0=0;try{P0=S.inv?port().T:0}catch(e){}const au=retAuto(),A=C.ap!=null?C.ap:au.ap,ind=retInd(C,endD);
- const PR=retProp(C,endD),sc=[C.base-C.spread,C.base,C.base+C.spread].map(r=>retSim(r,C,endD,A,P0,ind,PR)),b=sc[1],mo=retMD(TODAY,endD),now=retMD(C.birth,TODAY);
- const pf=n=>String(n).replace('.',',');
- let h=`<button class="hero hoyhero" data-retcfg="1"><div class="k">A los ${C.age} · ${fd(endD)} <span class="mutc">supuestos ›</span></div><div class="big"><small>US$</small>${HV(nfu.format(Math.round(b.tot)))}</div><div class="s">entre ${usd(sc[0].tot)} y ${usd(sc[2].tot)} · faltan ${Math.floor(mo/12)} años y ${mo%12} meses · hoy tenés ${Math.floor(now/12)}</div></button>`;
- {const v0=b.pts[0].v,pg=Math.min(100,v0/b.tot*100),lo=sc[0].tot/b.tot*100,hi=Math.min(100,b.tot/sc[2].tot*100);
-  const t0=C.hire&&C.hire<TODAY?C.hire:null,tt=t0?retMD(t0,endD):0,td=t0?retMD(t0,TODAY):0;
-  h+=`<div class="card" style="margin-top:12px"><div class="hoyt"><b>Progreso hacia tu meta</b><span class="mutc" style="font:600 13px var(--mono)">${pc0(pg)}</span></div>
-  <div class="rtg rth"><i style="width:${pg.toFixed(1)}%"></i>${[25,50,75].map(q=>`<b class="${pg>=q?'ok':''}" style="left:${q}%"></b>`).join('')}</div>
-  <div class="rths">${[25,50,75,100].map(q=>{const p=b.pts.find(z=>z.v>=b.tot*q/100);const ok=pg>=q;return`<span class="${ok?'ok':''}"><b>${q}%</b><small>${ok?'✓ ya':p?MES[+p.d.slice(5,7)-1].toLowerCase()+' '+p.d.slice(2,4)+(C.birth?' · '+Math.floor(retMD(C.birth,p.d)/12)+' años':''):'—'}</small></span>`}).join('')}</div>
-  <div class="rtl" style="margin-top:8px"><span class="mutc">Tenés ${usd(v0)}</span><span class="mutc">meta ${usd(b.tot)} a los ${C.age}</span></div>
-  <p class="note" style="margin:6px 0 0">Te faltan <b>${usd(b.tot-v0)}</b>. Con aportes, RSU e intereses llegás en ${Math.floor(mo/12)} años y ${mo%12} meses; al ${String(C.base-C.spread).replace('.',',')}% llegarías al ${pc0(lo)} de la meta.</p>
-  ${t0?`<div class="rtl" style="margin-top:14px"><span>Carrera en ${RCO()}</span><span class="mutc" style="font:600 13px var(--mono)">${Math.floor(td/12)} de ${Math.floor(tt/12)} años</span></div><div class="rtg sm"><i style="width:${(td/tt*100).toFixed(1)}%"></i></div>`:''}</div>`}
- h+=`<div class="grid g3" style="margin-top:12px">
-  <div class="card kpi"><div class="k">Retiro ExxonMobil</div><div class="v">${ind?usd(ind.amt):'—'}</div><div class="s">${ind?`${C.pct}% · ${ind.yrs} años × ${usd(ind.sal)}`:'cargá tu fecha de ingreso'}</div></div>
-  <div class="card kpi"><div class="k">Aporte mensual</div><div class="v">${usd(A)}</div><div class="s">${C.ap!=null?'fijado por vos':'promedio invertido últimos 12 meses'}</div></div>
-  <div class="card kpi"><div class="k">Podrías retirar por mes</div><div class="v">${usd(b.tot*.04/12)}</div><div class="s">regla del 4% · escenario ${pf(C.base)}%</div></div></div>`;
- h+=`<div class="chart" style="margin-top:12px"><h3>Cómo crece hasta tu retiro</h3><div class="cs">Cartera, RSU${PR.sel.length?' y depto':''} en US$, con interés compuesto. El salto final es el Retiro ExxonMobil.</div>${retChart(sc,C)}</div>`;
- const parts=[['var(--c1)','Cartera de hoy',P0,b.c0,usd(P0)+' hoy'],['var(--c3)','Aportes mensuales',b.apIn,b.ap,usd(b.apIn)+' aportados'],['var(--c4)','RSU '+RTK()+' vesteados y dividendos',null,b.rs,'netos del 35%, reinvertidos'+(b.gNew?` · incluye ${nfu.format(b.gNew)} acciones nuevas`:'')],['var(--c5,var(--c2))','RSU sin vestear al retirarte',null,b.unv,C.unv=='keep'?'se mantienen':(b.gLost?nfu.format(b.gLost)+' acciones se pierden':'')],[`var(--c6,var(--c4))`,PR.sel.map(x=>x.n).join(' + ')||'Inmuebles',null,b.prop,PR.sel.length?usd(PR.v0)+' hoy'+(C.pg?' · +'+String(C.pg).replace('.',',')+'% anual':' · valor constante')+(C.lsub&&PR.d0?' · menos saldo del crédito '+usd(PR.debt(endD)):''):''],['var(--c2)','Retiro ExxonMobil',null,b.ind,ind?ind.yrs+' años de antigüedad':'sin fecha de ingreso']].filter(p=>p[3]>0||p[1]=='Retiro ExxonMobil');
- h+=`<div class="card" style="margin-top:12px"><div class="hoyt"><b>De dónde sale, escenario ${pf(C.base)}%</b></div>${parts.map(p=>`<div class="rtp"><div class="rtl"><span><i class="sw" style="background:${p[0]}"></i>${p[1]}</span><b>${usd(p[3])}</b></div><div class="rtb"><i style="width:${Math.max(.5,p[3]/b.tot*100).toFixed(1)}%;background:${p[0]}"></i></div><small class="mutc">${p[4]}${p[3]&&b.tot?' · '+pc0(p[3]/b.tot*100):''}</small></div>`).join('')}</div>`;
- // tabla por cumpleaños
- const rows=[];for(let a=Math.floor(now/12)+1;a<=C.age;a++){const d=addY(C.birth,a),k=b.pts.findIndex(p=>p.d>=d);rows.push([a,d,k<0?b.pts.length-1:k])}
- h+=`<div class="card" style="margin-top:12px;padding:0;overflow:hidden"><div class="rtt"><span>Edad</span><span>${pf(C.base-C.spread)}%</span><span>${pf(C.base)}%</span><span>${pf(C.base+C.spread)}%</span></div>${rows.map(([a,d,k])=>`<div class="rtt"><span><b>${a}</b> <small class="mutc">${d.slice(0,4)}</small></span><span>${usdS(sc[0].pts[k].v)}</span><span><b>${usdS(sc[1].pts[k].v)}</b></span><span>${usdS(sc[2].pts[k].v)}</span></div>`).join('')}</div>`;
- h+=`<div class="note">Supuestos: rendimiento anual en dólares, compuesto mes a mes. La acción de ${RTK()||'tu empresa'} crece al mismo ritmo menos su dividendo (${pf((rsuPx()?(S.inv.rsu.div||0)*4/rsuPx()*100:0).toFixed(1))}% anual), y cada vesting y dividendo entra neto del ${S.inv&&S.inv.rsu?S.inv.rsu.tax:35}% y se reinvierte. ${C.gr>0?`Supone que ${RCO()} te sigue dando ${nfu.format(C.gr)} RSU cada noviembre (mitad a 3 años, mitad a 7). `:''}El Retiro ExxonMobil se calcula como la indemnización del art. 245 de la LCT (un mejor sueldo mensual por año, fracción de más de 3 meses cuenta como año), sin tope de convenio y exenta de Ganancias; se calcula sobre ${C.sal!=null?'el sueldo que cargaste':'tu mejor sueldo neto de los últimos 12 meses, pero la ley usa el bruto: cargalo en supuestos para afinar'}. ${PR.sel.length?'Inmuebles: '+PR.sel.map(x=>esc(x.n)).join(', ')+(C.lsub&&PR.d0?', menos el saldo del hipotecario UVA que queda a esa fecha (en dólares, suponiendo que la UVA acompaña al dólar)':'')+'; el alquiler no se suma porque paga el crédito.':'Sin inmuebles: elegilos en supuestos.'} No incluye autos ni jubilación estatal.</div>`;
+/* por edad de retiro: cuánto podrías gastar por mes sin tocar los bienes, contra lo que querés gastar */
+function retChart(T3,C,hit){const W=370,H=190,L=50,Rr=10,T=14,B=24,ag=T3[1].map(r=>r.a),a0=ag[0],a1=ag[ag.length-1],mx=Math.max(C.goal*1.3,T3[1][T3[1].length-1].r*1.04),X=a=>L+(a-a0)*(W-L-Rr)/Math.max(1,a1-a0),Y=v=>T+(1-v/mx)*(H-T-B);
+ const line=(R,st)=>{const P=R.filter(r=>r.r<=mx).map(r=>[X(r.a),Y(r.r)]);return P.length>1?`<path d="${mono(P)}" fill="none" ${st} stroke-linecap="round"/>`:''};
+ let s='';ticks(0,mx).filter(q=>q>0&&q<=mx&&Math.abs(Y(q)-Y(C.goal))>14).forEach(q=>{s+=`<line class="gl" x1="${L}" x2="${W-Rr}" y1="${Y(q)}" y2="${Y(q)}"/><text class="ax" x="${L-7}" y="${Y(q)+4}" text-anchor="end">${usdS(q).replace('US$ ','')}</text>`});
+ s+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(C.goal)}" y2="${Y(C.goal)}" style="stroke:var(--up)" stroke-width="1.6" stroke-dasharray="5 4"/><text x="${L+4}" y="${Y(C.goal)-7}" class="retg">Tu meta: ${usd(C.goal)}</text>`;
+ const d='style="stroke:var(--mut)" stroke-width="1.5" stroke-dasharray="4 4" opacity=".7"';s+=line(T3[0],d)+line(T3[2],d)+line(T3[1],'style="stroke:var(--c1)" stroke-width="2.6"');
+ ag.filter(a=>a%5==0).forEach(a=>{s+=`<text class="ax" x="${X(a)}" y="${H-6}" text-anchor="middle">${a}</text>`});
+ [...new Set([C.age,hit])].forEach(a=>{const r=T3[1].find(z=>z.a==a);if(!r||r.r>mx)return;const e=X(a)>W-70;s+=`<circle cx="${X(a)}" cy="${Y(r.r)}" r="5" style="fill:var(--c1);stroke:var(--panel)" stroke-width="2"/><text class="retv" x="${X(a)+(e?-2:4)}" y="${Y(r.r)+21}" text-anchor="${e?'middle':'start'}">${usd(r.r).replace('US$ ','')}</text>`});
+ const pf=n=>String(n).replace('.',','),sw=(W-L-Rr)/Math.max(1,ag.length-1);
+ ag.forEach((a,i)=>{const tip={t:'Si te retirás a los '+a,r:[[ 'var(--mut)',pf(C.base+C.spread)+'% anual',usd(T3[2][i].r)+' por mes'],['var(--c1)',pf(C.base)+'% anual',usd(T3[1][i].r)+' por mes'],['var(--mut)',pf(C.base-C.spread)+'% anual',usd(T3[0][i].r)+' por mes']]};
+  s+=`<g class="hp" data-tip="${tipA(tip)}"><rect x="${X(a)-sw/2}" y="${T}" width="${sw}" height="${H-T-B}" fill="transparent"/><line class="xh" x1="${X(a)}" x2="${X(a)}" y1="${T}" y2="${H-B}"/></g>`});
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gasto mensual posible según la edad de retiro, contra tu meta">${s}</svg>`}
+const retPl=(n,a,b)=>n+' '+(n==1?a:b);
+function vRet(){const C0=retC();
+ if(!C0.birth)return `<div class="card" style="margin-top:4px"><h3 style="margin:0 0 6px">Camino al retiro</h3><p class="note" style="margin:0 0 12px">Calcula con cuánta plata llegás a la edad en que te querés retirar y a qué edad te alcanza para lo que querés gastar. Para empezar cargá tu fecha de nacimiento y la de ingreso a la empresa.</p><button class="btn pr" data-retcfg="1">Cargar mis datos</button></div>`;
+ if(addY(C0.birth,C0.age)<=TODAY)return `<div class="card"><p class="note">La edad de retiro ya pasó. Revisá los datos.</p><button class="btn" data-retcfg="1">Editar supuestos</button></div>`;
+ let P0=0;try{P0=S.inv?port().T:0}catch(e){}
+ const au=retAuto(),pick=k=>C0[k]!=null?C0[k]:au[k],C=Object.assign({},C0,{ap:pick('ap'),goal:pick('goal'),gr:pick('gr'),sal:pick('sal')});
+ /* todo en dólares de hoy: rendimiento real; aportes, sueldo y bienes mantienen su poder de compra */
+ const real=r=>((1+r/100)/(1+C.infl/100)-1)*100,RT=[C.base-C.spread,C.base,C.base+C.spread];
+ const at=(r,a)=>{const e=addY(C.birth,a),PR=retProp(C,e),x=retSim(real(r),C,e,C.ap,P0,retInd(C,e),PR);x.a=a;x.r=Math.max(0,x.tot-x.prop)*C.wr/1200;x.PR=PR;x.end=e;return x};
+ const a0=Math.floor(retMD(C.birth,TODAY)/12)+1,sc=RT.map(r=>at(r,C.age)),b=sc[1],PR=b.PR,ind=retInd(C,b.end),mo=retMD(TODAY,b.end),pf=n=>String(n).replace('.',',');
+ let hit=null;const mid=[];for(let a=a0;a<=80;a++){const x=at(C.base,a);mid.push({a,r:x.r});if(hit==null&&x.r>=C.goal)hit=a;if(hit!=null&&a>=Math.max(hit,C.age)+3)break}
+ const T3=[RT[0],null,RT[2]].map(r=>r==null?mid:mid.map(q=>({a:q.a,r:at(r,q.a).r}))),y=Math.floor(mo/12),m2=mo%12;
+ let h=`<button class="hero hoyhero" data-retcfg="1"><div class="k">A los ${C.age} llegás con <span class="mutc">supuestos ›</span></div><div class="big"><small>US$</small>${HV(nfu.format(Math.round(b.tot)))}</div><div class="s">en dólares de hoy · ${y+m2==1?'falta':'faltan'} ${[y?retPl(y,'año','años'):'',m2?retPl(m2,'mes','meses'):''].filter(Boolean).join(' y ')||'días'}</div><div class="s">entre ${usd(sc[0].tot).replace('US$ ','')} (al ${pf(RT[0])}%) y ${usd(sc[2].tot).replace('US$ ','')} (al ${pf(RT[2])}%)</div></button>`;
+ if(C.goal>0)h+=`<div class="chart" style="margin-top:12px"><h3>¿A qué edad te alcanza?</h3><div class="retb">${hit!=null?'A los '+hit:'Después de los 80'}</div><div class="cs">Lo que podrías gastar por mes según la edad en que te retires${PR.sel.length?', sin vender los bienes':''}</div>${retChart(T3,C,hit)}<p class="retn">A los ${C.age} te daría <b>${usd(b.r)}</b> por mes, el ${Math.round(b.r/C.goal*100)}% de tu meta. Líneas punteadas: al ${pf(RT[0])}% y al ${pf(RT[2])}%.</p></div>`;
+ const debt=C.lsub?PR.debt(b.end):0,apN=C.ap*b.nM;
+ const parts=[['var(--c1)','Cartera de hoy',b.c0,usd(P0)+' hoy + '+usd(b.c0-P0)+' de rendimiento'],
+  ['var(--c4)','RSU y dividendos',b.rs+b.unv,`netos del ${S.inv&&S.inv.rsu?S.inv.rsu.tax:35}%, reinvertidos`+(C.gr>0?` · suma ${nfu.format(C.gr)} RSU nuevas por año`:'')],
+  ['var(--c2)','Retiro '+RCO(),b.ind,ind?`${pf(C.pct)}% · ${ind.yrs} años × tu sueldo${C0.sal!=null||au.bruto?' bruto':' neto'}`:'cargá tu fecha de ingreso en supuestos'],
+  ['var(--c3)','Lo que vas aportando',b.ap,`${usd(apN)} aportados + ${usd(b.ap-apN)} de intereses`],
+  ['var(--c5,var(--c2))','Bienes',b.prop,PR.sel.map(x=>esc(x.n)).join(' + ')+(debt>0?' − '+usd(debt)+' que queden del crédito':'')]].filter(p=>p[2]>0||p[1]=='Retiro '+RCO()).sort((p,q)=>q[2]-p[2]);
+ h+=`<div class="card" style="margin-top:12px"><div class="hoyt"><b>De dónde sale</b><span class="mutc">al ${pf(C.base)}% anual</span></div>${parts.map(p=>`<div class="rtp"><div class="rtl"><span><i class="sw" style="background:${p[0]}"></i>${esc(p[1])}</span><b>${usd(p[2])}</b></div><div class="rtb"><i style="width:${Math.max(.5,p[2]/b.tot*100).toFixed(1)}%;background:${p[0]}"></i></div><small class="mutc">${p[3]}</small></div>`).join('')}</div>`;
+ h+=`<div class="note">Todo está en dólares de hoy: al rendimiento anual le descuento ${pf(C.infl)}% de inflación del dólar. Cada aporte (${usd(C.ap)} por mes) gana interés compuesto desde el mes en que entra. El rendimiento de la cartera ya incluye sus dividendos y cupones; aparte se suman solo los dividendos de las RSU sin vestear. ${C.unv=='lose'?'Las RSU que no hayan vesteado al retirarte se pierden.':'Las RSU que no hayan vesteado al retirarte se mantienen.'} El gasto mensual posible es el ${pf(C.wr)}% anual del total sin contar los bienes. ${PR.d0?'El alquiler paga la cuota del crédito, así que no cuenta como ahorro; '+(C.lsub?'solo se resta lo que quede debiéndose a esa edad. ':'el saldo del crédito no se resta. '):''}El Retiro ${esc(RCO())} es ${pf(C.pct)}% de un sueldo por año de antigüedad, sin tope de convenio. No incluye jubilación estatal.</div>`;
  return h}
-function retCfg(){const C=retC(),au=retAuto();mfn=null;
- $('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><div class="shhd">${shI('sun')}<div><h2>Supuestos del retiro</h2><div class="m">Se guardan en tu cuenta. Dejá vacío para usar el valor sugerido.</div></div></div>
- <div class="grid g2" style="gap:10px"><div><label for="rt1">Fecha de nacimiento</label><input class="inp" type="date" id="rt1" value="${esc(C.birth)}"></div><div><label for="rt2">Edad de retiro</label><input class="inp" type="text" inputmode="numeric" id="rt2" value="${C.age}"></div>
- <div><label for="rt3">Rendimiento base % anual</label><input class="inp" type="text" inputmode="decimal" id="rt3" value="${String(C.base).replace('.',',')}"></div><div><label for="rt4">Escenarios ± %</label><input class="inp" type="text" inputmode="decimal" id="rt4" value="${String(C.spread).replace('.',',')}"></div>
- <div><label for="rt5">Aporte mensual US$</label><input class="inp" type="text" inputmode="decimal" id="rt5" value="${C.ap!=null?C.ap:''}" placeholder="${nfu.format(Math.round(au.ap))} sugerido"></div><div><label for="rt9">Nuevos RSU por año</label><input class="inp" type="text" inputmode="numeric" id="rt9" value="${C.gr}"></div>
- <div><label for="rt6">Ingreso a ${RCO()}</label><input class="inp" type="date" id="rt6" value="${esc(C.hire)}"></div><div><label for="rt8">% del Retiro ExxonMobil</label><input class="inp" type="text" inputmode="decimal" id="rt8" value="${C.pct}"></div>
- <div><label for="rt7">Mejor sueldo mensual bruto US$</label><input class="inp" type="text" inputmode="decimal" id="rt7" value="${C.sal!=null?C.sal:''}" placeholder="${nfu.format(Math.round(au.sal))} (neto, sugerido)"></div>
- <div><label for="rt10">RSU sin vestear al retirarte</label><select class="inp" id="rt10"><option value="keep"${C.unv=='keep'?' selected':''}>Se mantienen</option><option value="lose"${C.unv=='lose'?' selected':''}>Se pierden</option></select></div></div>
- ${(()=>{const its=((S.nw&&S.nw.items)||[]).filter(x=>x.t!='l'),pick=C.prop||its.filter(x=>/depto|departamento/i.test(x.n)).map(x=>x.n);return its.length?`<label style="margin-top:14px">Bienes que suman al retiro</label>${its.map((x,i)=>`<label class="nck"><input type="checkbox" class="rtpr" value="${esc(x.n)}" ${pick.includes(x.n)?'checked':''}><span><b>${esc(x.n)}</b><small>${x.cur=='ARS'?money(x.v):usd(x.v)}</small></span></label>`).join('')}
- <div class="grid g2" style="gap:10px"><div><label for="rt11">Revalorización % anual</label><input class="inp" type="text" inputmode="decimal" id="rt11" value="${String(C.pg).replace('.',',')}"></div><div><label class="nck" style="margin-top:24px"><input type="checkbox" id="rt12" ${C.lsub?'checked':''}><span><b>Restar el hipotecario</b></span></label></div></div>`:''})()}
- <p class="note">El aporte sugerido es el promedio de lo que pagaste en Ahorro e inversión los últimos 12 meses, pasado a dólares al MEP de hoy. El sueldo sugerido es tu mejor "${esc(SAC_CFG.base)}" del último año; el Retiro ExxonMobil se calcula sobre el bruto.</p>
+function retCfg(){const C=retC(),au=retAuto();mfn=null;const pv=v=>v==null?'':String(v).replace('.',','),F=(id,l,v,ph,md)=>`<div><label for="${id}">${l}</label><input class="inp" type="text" inputmode="${md||'decimal'}" id="${id}" value="${pv(v)}"${ph!=null?` placeholder="${ph}"`:''}></div>`,ax=n=>nfu.format(Math.round(n))+' automático';
+ $('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><div class="shhd">${shI('sun')}<div><h2>Supuestos del retiro</h2><div class="m">Se guardan en tu cuenta. Lo que dejes vacío sale de tus datos.</div></div></div>
+ <div class="grid g2" style="gap:10px"><div><label for="rt1">Fecha de nacimiento</label><input class="inp" type="date" id="rt1" value="${esc(C.birth)}"></div>${F('rt2','Edad de retiro',C.age,null,'numeric')}
+ ${F('rt13','Gasto mensual retirado US$',C.goal,ax(au.goal))}${F('rt5','Aporte mensual US$',C.ap,ax(au.ap))}
+ ${F('rt3','Rendimiento base % anual',C.base)}${F('rt4','Escenarios ± %',C.spread)}
+ ${F('rt14','Inflación del dólar % anual',C.infl)}${F('rt15','Retiro anual del capital %',C.wr)}
+ ${F('rt9','Nuevos RSU por año',C.gr,ax(au.gr),'numeric')}<div><label for="rt10">RSU sin vestear al retirarte</label><select class="inp" id="rt10"><option value="lose"${C.unv=='lose'?' selected':''}>Se pierden</option><option value="keep"${C.unv=='keep'?' selected':''}>Se mantienen</option></select></div>
+ <div><label for="rt6">Ingreso a ${RCO()}</label><input class="inp" type="date" id="rt6" value="${esc(C.hire)}"></div>${F('rt8','% del Retiro '+esc(RCO()),C.pct)}
+ ${F('rt7','Sueldo mensual bruto US$',C.sal,ax(au.sal))}</div>
+ ${(()=>{const its=((S.nw&&S.nw.items)||[]).filter(x=>x.t!='l'),pick=C.prop||its.filter(x=>/depto|departamento/i.test(x.n)).map(x=>x.n);return its.length?`<label style="margin-top:14px">Bienes que suman al retiro</label>${its.map(x=>`<label class="nck"><input type="checkbox" class="rtpr" value="${esc(x.n)}" ${pick.includes(x.n)?'checked':''}><span><b>${esc(x.n)}</b><small>${x.cur=='ARS'?money(x.v):usd(x.v)}</small></span></label>`).join('')}
+ <div class="grid g2" style="gap:10px">${F('rt11','Revalorización real % anual',C.pg)}<div><label class="nck" style="margin-top:24px"><input type="checkbox" id="rt12" ${C.lsub?'checked':''}><span><b>Restar lo que quede del crédito</b></span></label></div></div>`:''})()}
+ <p class="note">Automáticos, con tus últimos 12 meses al MEP de hoy: el gasto es lo que pagaste sin créditos ni inversiones; el aporte es lo invertido menos rescates, vestings y dividendos de RSU; el sueldo sale de tus recibos.</p>
  <div class="btns"><button data-close="1">Cancelar</button><button class="pr" data-retsave="1">Guardar</button></div></div></div>`}
-function retSave(){const v=id=>$('#'+id).value,C=retC(),b=v('rt1');if(!/^\d{4}-\d{2}-\d{2}$/.test(b))return toast('Cargá tu fecha de nacimiento.');
- const age=retNum(v('rt2'));if(!age||age<30||age>80)return toast('Revisá la edad de retiro.');
- S.ret={birth:b,age:Math.round(age),base:retNum(v('rt3'))??6,spread:Math.abs(retNum(v('rt4'))??2),ap:retNum(v('rt5')),hire:/^\d{4}-\d{2}-\d{2}$/.test(v('rt6'))?v('rt6'):'',sal:retNum(v('rt7')),pct:retNum(v('rt8'))??50,gr:Math.max(0,Math.round(retNum(v('rt9'))??0)),unv:v('rt10'),prop:$('.rtpr')?[...document.querySelectorAll('.rtpr')].filter(i=>i.checked).map(i=>i.value):C.prop,pg:$('#rt11')?retNum(v('rt11'))??0:C.pg,lsub:$('#rt12')?$('#rt12').checked:C.lsub};
+function retSave(){const v=id=>$('#'+id).value,n=id=>retNum(v(id)),C=retC(),b=v('rt1');if(!/^\d{4}-\d{2}-\d{2}$/.test(b))return toast('Cargá tu fecha de nacimiento.');
+ const age=n('rt2');if(!age||age<30||age>80)return toast('Revisá la edad de retiro.');const gr=n('rt9');
+ S.ret={v:2,birth:b,age:Math.round(age),base:n('rt3')??RET_DEF.base,spread:Math.abs(n('rt4')??2),infl:Math.max(0,n('rt14')??2.5),wr:Math.max(.1,n('rt15')??3.5),goal:n('rt13'),ap:n('rt5'),hire:/^\d{4}-\d{2}-\d{2}$/.test(v('rt6'))?v('rt6'):'',sal:n('rt7'),pct:n('rt8')??50,gr:gr==null?null:Math.max(0,Math.round(gr)),unv:v('rt10'),prop:$('.rtpr')?[...document.querySelectorAll('.rtpr')].filter(i=>i.checked).map(i=>i.value):C.prop,pg:$('#rt11')?n('rt11')??0:C.pg,lsub:$('#rt12')?$('#rt12').checked:C.lsub};
  save();closeSheet();render();toast('Supuestos guardados')}
 /* ---------- clima (Open-Meteo, gratis y sin clave). La ciudad se guarda en tu cuenta, no en el código ---------- */
 let WX=null;try{WX=JSON.parse(localStorage.getItem('fin-wx')||'null')}catch(e){}

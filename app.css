@@ -1483,3 +1483,5 @@ body.fbh #fab{opacity:0;pointer-events:none;transform:translateY(16px)}
 .nwbt{margin:8px 0 0;font:600 17px/1.4 var(--sans);color:var(--fg)}.nwbp{font-size:15px;line-height:1.45}.nwl,.ekl{padding:2px 14px}.iol .onl .lsd{background:none}
 .onl .gsec>.list{padding:0;background:none}.ekl .ekmr:first-child{border-top:0}
 .hero .svm.big{margin:14px 0 0;letter-spacing:normal}.hero .svm.big small{font-size:15px;font-weight:500;color:var(--fg);margin:0}
+/* retiro */
+.retb{font:700 30px/1.15 var(--sans);letter-spacing:-.02em;margin:6px 0 2px}.retn{font-size:13px;color:var(--mut);margin:8px 0 0;line-height:1.5}.retn b{color:var(--fg)}.retg{fill:var(--up);font:600 13px var(--sans)}.retv{fill:var(--fg);font:700 13px var(--sans);paint-order:stroke;stroke:var(--glass);stroke-width:5px}
