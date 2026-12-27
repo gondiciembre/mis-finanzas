@@ -1478,3 +1478,11 @@ body.fbh #fab{opacity:0;pointer-events:none;transform:translateY(16px)}
 .icl .icr{margin:0 10px 12px;border-radius:16px;background:var(--panel2);overflow:hidden}.icl .icr .hr{background:none;padding:11px 14px}.icl .icr .hr+.hr{border-top:1px solid var(--line2)}
 .ishb .mfil{margin:0}.ishb .isrt{height:38px}.ishb .msr2{height:38px}
 .icl .hr .tk{font-family:var(--sans)}.ishb .msr2{display:grid;place-items:center;width:42px;border-radius:999px;background:var(--panel);border:1px solid var(--gl);box-shadow:var(--gsh)}
+/* Tarjetas, Invertido, Inicio, Facturas y Recibos con el mismo estilo */
+.svm.big b{color:var(--fg)}.svm.z.big{align-items:flex-start}.iow{color:var(--warn)}
+.iol .gsec.closed .gch{transform:rotate(-90deg)}.iol .gsec.ok .gn2 small{color:var(--up)}.iol .gsec.ok .gv2 b,.iol .gsec.ok .gn2 b{color:var(--mut)}.iol .gn2 small .neg{color:var(--dn)}
+.iol .gsec>.list{margin:0 10px 12px;padding:0 14px;border:0;border-radius:16px;background:var(--panel2);box-shadow:none}.tcl .tcb{margin:0 10px 12px;padding:14px;border:0;border-radius:16px;background:var(--panel2)}.fcl{width:44px;height:44px;border-radius:14px;font-size:12px}
+.ahr{display:flex;justify-content:space-between;gap:10px;padding:12px 0;font:500 15px var(--sans)}.ahr+.ahr{border-top:1px solid var(--line2)}.ahr small{display:block;font-size:13px;color:var(--warn)}.ahr b{font:600 15px var(--mono);font-variant-numeric:tabular-nums}
+.dsum.ahs{margin:12px 0 0;grid-template-columns:1fr 1fr}.ahs b{font-size:20px}
+.hyf{display:block;width:100%;margin-top:12px;padding:16px;text-align:left;color:var(--fg)}.hyfr{display:flex;align-items:center;gap:8px}.hyf .svm{flex:1;min-width:0;margin:0;padding:0;background:none}.hyf .grc{flex:none;color:var(--mut)}.hyf .iopb{display:block;margin-top:12px}.hyf:active{transform:scale(.985)}
+.btn[data-psup]{text-align:center;justify-content:center;border-radius:14px;min-height:46px}
