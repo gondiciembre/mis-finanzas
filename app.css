@@ -1450,3 +1450,8 @@ body.fbh #fab{opacity:0;pointer-events:none;transform:translateY(16px)}
 .sph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:20px 0 8px}.sph b{font:600 17px var(--sans)}.sph span{font:500 13px var(--sans);color:var(--mut)}
 .spl{border-radius:16px;background:var(--panel2);padding:0 14px}.spr{padding:12px 0}.spr+.spr{border-top:1px solid var(--line2)}.spr small{display:block;font:500 13px var(--sans);color:var(--mut)}
 .spr>div{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font:500 15px var(--sans)}.spr>div b{font:600 15px var(--mono);font-variant-numeric:tabular-nums}.spr i{font-style:normal;font-size:13px;color:var(--mut)}.spr .no{color:var(--mut)}
+/* comercios */
+.cmsg{margin:0 0 12px}.cmq{margin-bottom:10px}.fxr[hidden]{display:none}
+.cmm{padding:12px 0}.cmm+.cmm{border-top:1px solid var(--line2)}.cmm summary{display:flex;justify-content:space-between;gap:10px;list-style:none;cursor:pointer;font:600 15px var(--sans)}.cmm summary::-webkit-details-marker{display:none}.cmm summary small{font:500 13px var(--sans);color:var(--mut)}.cmm b{font:600 15px var(--mono);font-variant-numeric:tabular-nums}
+.cmm>div{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font:500 15px var(--sans);color:var(--mut)}.cmm>div b{font-weight:500;color:var(--fg)}.cmm>div b.pos{color:var(--up)}.cmm i{font-style:normal;font-size:13px}
+.cmr{padding:8px 16px}.cmr .tsn{white-space:normal;overflow:visible;line-height:1.25}.cmr .tsr{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto 44px}.sbadd[hidden]{display:none}
