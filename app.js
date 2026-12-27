@@ -249,7 +249,7 @@ function manTick(){let ch=false;const T=S.manT=S.manT||{};
 /* de dónde sale el próximo dato, para decirlo en la fila */
 function manSrc(x){return x.n==payRow()?'tu próximo recibo':x.sac||x.n==SAC_CFG.row?'tu próximo recibo':x.tc?'el próximo resumen':x.bl?'la próxima factura':x.rsu?'el cobro real':x.uva?'la UVA de ese mes':x.ipc?'el próximo IPC':x.alq?'un cambio en el contrato':x.dom?'un aumento cargado':x.fxo?'la próxima operación':x.n==aguaRow()?'la próxima lectura':''}
 const manTx=x=>{const t=manSrc(x);return t?'A mano · hasta '+t:'Fijado a mano · tocá para volver al automático'};
-function loanAuto(){if(!S||!S.y)return false;let ch=false;try{ch=cuoFix()}catch(e){}try{ch=hoySlim()||ch}catch(e){}try{ch=manTick()||ch}catch(e){}try{if(S.bills){const o=JSON.stringify(S.bills.cfg);billS();if(JSON.stringify(S.bills.cfg)!=o)ch=true}}catch(e){}try{ch=bilFix()||ch}catch(e){}try{ch=rentAuto()||ch}catch(e){}try{ch=loanAutoQ()||ch}catch(e){}try{ch=rsuAuto()||ch}catch(e){}try{ch=sacAuto()||ch}catch(e){}try{ch=patAuto()||ch}catch(e){}try{ch=srcAuto()||ch}catch(e){}try{ch=bilAuto()||ch}catch(e){}try{ch=domAuto()||ch}catch(e){}try{ch=ipcAuto()||ch}catch(e){}try{ch=aguaAuto()||ch}catch(e){}try{ch=payAuto()||ch}catch(e){}try{ch=tcAuto()||ch}catch(e){}try{ch=rcAuto()||ch}catch(e){}try{ch=fxAuto()||ch}catch(e){}try{ch=billAuto()||ch}catch(e){}try{ch=manRestore()||ch}catch(e){}try{ch=cocAuto()||ch}catch(e){}try{ch=msumAuto()||ch}catch(e){}try{ch=oAuto()||ch}catch(e){}if(ch)save();return ch}
+function loanAuto(){if(!S||!S.y)return false;let ch=false;try{ch=cuoFix()}catch(e){}try{ch=hoySlim()||ch}catch(e){}try{ch=manTick()||ch}catch(e){}try{if(S.bills){const o=JSON.stringify(S.bills.cfg);billS();if(JSON.stringify(S.bills.cfg)!=o)ch=true}}catch(e){}try{ch=billRen()||ch}catch(e){}try{ch=bilFix()||ch}catch(e){}try{ch=rentAuto()||ch}catch(e){}try{ch=loanAutoQ()||ch}catch(e){}try{ch=rsuAuto()||ch}catch(e){}try{ch=sacAuto()||ch}catch(e){}try{ch=patAuto()||ch}catch(e){}try{ch=srcAuto()||ch}catch(e){}try{ch=bilAuto()||ch}catch(e){}try{ch=domAuto()||ch}catch(e){}try{ch=ipcAuto()||ch}catch(e){}try{ch=aguaAuto()||ch}catch(e){}try{ch=payAuto()||ch}catch(e){}try{ch=tcAuto()||ch}catch(e){}try{ch=rcAuto()||ch}catch(e){}try{ch=fxAuto()||ch}catch(e){}try{ch=billAuto()||ch}catch(e){}try{ch=manRestore()||ch}catch(e){}try{ch=cocAuto()||ch}catch(e){}try{ch=msumAuto()||ch}catch(e){}try{ch=oAuto()||ch}catch(e){}if(ch)save();return ch}
 function loanMath(L,uva){const r=L.tna/1200,n=L.n,P=L.uva0,c=P*r/(1-Math.pow(1+r,-n));
  let k=0;const d0=new Date(L.first+'T12:00:00');for(let i=0;i<n;i++){const d=new Date(d0);d.setMonth(d0.getMonth()+i);if(d.toISOString().slice(0,10)<=TODAY)k++;else break}
  const g=Math.pow(1+r,k),bal=P*g-c*(g-1)/r,intRest=c*(n-k)-bal;
@@ -1452,6 +1452,18 @@ function sumRow(x,add,ex,srcs,ms,ap,dn){const m0=sh.m,o=x.src&&x.src[m0],had=x.a
  if(srcs||o){x.src=x.src||{};x.src[m0]={r:[...new Set([...(o?o.r:[]),...(srcs||[])])],x:(o?o.x||0:had)+ex}}
  (ap?[...Array(12).keys()].filter(k=>k==m0||(k>m0&&!x.p[k])):ms).forEach(k=>put(x,k));x.p[m0]=dn?1:0;if(x.end!=null&&ms[ms.length-1]>=x.end)delete x.end;
  if(ap)Object.keys(S.y).filter(y=>+y>yr).forEach(y=>{const r=S.y[y].find(z=>z.s==x.s&&z.n==x.n);if(r)for(let k=0;k<12;k++)if(!r.p[k])put(r,k)})}
+/* cambiar el nombre de un ítem lo cambia en todos los años y en todo lo que lo busca por nombre (facturas, tarjetas, agua, inflación, alquiler, crédito…), así lo próximo que se cargue cae en el mismo ítem */
+function renRow(sc,old,n){if(!old||!n||old==n)return false;let ch=false;Object.values(S.y).forEach(R=>{if(R.some(z=>z.n==n))return;R.forEach(z=>{if(z.n==old&&(!sc||z.s==sc)){z.n=n;ch=true}})});
+ if(Object.values(S.y).some(R=>R.some(z=>z.n==old)))return ch;
+ const f=(o,k)=>{if(o&&o[k]===old){o[k]=n;ch=true}},arr=a=>{if(Array.isArray(a))a.forEach((v,i)=>{if(v===old){a[i]=n;ch=true}})};
+ if(S.bills){S.bills.cfg=S.bills.cfg||{};Object.keys(BILLP).forEach(p=>{if(billCfg(p).row==old){S.bills.cfg[p]={...(S.bills.cfg[p]||{}),row:n};ch=true}})}
+ ((S.tc&&S.tc.cards)||[]).forEach(c=>f(c,'row'));f(S.coc,'row');f(S.dom,'row');f(S.prf,'sal');if(S.agua&&aguaRow()==old){S.agua.row=n;ch=true}
+ (S.ipc||[]).forEach(c=>f(c,'n'));(S.rents||[]).forEach(c=>f(c,'name'));if(S.loan){f(S.loan,'rent');arr(S.loan.costs)}
+ if(S.fixSeen&&S.fixSeen[old]!=null){S.fixSeen[n]=S.fixSeen[old];delete S.fixSeen[old]}
+ Object.values(S.y).forEach(R=>R.forEach(z=>{if(z.src)Object.values(z.src).forEach(q=>arr(q&&q.r))}));return ch}
+/* facturas que quedaron apuntando al nombre anterior porque el ítem se renombró solo de un año en adelante ("X Tal" → "X") */
+function billRen(){if(!S.bills||!S.bills.list||!S.bills.list.length)return false;let ch=false;Object.keys(S.bills.cfg||{}).forEach(p=>{if(!BILLP[p])return;const old=billCfg(p).row,ys=Object.keys(S.y),y0=ys.find(y=>S.y[y].some(z=>z.n==old));if(!y0)return;const x=S.y[y0].find(z=>z.n==old);
+ for(const y of ys){if(+y<=+y0||S.y[y].some(z=>z.n==old))continue;const L=S.y[y].filter(z=>z.s==x.s&&z.c==x.c&&(old.startsWith(z.n+' ')||z.n.startsWith(old+' '))&&!S.y[y0].some(q=>q.n==z.n));if(L.length==1){ch=renRow(x.s,old,L[0].n)||ch;break}}});return ch}
 function saveSheet(){const far=sh&&sh.i<0&&(YRB!=null&&YRB!=yr||sh.m!=mo),wh=()=>{if(far)toast('Guardado en '+whT)};let whT='';
  const n=$('#sn').value.trim(),dup=shMatch(),sum=!!(dup&&sh.sum),add=sum?shAdd(dup):0,ex=parse($('#sa').value)||0;if(sum&&!add)return toast('Poné cuánto querés sumar');const srcs=sh.src&&sh.src.length?sh.src.slice():null,v=srcs?srcTotal():parse($('#sa').value),dn=$('#sd').checked,ms=[...(sh.ms||[sh.m])].sort((a,b)=>a-b),ap=sh.all&&!srcs;
  if(!ms.length)return toast('Elegí al menos un mes');let isNew=sh.i<0;if(isNew&&$('#scat').value=='__new'&&!$('#scatn').value.trim())return toast('Poné el nombre de la categoría');
@@ -1460,7 +1472,8 @@ function saveSheet(){const far=sh&&sh.i<0&&(YRB!=null&&YRB!=yr||sh.m!=mo),wh=()=
  if(sum){sumRow(R()[sh.i],add,ex,srcs,ms,ap,dn);if(sh.ct)applyCat(R()[sh.i],R()[sh.i].s=='in');whT=MESL[ms[0]].toLowerCase()+' '+yr;closeSheet();loanAuto();save();render();wh();return}
  const x=R()[sh.i],old=x.n,wasV=x.a[sh.m]||0;if(n&&!dup)x.n=n;x.a[sh.m]=v;if(!isNew&&(v!==wasV||isMan(x,sh.m)))setMan(x,sh.m,v);if(srcs){x.src=x.src||{};x.src[sh.m]={r:srcs,x:ex}}else if(x.src){delete x.src[sh.m];if(!Object.keys(x.src).length)delete x.src}x.p[sh.m]=dn?1:0;if(x.end!=null&&ms[ms.length-1]>=x.end&&v)delete x.end;
  if(isNew||ap)x.rep=ap;
- Object.keys(S.y).filter(y=>+y>yr).forEach(y=>{let r=S.y[y].find(z=>z.s==x.s&&z.n==old);if(r&&n&&!dup)r.n=n;
+ if(!isNew&&n&&!dup&&n!=old){x.n=old;renRow(x.s,old,n);x.n=n}
+ Object.keys(S.y).filter(y=>+y>yr).forEach(y=>{let r=S.y[y].find(z=>z.s==x.s&&z.n==(n&&!dup?n:old));
   if(ap){if(!r){r={s:x.s,n:x.n,a:Array(12).fill(0),p:Array(12).fill(0),rep:true};S.y[y].push(r)}for(let k=0;k<12;k++)if(!r.p[k]){r.a[k]=v;if(isMan(x,sh.m))setMan(r,k,v)}delete r.end}});
  if(ap)for(let k=sh.m+1;k<12;k++){if(!x.p[k]){x.a[k]=v;if(isMan(x,sh.m))setMan(x,k,v)}}
  else ms.forEach(k=>{if(k==sh.m)return;x.a[k]=v;if(!isNew||isMan(x,sh.m))setMan(x,k,v)});
