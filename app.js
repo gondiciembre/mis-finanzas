@@ -200,12 +200,34 @@ function msumAuto(){const nm=NOWM();let ch=false;S.msum=S.msum||{};
   if(k==-1&&+TODAY.slice(8,10)>=3)v.fin=1;
   const sk=o=>o?JSON.stringify(Object.keys(o).filter(k=>k!='mep').sort().map(k=>[k,o[k]])):'';if(sk(old)!=sk(v)){S.msum[key]=v;ch=true}}
  return ch}
-/* ---------- valores editados a mano: ninguna estimación automática los pisa ---------- */
+/* ---------- valores editados a mano: valen hasta que llega el dato nuevo de su fuente (recibo, resumen, factura, índice…) ---------- */
 function autoRow(x){try{return!!(x.ipc||x.tc||x.bl||x.uva||x.alq||x.dom||x.pat||x.bil||x.src||x.fxo||x.rsu||x.sac||x.n==payRow()||x.n==SAC_CFG.row||x.n==aguaRow()||RSUV().includes(x.n)||x.n==RSU_ROWS.d.n)}catch(e){return false}}
 const isMan=(x,m)=>!!(x&&x.man&&x.man[m]!=null);
 function setMan(x,m,v){if(!autoRow(x)&&!(x.man&&x.man[m]!=null))return;x.man=x.man||{};x.man[m]=v}
 function manRestore(){let ch=false;Object.values(S.y).forEach(R=>R.forEach(x=>{if(!x.man)return;for(const k in x.man){const m=+k,v=x.man[k];if(v==null)continue;if((x.a[m]||0)!=v){x.a[m]=v;ch=true}}}));return ch}
-function loanAuto(){if(!S||!S.y)return false;let ch=false;try{if(S.bills){const o=JSON.stringify(S.bills.cfg);billS();if(JSON.stringify(S.bills.cfg)!=o)ch=true}}catch(e){}try{ch=bilFix()}catch(e){}try{ch=rentAuto()||ch}catch(e){}try{ch=loanAutoQ()||ch}catch(e){}try{ch=rsuAuto()||ch}catch(e){}try{ch=sacAuto()||ch}catch(e){}try{ch=patAuto()||ch}catch(e){}try{ch=srcAuto()||ch}catch(e){}try{ch=bilAuto()||ch}catch(e){}try{ch=domAuto()||ch}catch(e){}try{ch=ipcAuto()||ch}catch(e){}try{ch=aguaAuto()||ch}catch(e){}try{ch=payAuto()||ch}catch(e){}try{ch=tcAuto()||ch}catch(e){}try{ch=rcAuto()||ch}catch(e){}try{ch=fxAuto()||ch}catch(e){}try{ch=billAuto()||ch}catch(e){}try{ch=manRestore()||ch}catch(e){}try{ch=msumAuto()||ch}catch(e){}try{ch=oAuto()||ch}catch(e){}if(ch)save();return ch}
+/* llegó un dato nuevo para la fila n en el mes k: ese mes vuelve al automático.
+   run: también los meses siguientes que tenían ese mismo monto a mano (un monto distinto más adelante es otro cambio previsto: espera su propio dato).
+   all: todos los meses desde k. force: aunque ya figure cobrado o pagado. */
+function relMan(n,k,o={}){let ch=false,v0=null;const srcs=(y,m)=>S.y[y].forEach(z=>{if(z.src&&z.src[m]&&z.src[m].r.includes(n)&&!z.p[m]&&isMan(z,m)){unMan(z,m);ch=true}});
+ for(let q=k;S.y[q.slice(0,4)];q=mAdd(q,1)){const y=q.slice(0,4),m=+q.slice(5,7)-1,x=S.y[y].find(z=>z.n==n),man=isMan(x,m);
+  if(q==k){srcs(y,m);if(man&&(o.force||!x.p[m])){v0=x.man[m];unMan(x,m);ch=true}if(!o.all&&(!o.run||v0==null))break;continue}
+  if(x&&x.p[m])continue;if(!man){if(o.all)continue;break}if(!o.all&&x.man[m]!=v0)break;unMan(x,m);srcs(y,m);ch=true}
+ return ch}
+function unMan(x,m){delete x.man[m];if(!Object.keys(x.man).length)delete x.man}
+const manAt=(n,k)=>{const x=(S.y[k.slice(0,4)]||[]).find(z=>z.n==n),m=+k.slice(5,7)-1;return isMan(x,m)?x.man[m]:null};
+/* fuentes que llegan solas: vesting o dividendo cobrado, UVA del mes en curso y cada IPC nuevo del INDEC. La marca se guarda en los datos para que cada novedad cuente una sola vez entre dispositivos */
+function manTick(){let ch=false;const T=S.manT=S.manT||{};
+ if(!T.d){T.d=TODAY;ch=true}else if(T.d<TODAY){const d0=T.d,m=+NOWK.slice(5,7)-1;T.d=TODAY;ch=true;
+  (S.y[NOWK.slice(0,4)]||[]).forEach(x=>{if(!isMan(x,m)||x.p[m])return;const vd=x.rsu&&x.vd&&x.vd[NOWK];if(x.rsu?vd&&vd>d0&&vd<=TODAY:x.uva&&d0.slice(0,7)<NOWK)relMan(x.n,NOWK)})}
+ const li=INFM&&INFM.m?Object.keys(INFM.m).sort().pop():null;
+ if(li&&!T.i){T.i=li;ch=true}else if(li&&T.i<li){const i0=T.i;T.i=li;ch=true;
+  /* el primer mes puesto a mano queda como base del ajuste; los que lo repiten se recalculan con el índice publicado */
+  (S.ipc||[]).forEach(c=>{for(let r=mAdd(i0,1);r<=li;r=mAdd(r,1)){const k=mAdd(r,IPCLAG),v=manAt(c.n,k);if(k>=c.from&&k>=NOWK&&v!=null&&manAt(c.n,mAdd(k,-1))==v)relMan(c.n,k,{run:1})}})}
+ return ch}
+/* de dónde sale el próximo dato, para decirlo en la fila */
+function manSrc(x){return x.n==payRow()?'tu próximo recibo':x.sac||x.n==SAC_CFG.row?'tu próximo recibo':x.tc?'el próximo resumen':x.bl?'la próxima factura':x.rsu?'el cobro real':x.uva?'la UVA de ese mes':x.ipc?'el próximo IPC':x.alq?'un cambio en el contrato':x.dom?'un aumento cargado':x.fxo?'la próxima operación':x.n==aguaRow()?'la próxima lectura':''}
+const manTx=x=>{const t=manSrc(x);return t?'A mano · hasta '+t:'Fijado a mano · tocá para volver al automático'};
+function loanAuto(){if(!S||!S.y)return false;let ch=false;try{ch=manTick()}catch(e){}try{if(S.bills){const o=JSON.stringify(S.bills.cfg);billS();if(JSON.stringify(S.bills.cfg)!=o)ch=true}}catch(e){}try{ch=bilFix()||ch}catch(e){}try{ch=rentAuto()||ch}catch(e){}try{ch=loanAutoQ()||ch}catch(e){}try{ch=rsuAuto()||ch}catch(e){}try{ch=sacAuto()||ch}catch(e){}try{ch=patAuto()||ch}catch(e){}try{ch=srcAuto()||ch}catch(e){}try{ch=bilAuto()||ch}catch(e){}try{ch=domAuto()||ch}catch(e){}try{ch=ipcAuto()||ch}catch(e){}try{ch=aguaAuto()||ch}catch(e){}try{ch=payAuto()||ch}catch(e){}try{ch=tcAuto()||ch}catch(e){}try{ch=rcAuto()||ch}catch(e){}try{ch=fxAuto()||ch}catch(e){}try{ch=billAuto()||ch}catch(e){}try{ch=manRestore()||ch}catch(e){}try{ch=msumAuto()||ch}catch(e){}try{ch=oAuto()||ch}catch(e){}if(ch)save();return ch}
 function loanMath(L,uva){const r=L.tna/1200,n=L.n,P=L.uva0,c=P*r/(1-Math.pow(1+r,-n));
  let k=0;const d0=new Date(L.first+'T12:00:00');for(let i=0;i<n;i++){const d=new Date(d0);d.setMonth(d0.getMonth()+i);if(d.toISOString().slice(0,10)<=TODAY)k++;else break}
  const g=Math.pow(1+r,k),bal=P*g-c*(g-1)/r,intRest=c*(n-k)-bal;
@@ -280,7 +302,7 @@ function loanCfg(){const L=loan(),rows=(S.y[yr]||[]).map(x=>x.n);const opt=(v,in
  <label for="ln6">Cuota del crédito</label><select class="inp" id="ln6">${opt(L.costs[0])}</select>
  <label for="ln7">Seguro</label><select class="inp" id="ln7">${opt(L.costs[1])}</select>
  <div class="btns"><button data-close="1">Cancelar</button><button class="pr" data-loansave="1">Guardar</button></div></div></div>`}
-function loanSave(){const L=loan(),v=id=>$(id).value;L.name=v('#ln0').trim()||L.name;L.uva0=parse(v('#ln1'))||L.uva0;L.tna=parse(v('#ln2'))||L.tna;L.n=Math.round(parse(v('#ln3')))||L.n;L.fee=parse(v('#ln8'));L.auto=$('#lnA').checked;if(/^\d{4}-\d{2}$/.test(v('#lnF')))L.autoFrom=v('#lnF');L.feeY=Math.round(parse(v('#ln9')));if(/^\d{4}-\d{2}-\d{2}$/.test(v('#ln4')))L.first=v('#ln4');L.rent=v('#ln5');L.costs=[v('#ln6'),v('#ln7')].filter(Boolean);closeSheet();loanAuto();save();render()}
+function loanSave(){const L=loan(),v=id=>$(id).value;L.name=v('#ln0').trim()||L.name;L.uva0=parse(v('#ln1'))||L.uva0;L.tna=parse(v('#ln2'))||L.tna;L.n=Math.round(parse(v('#ln3')))||L.n;L.fee=parse(v('#ln8'));L.auto=$('#lnA').checked;if(/^\d{4}-\d{2}$/.test(v('#lnF')))L.autoFrom=v('#lnF');L.feeY=Math.round(parse(v('#ln9')));if(/^\d{4}-\d{2}-\d{2}$/.test(v('#ln4')))L.first=v('#ln4');L.rent=v('#ln5');L.costs=[v('#ln6'),v('#ln7')].filter(Boolean);if(L.costs[0])relMan(L.costs[0],NOWK,{all:1});closeSheet();loanAuto();save();render()}
 
 function inflCard(hz){const i=infl()*100,an=(Math.pow(1+infl(),12)-1)*100;
  return `<div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><label for="infl" style="font:500 13px var(--mono);color:var(--mut)">Inflación mensual estimada</label><b id="inflv" style="font:700 22px var(--mono)">${pcs(i)}</b></div>
@@ -332,7 +354,7 @@ function rentSave(i){const v=id=>$(id).value.trim(),C={name:v('#rc0'),start:ymIn
  if(v('#rc2')&&!C.end)return bad('#rc2','No entiendo el fin: usá mes y año, por ejemplo 02/2028.');
  if(!C.amt)return bad('#rc3','Falta el monto inicial.');
  if(C.end&&C.end<C.start)return bad('#rc2','El fin tiene que ser posterior al inicio.');
- S.rents=S.rents||[];if(i>=0)S.rents[i]=C;else S.rents.push(C);closeSheet();loanAuto();save();render();toast('Contrato guardado · Gastos actualizado')}
+ S.rents=S.rents||[];if(i>=0)S.rents[i]=C;else S.rents.push(C);relMan(C.name,C.start>NOWK?C.start:NOWK,{all:1});closeSheet();loanAuto();save();render();toast('Contrato guardado · Gastos actualizado')}
 function rentDel(i){S.rents.splice(i,1);closeSheet();save();render()}
 /* ---------- Autos: cambio de auto (venta del actual + compra del nuevo) ---------- */
 const carOps=()=>S.cars||(S.cars=[]);
@@ -358,7 +380,7 @@ function carCalc(o){const M=fxq('mep'),B=fxq('blue'),fxV=M.v;
   if(B)add('up_blue','Vendés en dólares · los vendés al blue',o.sellU*B.c,`${usdA(o.sellU)} × ${f2u(B.c)} (blue compra)`)}
  const best=sc.reduce((a,b)=>!a||b.put<a.put?b:a,null),pick=sc.find(s=>s.k==o.sc)||best;
  return{costs,alta,cu1,autoP,tot,sc,best,pick,fxV,M,B,impl:o.sellA&&o.sellU?o.sellA/o.sellU:null,empl:o.mkt&&o.buyA?o.mkt-o.buyA:null}}
-document.addEventListener('change',e=>{const el=e.target;if(el&&el.dataset&&el.dataset.patg!=null){const o=carOps()[+el.dataset.patg];o.patG=el.checked;loanAuto();save();const y=scrollY;render();scrollTo(0,y);toast(o.patG?'Patente Auto se completa sola en Gastos':'Patente Auto vuelve a ser manual');return}
+document.addEventListener('change',e=>{const el=e.target;if(el&&el.dataset&&el.dataset.patg!=null){const o=carOps()[+el.dataset.patg];o.patG=el.checked;if(o.patG)relMan('Patente Auto',mAdd(o.date,1)>NOWK?mAdd(o.date,1):NOWK,{all:1});loanAuto();save();const y=scrollY;render();scrollTo(0,y);toast(o.patG?'Patente Auto se completa sola en Gastos':'Patente Auto vuelve a ser manual');return}
  if(!el||!el.dataset||el.dataset.csim==null)return;const o=carOps()[+el.dataset.csim],v=parse(el.value);if(!o||!(v>0))return;o.sellU=v;o.sc=null;if(o.led)carLedger(o,true);save();const y=scrollY;render();scrollTo(0,y);toast('Oferta en dólares guardada en el cambio')});
 function carReco(o,C){const M=C.M,B=C.B,top=B&&B.c>M.c?['blue',B.c]:['MEP',M.c],pct=(a,b)=>(a>=b?'+':'')+pc0((a/b-1)*100);
  if(o.sellA&&o.sellU){const pes=C.sc.find(s=>s.k=='pp'),bu=C.sc.filter(s=>s.k!='pp').sort((a,b)=>a.put-b.put)[0],gain=bu.got-pes.got,win=gain>0;
@@ -457,7 +479,7 @@ function rowLogo(x,cc){const k=ymK(yr,mo);try{if(x.tc){const C=tcCfg().cards.fin
 function rowChg(x,isIn){const a=x.a[mo]||0;let p=null;if(mo>0)p=x.a[mo-1];else{const py=S.y[yr-1]&&S.y[yr-1].find(z=>z.n==x.n);p=py?py.a[11]:null}
  if(!a||!p)return'';const c=(a/p-1)*100;if(Math.abs(c)<5)return'';const bad=isIn?c<0:c>0;return`<span class="${bad?'neg':'pos'}" style="text-transform:none">${c>0?'▲':'▼'} ${Math.abs(Math.round(c))}%</span> · `}
 function inlineEd(i){const b=document.querySelector(`[data-ied="${i}"]`);if(!b)return;const x=R()[i],v=x.a[mo]||0;const inp=document.createElement('input');inp.className='inp amin';inp.inputMode='decimal';inp.value=v?String(Math.round(v*100)/100).replace('.',','):'';b.replaceWith(inp);inp.focus();inp.select();
- let done=false;const fin=ok=>{if(done)return;done=true;if(ok){const n=retNum(inp.value);if(n!=null&&n!==v){UNDO={s:JSON.stringify(S),at:Date.now()};x.a[mo]=n;setMan(x,mo,n);loanAuto();save();render();toast(isMan(x,mo)?'Monto fijado a mano':'Monto actualizado');return}}render()};
+ let done=false;const fin=ok=>{if(done)return;done=true;if(ok){const n=retNum(inp.value);if(n!=null&&n!==v){UNDO={s:JSON.stringify(S),at:Date.now()};x.a[mo]=n;setMan(x,mo,n);loanAuto();save();render();toast(isMan(x,mo)?manTx(x):'Monto actualizado');return}}render()};
  inp.addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();fin(true)}else if(e.key=='Escape')fin(false)});inp.addEventListener('blur',()=>fin(true))}
 function mfabSheet(){yrBack();sh=null;const L=cats();mfn=null;$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><div class="shhd">${shI('plus')}<div><h2>${SHT?'Agregar en '+MESL[SHT.m]+' '+SHT.y:'Agregar en '+MESL[mo]}</h2><div class="m">Elegí la categoría</div></div></div>${[['in','Ingresos','Plata que entra',c=>c.t=='i'||c.t=='u'],['eg','Egresos','Gastos e inversiones',c=>c.t=='g'||c.t=='a']].map(([k,t,sub,f])=>`<section class="mfs ${k}"><h3>${t}<small>${sub}</small></h3><div class="mfg">${L.filter(f).map(c=>`<button data-add="${secFor(c,R().map((x,i)=>[x,i]).filter(([x])=>catOf(x).id==c.id))}" data-addc="${esc(c.id)}"><span class="mfi">${catIco(c)}</span><span>${esc(c.n)}</span></button>`).join('')}</div><button class="mfn" data-add="${k=='in'?'in':'gv'}" data-addc="__new">+ Nueva categoría</button></section>`).join('')}<div class="btns"><button data-close="1">Cancelar</button></div></div></div>`}
 /* deslizar una fila a la derecha la marca pagada */
@@ -1138,7 +1160,7 @@ function vMes(){
   if(!closed){cb+=`<div class="list">`;
    for(const [x,i] of vis){const a=x.a[mo]||0,d=x.p[mo],lab=isIn||x.s=='in'?['Cobrado','Estimado']:['Pagado','Estimado'];
     const lg=rowLogo(x,isIn?'var(--up)':'var(--dn)'),chg=rowChg(x,isIn);
-    cb+=`<div class="row${d?' d':''}" data-sw="${i}">${lg}<div class="nm" data-ed="${i}"><div>${esc(x.n)}</div><small>${chg}${isMan(x,mo)&&!d?'Fijado a mano · tocá para volver al automático':x.src&&x.src[mo]?(d?lab[0]+' · ':'')+'Suma: '+x.src[mo].r.join(' + ')+(x.src[mo].x?' + '+money(x.src[mo].x):''):d?lab[0]:!d&&x.bil&&bilCfg().on&&ymK(yr,mo)>=bilCfg().from?'Estimado · lo que queda disponible':!d&&x.a[mo]&&x.sac&&!sacRec(ymK(yr,mo))?'Estimado · 50% del mejor sueldo '+(mo<6?'ene–jun':'jul–dic'):!d&&x.a[mo]&&x.pat&&ymK(yr,mo)>=NOWK&&carOps().some(o=>o.patG)?'Estimado · patente PBA del auto nuevo':!d&&x.a[mo]&&x.bl&&x.bl[ymK(yr,mo)]?billDesc(x,ymK(yr,mo)):x.fxo&&x.fxo[ymK(yr,mo)]?fxDesc(x,ymK(yr,mo)):x.rsu&&ymK(yr,mo)>=NOWK?'Estimado · '+(x.vd&&x.vd[ymK(yr,mo)]?fd(x.vd[ymK(yr,mo)]).slice(0,5)+' · ':'')+'neto 35% × CCL '+f2u(cclE()):aguaDesc(x,ymK(yr,mo))?aguaDesc(x,ymK(yr,mo)):payDesc(x,ymK(yr,mo))?payDesc(x,ymK(yr,mo)):!d&&x.a[mo]&&x.ipc&&ipcDesc(x,ymK(yr,mo))?ipcDesc(x,ymK(yr,mo)):!d&&x.a[mo]&&x.uva&&LD?'Estimado · UVA en vivo + inflación':!d&&x.a[mo]&&x.alq&&contractFor(x.n,ymK(yr,mo))?'Estimado · contrato':!d&&x.dom&&S.dom&&S.dom.emps&&S.dom.emps.some(e=>ymK(yr,mo)>=e.from)?domDesc(ymK(yr,mo)):!d&&x.tc&&tcDesc(x,ymK(yr,mo))?tcDesc(x,ymK(yr,mo)):lab[1]}${d&&x.tc&&tcUsdM(yr,mo,x.n).u?' · '+tcUsdTx(tcUsdM(yr,mo,x.n))+' con tus dólares':''}${(()=>{const g=autoGo(x);return g?` · <button class="lnk alnk" data-goto="${g[0]}|${g[1]}">ver en ${g[2]} ›</button>`:''})()}</small></div><button class="am${a?'':' z'}" data-ied="${i}">${a?money(a):'—'}</button><button class="ck" data-chk="${i}" aria-label="Marcar ${esc(x.n)}"><b>✓</b></button></div>`}
+    cb+=`<div class="row${d?' d':''}" data-sw="${i}">${lg}<div class="nm" data-ed="${i}"><div>${esc(x.n)}</div><small>${chg}${isMan(x,mo)&&!d?manTx(x):x.src&&x.src[mo]?(d?lab[0]+' · ':'')+'Suma: '+x.src[mo].r.join(' + ')+(x.src[mo].x?' + '+money(x.src[mo].x):''):d?lab[0]:!d&&x.bil&&bilCfg().on&&ymK(yr,mo)>=bilCfg().from?'Estimado · lo que queda disponible':!d&&x.a[mo]&&x.sac&&!sacRec(ymK(yr,mo))?'Estimado · 50% del mejor sueldo '+(mo<6?'ene–jun':'jul–dic'):!d&&x.a[mo]&&x.pat&&ymK(yr,mo)>=NOWK&&carOps().some(o=>o.patG)?'Estimado · patente PBA del auto nuevo':!d&&x.a[mo]&&x.bl&&x.bl[ymK(yr,mo)]?billDesc(x,ymK(yr,mo)):x.fxo&&x.fxo[ymK(yr,mo)]?fxDesc(x,ymK(yr,mo)):x.rsu&&ymK(yr,mo)>=NOWK?'Estimado · '+(x.vd&&x.vd[ymK(yr,mo)]?fd(x.vd[ymK(yr,mo)]).slice(0,5)+' · ':'')+'neto 35% × CCL '+f2u(cclE()):aguaDesc(x,ymK(yr,mo))?aguaDesc(x,ymK(yr,mo)):payDesc(x,ymK(yr,mo))?payDesc(x,ymK(yr,mo)):!d&&x.a[mo]&&x.ipc&&ipcDesc(x,ymK(yr,mo))?ipcDesc(x,ymK(yr,mo)):!d&&x.a[mo]&&x.uva&&LD?'Estimado · UVA en vivo + inflación':!d&&x.a[mo]&&x.alq&&contractFor(x.n,ymK(yr,mo))?'Estimado · contrato':!d&&x.dom&&S.dom&&S.dom.emps&&S.dom.emps.some(e=>ymK(yr,mo)>=e.from)?domDesc(ymK(yr,mo)):!d&&x.tc&&tcDesc(x,ymK(yr,mo))?tcDesc(x,ymK(yr,mo)):lab[1]}${d&&x.tc&&tcUsdM(yr,mo,x.n).u?' · '+tcUsdTx(tcUsdM(yr,mo,x.n))+' con tus dólares':''}${(()=>{const g=autoGo(x);return g?` · <button class="lnk alnk" data-goto="${g[0]}|${g[1]}">ver en ${g[2]} ›</button>`:''})()}</small></div><button class="am${a?'':' z'}" data-ied="${i}">${a?money(a):'—'}</button><button class="ck" data-chk="${i}" aria-label="Marcar ${esc(x.n)}"><b>✓</b></button></div>`}
    if(MFIL=='all'&&!MQ)cb+=`<button class="add" data-add="${secFor(c,rs)}" data-addc="${esc(c.id)}">+ Agregar en ${esc(c.n)}</button>`;if(!MQ&&rs.some(([x])=>x.n==payRow()))cb+='<button class="add" data-psup="1">+ Cargar recibo de sueldo (PDF)</button>';cb+=`</div>`}
   cb+=`</div>`}
  if(curSec){flushC();h+=`</div>`}
@@ -1247,7 +1269,7 @@ function sheet(i,m,k,cid,mv){
  <div class="sgrp"><div class="swr"><label for="sd">${inc?'Ya lo cobré':'Ya lo pagué'}</label><input type="checkbox" id="sd" ${x&&x.p[m]?'checked':''}></div>
  <details class="smd"><summary><span>${x?'Meses':'Se repite'}</span><b id="smsum"></b><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div id="smon"></div></details></div>
  <div class="prev" id="prev" aria-live="polite"></div>
- ${x&&isMan(x,m)?`<div class="note" style="margin-top:8px">Este monto lo fijaste a mano. <button class="spl-l" style="display:inline;margin:0" data-unman="1">Volver al valor automático</button></div>`:''}
+ ${x&&isMan(x,m)?`<div class="note" style="margin-top:8px">Este monto lo pusiste a mano${manSrc(x)?' y se actualiza solo con '+manSrc(x):''}. <button class="spl-l" style="display:inline;margin:0" data-unman="1">${manSrc(x)?'Volver al automático ahora':'Volver al valor automático'}</button></div>`:''}
  ${x?`<button class="dl2" data-del="1">Eliminar desde ${MESL[m].toLowerCase()} en adelante</button><div class="note" style="text-align:center;margin-top:0">Los meses anteriores quedan en el historial.</div>`:''}
  <div class="btns"><button data-close="1">Cancelar</button><button class="pr" data-save="1">Guardar</button></div></div></div>`;
  sh.base=m;sh.ms=new Set([m]);sh.all=!x;sh.pick=null;if(sh.all)smAll();
@@ -2204,7 +2226,7 @@ function fxEdit(id){const F=fxS(),o=F.ops.find(x=>x.id==id)||{t:'c',d:TODAY,usd:
 function fxSave(id){const F=fxS(),d=$('#fx1').value,u=retNum($('#fx2').value),px=retNum($('#fx4').value),a=retNum($('#fx5').value)||(u&&px?u*px:null);
  if(!d||!u||!a)return toast('Faltan la fecha, los dólares o el precio');
  const o={id:id||('x'+Date.now().toString(36)),t:fxEdit.T(),d,usd:Math.round(u*100)/100,tc:$('#fx3').value,px:px||Math.round(a/u*100)/100,ars:Math.round(a*100)/100,n:$('#fx6').value.trim()};
- const i=F.ops.findIndex(x=>x.id==o.id);if(i>=0)F.ops[i]=o;else F.ops.push(o);yr=+d.slice(0,4);mo=+d.slice(5,7)-1;loanAuto();save();closeSheet();render();toast('Operación guardada · Gastos actualizado')}
+ const i=F.ops.findIndex(x=>x.id==o.id);if(i>=0){const a=F.ops[i];relMan(FXROW[a.t].n,a.d.slice(0,7),{force:1});F.ops[i]=o}else F.ops.push(o);relMan(FXROW[o.t].n,o.d.slice(0,7),{force:1});yr=+d.slice(0,4);mo=+d.slice(5,7)-1;loanAuto();save();closeSheet();render();toast('Operación guardada · Gastos actualizado')}
 function vDol(){const A=arbS(),r=arbCalc(A.sell,A.buy,A.amt,A.fee),f2=n=>n==null?'—':n.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
  /* cotizaciones: una tabla compacta (compra · venta · spread); tocá un precio para cargarlo a mano */
  let h=`<div class="card dtb"><div class="dtbh"><span>${DOL?'En vivo · '+hhmm(DOL.ts).slice(6):'Sin cotización'}<small> · DolarAPI</small></span></div>
@@ -2800,7 +2822,7 @@ function domAuto(){const D=S.dom;if(!D||!D.emps||!D.emps.length||!D.row)return f
   const v=Math.round(domAt(k));if((x.a[m]||0)!=v){x.a[m]=v;ch=true}}});return ch}
 /* inflación mensual INDEC (argentinadatos) para saber cuándo hace falta un aumento */
 let INFM=null;try{INFM=JSON.parse(localStorage.getItem('fin-infm')||'null')}catch(e){}
-async function infmFetch(){if(INFM&&Date.now()-INFM.ts<12*36e5)return;try{const a=await fetch('https://api.argentinadatos.com/v1/finanzas/indices/inflacion').then(r=>r.json());const m={};a.forEach(x=>{m[x.fecha.slice(0,7)]=+x.valor});INFM={ts:Date.now(),m};try{localStorage.setItem('fin-infm',JSON.stringify(INFM))}catch(e){}try{if(S&&ipcAuto())save()}catch(e){}if(sec=='g'&&(tab=='dom'||tab=='mes'))render()}catch(e){}}
+async function infmFetch(){if(INFM&&Date.now()-INFM.ts<12*36e5)return;try{const a=await fetch('https://api.argentinadatos.com/v1/finanzas/indices/inflacion').then(r=>r.json());const m={};a.forEach(x=>{m[x.fecha.slice(0,7)]=+x.valor});INFM={ts:Date.now(),m};try{localStorage.setItem('fin-infm',JSON.stringify(INFM))}catch(e){}try{if(S)loanAuto()}catch(e){}if(sec=='g'&&(tab=='dom'||tab=='mes'))render()}catch(e){}}
 const infM=k=>INFM&&INFM.m[k]!=null?[INFM.m[k]/100,1]:[infl(),0];
 function infAcc(from,to){let f=1,est=0;for(let k=mAdd(from,1);k<=to;k=mAdd(k,1)){const [v,real]=infM(k);f*=1+v;if(!real)est++}return{f,est}}
 /* conceptos que ajustan todos los meses por IPC: cada mes, desde el primero, suma el IPC de 2 meses antes (el último publicado al momento del aumento); sin dato del INDEC usa la inflación estimada */
@@ -2811,7 +2833,7 @@ function ipcAuto(){if(!S||!S.y)return false;let ch=false;const L=ipcCfg();if(!L.
  L.forEach(c=>{const k0=mAdd(c.from,-1),y0=+k0.slice(0,4),R0=S.y[y0],b=R0&&R0.find(z=>z.n==c.n);let prev=b?b.a[+k0.slice(5,7)-1]||0:0;if(!prev)return;
   for(let k=c.from;+k.slice(0,4)<=last;k=mAdd(k,1)){const y=+k.slice(0,4),m=+k.slice(5,7)-1;if(!S.y[y])continue;const [x,nw]=rowIn(y,c.n);if(!x)break;if(nw)ch=true;
    if(!x.ipc){x.ipc=1;ch=true}
-   if(x.p[m]||isMan(x,m)){prev=(isMan(x,m)?x.man[m]:x.a[m])||prev;continue}
+   if(x.p[m]||isMan(x,m)||(x.bl&&x.bl[k]&&S.bills&&S.bills.list.some(b=>b.id==x.bl[k])&&x.a[m])){prev=(isMan(x,m)?x.man[m]:x.a[m])||prev;continue}
    const v=Math.round(prev*(1+infM(mAdd(k,-IPCLAG))[0]));if((x.a[m]||0)!=v){x.a[m]=v;ch=true}prev=v}});
  return ch}
 function ipcDesc(x,k){const c=(S.ipc||[]).find(z=>z.n==x.n);if(!c||k<c.from)return'';const r=mAdd(k,-IPCLAG),[v,real]=infM(r);return`Estimado · +${String((v*100).toFixed(1)).replace('.',',')}% IPC ${MES[+r.slice(5,7)-1].toLowerCase()}${real?' (INDEC)':' (estimado)'}`}
@@ -2843,8 +2865,9 @@ function domRaise(i,f0){const e=domS().emps[i],last=domRate(e,'9999-12'),f=f0||m
  const vSync=()=>{if(!$('#ra6').checked||!base.vd)return;const ph=retNum($('#ra3').value);if(ph)$('#ra5').value=Math.round(base.vd*ph/base.ph/10)*10};
  $('#ra2').addEventListener('input',()=>{const pc=retNum($('#ra2').value);if(pc!=null)$('#ra3').value=Math.round(base.ph*(1+pc/100)/10)*10;vSync();pv()});$('#ra3').addEventListener('input',()=>{const ph=retNum($('#ra3').value);if(ph)$('#ra2').value=String(Math.round((ph/base.ph-1)*1000)/10).replace('.',',');vSync();pv()});$('#ra4').addEventListener('input',pv);$('#ra5').addEventListener('input',pv);$('#ra6').addEventListener('change',()=>{vSync();pv()});pv();
  domRaise.hdw=hdw}
+const domRel=f=>relMan(domS().row,f>NOWK?f:NOWK,{all:1});
 function domRSave(i){const e=domS().emps[i],f=$('#ra1').value,ph=retNum($('#ra3').value),vd=retNum($('#ra5').value)||0,[hd,dw]=domRaise.hdw();if(!/^\d{4}-\d{2}$/.test(f))return toast('Elegí desde qué mes.');if(f<e.from)return toast('Es anterior al alta.');if(!ph||!hd||!dw)return toast('Revisá el valor de la hora.');
- e.r=(e.r||[]).filter(x=>x.f!=f);e.r.push({f,hd,dw,ph,vd});e.r.sort((a,b)=>a.f<b.f?-1:1);domAuto();save();closeSheet();render();toast('Aumento cargado desde '+mFull(f))}
+ e.r=(e.r||[]).filter(x=>x.f!=f);e.r.push({f,hd,dw,ph,vd});e.r.sort((a,b)=>a.f<b.f?-1:1);domRel(f);domAuto();save();closeSheet();render();toast('Aumento cargado desde '+mFull(f))}
 
 function vDom(){infmFetch();const D=domS(),E=D.emps;if(!E.length)return`<div class="card">${emptyS(EIC.doc,'Sin personal cargado','Dá de alta a quien trabaja en tu casa con horas, días y valor hora: la app calcula el sueldo de cada mes, las vacaciones y los aumentos sugeridos.','<button class="btn pr" data-domed="-1">+ Dar de alta</button>')}</div>`;const k=ymK(yr,mo),cur=domAt(k),act=E.filter(e=>domAct(e,k));
  mchDraw();
@@ -2881,9 +2904,9 @@ function domEdit(i){const D=domS(),e=i>=0?D.emps[i]:{n:'',from:NOWK,to:'',r:[]},
 function domSave(i){const D=domS(),v=id=>$('#'+id).value,n=v('dm0').trim(),from=v('dm1'),to=v('dm2'),hd=retNum(v('dm3')),dw=retNum(v('dm4')),ph=retNum(v('dm5')),vd=retNum(v('dm8'))||0;
  if(!n)return toast('Falta el nombre.');if(!/^\d{4}-\d{2}$/.test(from))return toast('Falta el mes de alta.');if(to&&to<from)return toast('La baja es anterior al alta.');
  if(!hd||hd>24||!dw||dw>7||!ph)return toast('Revisá horas por día, días por semana y valor de la hora.');
- const R={hd,dw,ph,vd};if(i<0){D.emps.push({n,from,to:to||'',r:[{f:from,...R}],nota:v('dm7').trim()})}
- else{const e=D.emps[i];e.n=n;e.from=from;e.to=to||'';e.nota=v('dm7').trim();e.r=e.r||[];const f=(v('dm6')||NOWK)<from?from:(v('dm6')||NOWK),cur=domRate(e,f);
-  if(!cur||cur.hd!=hd||cur.dw!=dw||cur.ph!=ph||(cur.vd||0)!=vd){e.r=e.r.filter(x=>x.f!=f);e.r.push({f,...R})}domNorm(e)}
+ const R={hd,dw,ph,vd};if(i<0){D.emps.push({n,from,to:to||'',r:[{f:from,...R}],nota:v('dm7').trim()});domRel(from)}
+ else{const e=D.emps[i];if(e.from!=from||(e.to||'')!=(to||''))domRel(NOWK);e.n=n;e.from=from;e.to=to||'';e.nota=v('dm7').trim();e.r=e.r||[];const f=(v('dm6')||NOWK)<from?from:(v('dm6')||NOWK),cur=domRate(e,f);
+  if(!cur||cur.hd!=hd||cur.dw!=dw||cur.ph!=ph||(cur.vd||0)!=vd){e.r=e.r.filter(x=>x.f!=f);e.r.push({f,...R});domRel(f)}domNorm(e)}
  domAuto();save();closeSheet();render();toast('Guardado')}
 
 /* ---------- tarjetas: resúmenes en PDF leídos en el dispositivo; el total va a Gastos y los meses siguientes se proyectan ---------- */
@@ -2997,7 +3020,8 @@ let TCPEND=null;
 function tcRead(){if(!TCPEND)return null;const R=JSON.parse(JSON.stringify(TCPEND.R)),g=i=>$('#'+i)&&$('#'+i).value;R.cierre=g('tc1')||null;R.vto=g('tc2')||null;R.ars=retNum(g('tc3'));R.usd=retNum(g('tc4'))||0;R.perc=retNum(g('tc5'))||0;R.min=retNum(g('tc6'));if(!R.vto||R.ars==null)return null;R.items=R.items||[];R.cuotas=R.cuotas||{};tcNorm(R);return R}
 function tcSave(){const R=tcRead();if(!R)return toast('Faltan el vencimiento o el total.');const T=tcCfg(),id=$('#tc0')?$('#tc0').value:TCPEND.id,inb=TCPEND.inb;R.mep=Math.round(mepE()*100)/100;R.at=Date.now();
  const L=(T.res[id]=T.res[id]||[]).filter(x=>x.vto!=R.vto);L.push(R);L.sort((a,b)=>a.vto<b.vto?-1:1);T.res[id]=L;
- TCPEND=null;tcAuto();save();closeSheet();sec='g';tab='tc';TCO=id;render();setTimeout(tcArch,2500);if(inb)tcInDel(inb).then(()=>{if(TCIN.length)toast('Guardado. '+(TCIN.length==1?'Queda 1 resumen':'Quedan '+TCIN.length+' resúmenes')+' por cargar');else toast('Resumen guardado: Gastos actualizado')});else toast('Resumen guardado: Gastos actualizado')}
+ {const C=T.cards.find(c=>c.id==id);if(C&&L[L.length-1]===R)relMan(C.row,R.vto.slice(0,7),{run:1})}
+ TCPEND=null;loanAuto();save();closeSheet();sec='g';tab='tc';TCO=id;render();setTimeout(tcArch,2500);if(inb)tcInDel(inb).then(()=>{if(TCIN.length)toast('Guardado. '+(TCIN.length==1?'Queda 1 resumen':'Quedan '+TCIN.length+' resúmenes')+' por cargar');else toast('Resumen guardado: Gastos actualizado')});else toast('Resumen guardado: Gastos actualizado')}
 /* ---------- resúmenes recibidos desde Compartir (Atajo del iPhone) ---------- */
 /* ---------- Facturas de servicios (PDF): monto y vencimiento → fila de Gastos ---------- */
 const emptyS=(ic,t,sub,btn)=>`<div class="est"><div class="esi">${ic}</div><b>${t}</b>${sub?`<span>${sub}</span>`:''}${btn||''}</div>`;
@@ -3088,18 +3112,20 @@ function payConfirm(B,inb){PSUP={B,inb};mfn=null;const k0=payMonth(B),v=x=>x==nu
  ${docFt(inb,'psdel','pssave','Cargar')}</div></div>`;
  const draw=()=>{const n=retNum($('#ps1').value),d=$('#ps2').value,k=d&&d.slice(0,7),bg=$('#dcbig'),pr=B.sac?null:(S.pays||[]).filter(q=>q.fp&&q.neto&&k&&q.fp.slice(0,7)<k).pop(),dv=pr&&n?(n/pr.neto-1)*100:null;
   bg.querySelector('b').textContent=n?money(n):'—';bg.querySelector('span').textContent=d?'se cobra el '+fd(d):'falta la fecha de cobro';
-  $('#dcpv').innerHTML=pvBox([['Va a Gastos',esc(row)],k&&['Mes',MESL[+k.slice(5,7)-1]+' '+k.slice(0,4)],dv!=null&&['Contra el recibo anterior',(dv>=0?'+':'−')+pcs(Math.abs(dv)),dv>=0?'pos':'neg'],B.bruto&&['Bruto',money(B.bruto)],B.gan&&['Ganancias',money(B.gan)],B.sac&&['Reemplaza el aguinaldo estimado. No cambia tu sueldo.']]);
+  $('#dcpv').innerHTML=pvBox([['Va a Gastos',esc(row)],k&&['Mes',MESL[+k.slice(5,7)-1]+' '+k.slice(0,4)],k&&manAt(row,k)!=null&&['Reemplaza lo que pusiste a mano',money(manAt(row,k))],dv!=null&&['Contra el recibo anterior',(dv>=0?'+':'−')+pcs(Math.abs(dv)),dv>=0?'pos':'neg'],B.bruto&&['Bruto',money(B.bruto)],B.gan&&['Ganancias',money(B.gan)],B.sac&&['Reemplaza el aguinaldo estimado. No cambia tu sueldo.']]);
   $('#dcok').textContent=n?'Cargar '+money(n):'Cargar'};
  ['ps1','ps2'].forEach(i=>$('#'+i).addEventListener('input',draw));draw()}
 function paySave(){const {B,inb}=PSUP||{};if(!B)return;const n=retNum($('#ps1').value),fp=$('#ps2').value;if(!n||!fp)return toast('Faltan el neto o la fecha de cobro');B.neto=n;B.fp=fp;
  const k=fp.slice(0,7),y=+k.slice(0,4),m=+k.slice(5,7)-1;if(!S.y[y])return toast('No hay datos cargados para '+y);
- if(B.sac){const [x]=rowIn(y,SAC_CFG.row,{s:'in',c:'sue'});if(!x)return toast('No encontré la fila “'+SAC_CFG.row+'”');x.sac=1;if(x.p[m]&&x.a[m]&&Math.round(x.a[m])!=Math.round(n))x.p[m]=0;x.a[m]=Math.round(n);
+ if(B.sac){const [x]=rowIn(y,SAC_CFG.row,{s:'in',c:'sue'});if(!x)return toast('No encontré la fila “'+SAC_CFG.row+'”');x.sac=1;relMan(SAC_CFG.row,k,{force:1});if(x.p[m]&&x.a[m]&&Math.round(x.a[m])!=Math.round(n))x.p[m]=0;x.a[m]=Math.round(n);
   const L=sacsS(),c={per:B.per,fp,neto:n,bruto:B.bruto,gan:B.gan,desc:B.desc,parts:B.parts,at:Date.now()},ex=L.findIndex(q=>q.per&&q.per==B.per);if(ex>=0)L[ex]=c;else L.push(c);L.sort((a,b)=>(a.fp||'')<(b.fp||'')?-1:1);if(L.length>12)L.splice(0,L.length-12);
   PSUP=null;loanAuto();save();closeSheet();sec='g';tab='mes';yr=y;mo=m;render();
   const done=()=>toast('Recibo guardado: SAC de '+MESL[m].toLowerCase()+' en '+money(n));if(inb)tcInDel(inb).then(done);else done();return}
  const [x]=rowIn(y,payRow(),{s:'in',c:'sue'});if(!x)return toast('No encontré la fila “'+payRow()+'”');
  if(x.p[m]&&x.a[m]&&Math.round(x.a[m])!=Math.round(n))x.p[m]=0;x.a[m]=Math.round(n);
  const latest=!paysS().some(q=>q.fp&&q.fp>fp&&q.per!=B.per);
+ /* el recibo manda: suelta lo puesto a mano en ese mes y en los siguientes que repetían ese monto, y el aguinaldo del semestre se recalcula */
+ relMan(payRow(),k,{force:1,run:$('#ps3').checked&&latest});{const ks=ymK(y,m<6?6:11);if(!sacRec(ks))relMan(SAC_CFG.row,ks)}
  if($('#ps3').checked&&latest)Object.keys(S.y).map(Number).filter(yy=>yy>=y).forEach(yy=>{const z=S.y[yy].find(q=>q.n==payRow());if(!z)return;for(let i=0;i<12;i++){const kk=ymK(yy,i);if(kk<=k||z.p[i]||paysS().some(q=>q.fp&&q.fp.slice(0,7)==kk))continue;z.a[i]=Math.round(n)}});
  const L=paysS(),c={per:B.per,fp,neto:n,bruto:B.bruto,base:B.base,gan:B.gan,desc:B.desc,rem:B.rem,norem:B.norem,parts:B.parts,at:Date.now()},ex=L.findIndex(q=>q.per&&q.per==B.per);if(ex>=0)L[ex]=c;else L.push(c);L.sort((a,b)=>(a.fp||'')<(b.fp||'')?-1:1);if(L.length>36)L.splice(0,L.length-36);
  PSUP=null;loanAuto();save();closeSheet();sec='g';tab='mes';yr=y;mo=m;render();
@@ -3246,11 +3272,12 @@ function vCom(){const C=S.ccs||[],u=z=>z&&z.tot&&z.mep?z.tot/z.mep:0,CCI=tcInOf(
 /* ---------- Agua (Debitia): la función lee el total el 1° de cada mes; acá se vuelca en Gastos ---------- */
 let AG=(()=>{try{return JSON.parse(localStorage.getItem('fin-agua')||'null')}catch(e){return null}})();
 const aguaRow=()=>(S&&S.agua&&S.agua.row)||'Agua Natural y Soda';
-async function aguaLoad(){if(!SB||!SESSION||!S||!S.agua||!S.agua.url)return;try{const r=await qs(SB.from('docs').select('data').eq('id','agua').maybeSingle());const d=r&&r.data&&r.data.data;if(d&&d.v&&(!AG||AG.at!=d.at)){AG=d;try{localStorage.setItem('fin-agua',JSON.stringify(AG))}catch(e){}if(aguaAuto()){save();render()}}}catch(e){}}
-function aguaAuto(){if(!S||!S.y||!AG||!AG.v||!AG.m||!S.agua||!S.agua.url)return false;let ch=false;const n=aguaRow(),v=Math.round(AG.v);
+async function aguaLoad(){if(!SB||!SESSION||!S||!S.agua||!S.agua.url)return;try{const r=await qs(SB.from('docs').select('data').eq('id','agua').maybeSingle());const d=r&&r.data&&r.data.data;if(d&&d.v&&(!AG||AG.at!=d.at)){AG=d;try{localStorage.setItem('fin-agua',JSON.stringify(AG))}catch(e){}if(loanAuto())render()}}catch(e){}}
+function aguaAuto(){if(!S||!S.y||!AG||!AG.v||!AG.m||!S.agua||!S.agua.url)return false;let ch=false;const n=aguaRow(),v=Math.round(AG.v),at=+new Date(AG.at)||0;
+ if(at&&at>(S.agAt||0)){if(S.agAt)relMan(n,AG.m,{run:1});S.agAt=at;ch=true}
  Object.keys(S.y).map(Number).sort().forEach(y=>{const x=S.y[y].find(z=>z.n==n);if(!x)return;for(let i=0;i<12;i++){const k=ymK(y,i);if(k<AG.m||x.p[i])continue;if(Math.round(x.a[i]||0)!=v){x.a[i]=v;ch=true}}});return ch}
 function aguaDesc(x,k){if(!AG||!S.agua||!S.agua.url||x.n!=aguaRow()||k<AG.m)return'';return k==AG.m?`Según Debitia · leído el ${fd(new Date(AG.at).toISOString().slice(0,10)).slice(0,5)}${AG.from&&AG.to?' · '+fd(AG.from).slice(0,5)+' al '+fd(AG.to).slice(0,5):''}`:'Estimado · igual al último de Debitia'}
-async function aguaNow(){toast('Consultando Debitia…');let r=null;try{r=await fnCallN('alertas',{op:'agua'})}catch(e){return toast('No pude leer Debitia: actualizá la función de alertas (Estado → función)')}if(r&&r.v){AG=r;try{localStorage.setItem('fin-agua',JSON.stringify(AG))}catch(e){}if(aguaAuto())save();render();toast('Agua: '+money(r.v))}else toast('No pude leer Debitia'+(r&&r.err?': '+r.err:'')+'. ¿Actualizaste la función?')}
+async function aguaNow(){toast('Consultando Debitia…');let r=null;try{r=await fnCallN('alertas',{op:'agua'})}catch(e){return toast('No pude leer Debitia: actualizá la función de alertas (Estado → función)')}if(r&&r.v){AG=r;try{localStorage.setItem('fin-agua',JSON.stringify(AG))}catch(e){}loanAuto();render();toast('Agua: '+money(r.v))}else toast('No pude leer Debitia'+(r&&r.err?': '+r.err:'')+'. ¿Actualizaste la función?')}
 function aguaCard(){const A=S.agua||{};return`<div class="card" style="margin-top:12px"><div class="hrow2" style="margin:0"><div><b>Agua · Debitia</b><div class="m" style="margin:2px 0 0">${A.url?(AG&&AG.v?`${money(AG.v)} · leído el ${fd(new Date(AG.at).toISOString().slice(0,10))} → va a “${esc(aguaRow())}” desde ${MESL[+AG.m.slice(5,7)-1].toLowerCase()}`:'Todavía no se leyó. Se lee solo el 1° de cada mes.'):'Sin link cargado'}</div></div>${A.url?'<button class="btn" data-aguanow="1">↻ Leer ahora</button>':''}</div>
  <div class="m" style="margin:8px 0 0">El 1° de cada mes se toma el total de tu cuenta y los meses siguientes se estiman con ese mismo monto. <button class="spl-l" style="display:inline;margin:0" data-aguaset="1">${A.url?'Cambiar link':'Cargar link'}</button></div></div>`}
 function billUpload(){let f=$('#blfile');if(!f){f=document.createElement('input');f.type='file';f.id='blfile';f.accept='application/pdf,.pdf';f.hidden=true;document.body.appendChild(f);
@@ -3276,6 +3303,7 @@ function billSave(){const {B,inb}=BLUP||{};if(!B)return;const n=x=>retNum(x);B.v
  if(B.prov=='arba'&&B.orig){const k=B.a1/B.orig;if(k>0.5&&k<1)L.cfg.arba.k=Math.round(k*1e5)/1e5;else if(Math.abs(k-1)<1e-4)delete L.cfg.arba.k}
  const ex=L.list.find(z=>z.prov==B.prov&&z.per&&z.per==B.per&&(z.who||'')==(B.who||''));B.id=ex?ex.id:'b'+Date.now().toString(36);B.at=Date.now();if(ex)L.list[L.list.indexOf(ex)]=B;else L.list.push(B);
  L.list.sort((a,b)=>(a.v1||'')<(b.v1||'')?-1:1);
+ {const P=billPay(B),c=billCfg(B.prov);if(P.d)relMan(c.row,P.d.slice(0,7),{run:(S.ipc||[]).some(z=>z.n==c.row)})}
  BLUP=null;loanAuto();save();closeSheet();sec='g';tab='fac';const P=billPay(B);yr=+P.d.slice(0,4);mo=+P.d.slice(5,7)-1;render();
  if(inb)tcInDel(inb).then(()=>toast(TCIN.length?'Guardada. Quedan '+TCIN.length+' por cargar':'Factura guardada: Gastos actualizado'));else toast('Factura guardada: Gastos actualizado')}
 function vFac(){mchDraw();const L=billS().list,k=ymK(yr,mo),M=L.filter(b=>{const P=billPay(b);return P.d&&P.d.slice(0,7)==k}),tot=M.reduce((a,b)=>a+(billPay(b).a||0),0);
@@ -4004,7 +4032,7 @@ document.addEventListener('click',e=>{
  if(d.fxed)return fxEdit(d.fxed);
  if(d.fxt)return fxEdit.setT(d.fxt);
  if(d.fxsave!=null)return fxSave(d.fxsave);
- if(d.fxdel){const F=fxS();F.ops=F.ops.filter(o=>o.id!=d.fxdel);loanAuto();save();closeSheet();render();return toast('Operación eliminada')}
+ if(d.fxdel){const F=fxS(),a=F.ops.find(o=>o.id==d.fxdel);if(a)relMan(FXROW[a.t].n,a.d.slice(0,7),{force:1});F.ops=F.ops.filter(o=>o.id!=d.fxdel);loanAuto();save();closeSheet();render();return toast('Operación eliminada')}
  if(d.rc){if($('.sheet'))closeSheet();const I=S.inv;if(d.rc=='on'){I.rc={on:true,from:TODAY,to:(I.rc&&I.rc.to)||'mep',done:(I.rc&&I.rc.done)||{}};loanAuto();toast('Listo: desde hoy cada cupón se suma a tu liquidez')}else{I.rc=Object.assign(I.rc||{},{on:false});toast('Ya no se suman los cupones a la liquidez')}save();return render()}
  if(d.rcto){S.inv.rc.to=d.rcto;save();render();const rb=$('.sheet')&&document.querySelector('.rcok');if(rb)rb.click();return}
  if(d.cmk){e.preventDefault();const dt=t.parentElement;CMX[d.cmk]=!dt.open;dt.open=!dt.open;return}
@@ -4096,12 +4124,12 @@ document.addEventListener('click',e=>{
  if(d.goto){const [sc,tb]=d.goto.split('|');sec=sc;if(tb)tab=tb;try{localStorage.setItem('gastos-sec',sec)}catch(x){}closeSheet();render();scrollTo(0,0);return}
  if(d.domraise!==undefined)return domRaise(+d.domraise);
  if(d.domrsave!==undefined)return domRSave(+d.domrsave);
- if(d.domrdel){const [i,f]=d.domrdel.split('|'),e=domS().emps[+i];e.r=e.r.filter(x=>x.f!=f);domAuto();save();render();return toast('Aumento quitado')}
+ if(d.domrdel){const [i,f]=d.domrdel.split('|'),e=domS().emps[+i];e.r=e.r.filter(x=>x.f!=f);domRel(f);domAuto();save();render();return toast('Aumento quitado')}
  if(d.domed!==undefined)return domEdit(+d.domed);
  if(d.domsave!==undefined)return domSave(+d.domsave);
- if(d.domdel!==undefined){const D=domS();D.emps.splice(+d.domdel,1);domAuto();save();closeSheet();render();return toast('Eliminada')}
- if(d.dombaja!==undefined){const e=domS().emps[+d.dombaja];e.to=e.from>NOWK?e.from:NOWK;domAuto();save();render();return toast('Último mes: '+mFull(e.to)+'. Si es otro, cambialo en Modificar.')}
- if(d.domre!==undefined){const e=domS().emps[+d.domre];e.to='';domAuto();save();render();return toast('Reactivada')}
+ if(d.domdel!==undefined){const D=domS();D.emps.splice(+d.domdel,1);domRel(NOWK);domAuto();save();closeSheet();render();return toast('Eliminada')}
+ if(d.dombaja!==undefined){const e=domS().emps[+d.dombaja];e.to=e.from>NOWK?e.from:NOWK;domRel(mAdd(e.to,1));domAuto();save();render();return toast('Último mes: '+mFull(e.to)+'. Si es otro, cambialo en Modificar.')}
+ if(d.domre!==undefined){const e=domS().emps[+d.domre];e.to='';domRel(NOWK);domAuto();save();render();return toast('Reactivada')}
  if(d.newsf){NEWSF=d.newsf;const y=scrollY;render();scrollTo(0,y);return}
  if(d.newsr){newsFetch(true);toast('Actualizando noticias…');return}
  if(d.wxcfg)return wxCfg();
