@@ -983,10 +983,11 @@ function mrHead(st,rb,rs){return`<div class="mrhd"><div class="mrmo"><small>${rb
 /* la frase del mes: cuánto vas a ahorrar o cuánto vas a necesitar de tus ahorros (los rescates y ventas de dólares ya cargados se descuentan aparte) */
 /* MEP del mes: los pasados usan el del cierre de ese mes; el actual y los que vienen, el de hoy */
 function mepMes(y,m){const k=ymK(y,m);if(k>=NOWK)return mepE();const e=k+'-'+String(new Date(y,m+1,0).getDate()).padStart(2,'0'),L=(LD&&LD.ser)||[],q=S.msum&&S.msum[k];if(L.length&&L[0][0]<=e)return mepAt(e);return q&&q.mep||null}
-function savMsg(by,cap,rate,done){if(!by.i&&!by.g)return'';const past=ymK(yr,mo)<NOWK,en=past||done?'En '+MESL[mo].toLowerCase():'Este mes',c=Math.round(cap),u=Math.round(by.u||0),mm=mepMes(yr,mo),ud=mm?'US$ '+nfu.format(Math.round(Math.abs(c)/mm)):'';let cls,t,sub='',ic;
+function savMsg(by,cap,rate,done,same){if(!by.i&&!by.g)return'';const past=ymK(yr,mo)<NOWK,en=past||done?'En '+MESL[mo].toLowerCase():'Este mes',c=Math.round(cap),u=Math.round(by.u||0),mm=mepMes(yr,mo),ud=mm?'US$ '+nfu.format(Math.round(Math.abs(c)/mm)):'';let cls,t,sub='',ic;
  if(Math.abs(c)<1000){cls='z';t=en+(done?' cerraste justo':past?' estimo que cerraste justo':' estimo que llegás justo');sub='ingresos y gastos iguales';ic='<path d="M5 9h14M5 15h14"/>'}
  else if(c>0){cls='up';t=en+(done?' ahorraste':past?' estimo que ahorraste':' estimo que vas a ahorrar');sub=by.i?'el '+Math.round(rate)+'% de tus ingresos':'';ic='<path d="M4 17l6-6 4 4 6-8M15 7h5v5"/>'}
  else{cls='us';t=en+(done?' usaste':past?' estimo que usaste':' vas a necesitar usar');sub='de tus ahorros'+(u>0?(-c-u>=1000?' · ya cargaste '+money(u):' · ya lo cargaste'):'');ic='<path d="M4 7l6 6 4-4 6 8M15 17h5v-5"/>'}
+ if(same&&cls=='up'&&by.i)return`<div class="svm up"><i><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></i><span><small>${t}</small><b>${Math.round(rate)}% <u>de tus ingresos</u></b></span></div>`;
  return`<div class="svm ${cls}"><i><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></i><span><small>${t}</small>${cls=='z'?'':`<b>${CURM=='usd'&&!HIDE&&mm?ud:money(Math.abs(c))}${CURM!='usd'&&!HIDE&&mm?` <u>≈ ${ud}</u>`:''}</b>`}${sub?`<em>${sub}</em>`:''}</span></div>`}
 /* Mes · Resumen: el mes en grande, el disponible en cuenta y cuánto falta cobrar y pagar (mismo lenguaje que Inicio) */
 function mesRes(by,dn,cap,inv,rate,done,b){const live=x=>!(x.end!=null&&mo>=x.end),rs=R().filter(live),sum=(f)=>rs.filter(f).reduce((a,x)=>a+(x.a[mo]||0),0);
@@ -997,9 +998,11 @@ function mesRes(by,dn,cap,inv,rate,done,b){const live=x=>!(x.end!=null&&mo>=x.en
  const tile=(kk,l,p,d,t,c)=>`<button class="hyt mrt${p?'':' ok'}" data-mview="${kk}"><small>${l} ›</small><b class="${p?'':'pos'}">${p?ss(p):'✓'}</b><span>${t?(p?'de $ '+short(t)+' en total':(kk=='in'?'todo cobrado':'todo pagado')):'sin montos'}</span><i class="mrbb"><i style="width:${t?Math.min(100,d/t*100):0}%;background:var(${c})"></i></i></button>`;
  /* lo que sobra cada mes (ni gastado ni invertido) se suma al anterior; lo pendiente cuenta como hecho. Lo confirmado hasta hoy está en Inicio */
  const p0=mo?bal(mo-1).est:S.o[yr]||0;
+ /* con la inversión automática el disponible da casi siempre 0: en grande va lo que se invierte */
+ const cc=cocCfg(),cx=cc.on&&cc.row?R().find(x=>x.n==cc.row):null,ca=cx&&cx.a[mo]||0,cg=ca>=1000&&cap>0;
  return `
- <button class="hero hy1 mrhero" data-mview="dia"><div class="k">Disponible en cuenta${k<NOWK?'':' a fin de '+MESL[mo].toLowerCase()}</div><div class="hyb ${b.est<0?'neg':''}">${sg(b.est)}</div><div class="hyx">venías con ${sg(p0)} de ${MESL[(mo+11)%12].toLowerCase()}${inv>=1000?` · ${sg(inv)} ${k<NOWK?'fueron':'van'} a inversión`:''}</div>
- ${savMsg(by,cap,rate,done)}</button>
+ <button class="hero hy1 mrhero" data-mview="dia">${cg?`<div class="k">${cx.p[mo]||k<NOWK?'Fue':'Va'} a Cocos en ${MESL[mo].toLowerCase()}</div><div class="hyb">${sg(ca)}${CURM!='usd'&&!HIDE&&mepMes(yr,mo)?`<u>≈ US$ ${nfu.format(Math.round(ca/mepMes(yr,mo)))}</u>`:''}</div><div class="hyx">disponible en cuenta a fin de mes: ${sg(b.est)}</div>`:`<div class="k">Disponible en cuenta${k<NOWK?'':' a fin de '+MESL[mo].toLowerCase()}</div><div class="hyb ${b.est<0?'neg':''}">${sg(b.est)}</div><div class="hyx">venías con ${sg(p0)} de ${MESL[(mo+11)%12].toLowerCase()}${inv>=1000?` · ${sg(inv)} ${k<NOWK?'fueron':'van'} a inversión`:''}</div>`}
+ ${savMsg(by,cap,rate,done,cg&&Math.abs(cap-ca)<Math.max(1000,cap*.01))}</button>
  <div class="hyg">${tile('in','Falta cobrar',pi,iD,iT,'--acc')}${tile('eg','Falta pagar',pe,eD,eT,'--acc')}</div>`}
 function evRow(e){const late=e.c=='dn'&&!e.done&&e.d<TODAY;return`<button class="evr${e.done?' done':''}${e.c=='nt'?' nt':''}${late?' late':''}"${e.go?` data-docgo="${e.go}"`:''}><i class="evd ${late?'late':e.c}"></i><span class="evt">${esc(e.t)}${e.done?` <small>${e.c=='up'?'cobrado':'pagado'}</small>`:late?' <small class="neg">vencido</small>':''}</span><b class="${e.c=='up'?'pos':late?'neg':e.c=='nt'?'mutc':''}">${e.v?(e.c=='up'?'+':e.c=='dn'?'−':'')+e.v:''}</b></button>`}
 function vMesDia(){mchDraw();const k=ymK(yr,mo),E=calEvents(k).filter(e=>!(e.done&&/^(US)?\$\s*0(,0+)?$/.test(String(e.v||'').trim()))),G={};E.forEach(e=>(G[e.d]=G[e.d]||[]).push(e));
