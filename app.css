@@ -1446,3 +1446,7 @@ body.fbh #fab{opacity:0;pointer-events:none;transform:translateY(16px)}
 .mpn.cur{border-color:var(--acc)}.mpn.on{background:var(--accb);border-color:var(--accb);color:#fff}.mpn.on b i,.mpn.on span,.mpn.on span.up,.mpn.on span.us{color:#fff}.mpn.on em{background:rgba(255,255,255,.3)}.mpn.on em i{background:#fff}.mpn:active{transform:scale(.97)}
 .mnbx{flex:1;min-width:0;display:flex;align-items:center;gap:4px;padding:8px 4px 8px 14px;border-radius:18px;background:var(--panel);border:1px solid var(--gl);box-shadow:var(--gsh)}.mnbx .mncp{background:none;box-shadow:none}.mnbx .mncp .mnb{width:40px}.mnbx button.mnt:active{opacity:.6}
 @media(max-width:400px){.mnbx .mnt small i{display:none}.mnbx{padding-left:12px}.mnbx .mncp .mnb{width:36px}}
+/* pagos de una suscripción, por resumen */
+.sph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:20px 0 8px}.sph b{font:600 17px var(--sans)}.sph span{font:500 13px var(--sans);color:var(--mut)}
+.spl{border-radius:16px;background:var(--panel2);padding:0 14px}.spr{padding:12px 0}.spr+.spr{border-top:1px solid var(--line2)}.spr small{display:block;font:500 13px var(--sans);color:var(--mut)}
+.spr>div{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font:500 15px var(--sans)}.spr>div b{font:600 15px var(--mono);font-variant-numeric:tabular-nums}.spr i{font-style:normal;font-size:13px;color:var(--mut)}.spr .no{color:var(--mut)}
