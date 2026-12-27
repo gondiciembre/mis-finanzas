@@ -937,10 +937,11 @@ function mesRes(by,dn,cap,inv,rate,done,b){const live=x=>!(x.end!=null&&mo>=x.en
  const st=cur?(left?`faltan ${left} ${left==1?'día':'días'}`:'último día'):k<NOWK?(nC>=nR&&nR?'mes cerrado ✓':'por cerrar'):'por venir',pc=nR?Math.round(nC/nR*100):0;
  const pdR=eT?eD/eT:1,sg=n=>HIDE?'•••':(n<0?'−':'')+money(Math.abs(n)),ss=n=>HIDE?'•••':(n<0?'−':'')+'$ '+short(Math.abs(n));
  const tile=(kk,l,p,d,t,c)=>`<button class="hyt mrt${p?'':' ok'}" data-mview="${kk}"><small>${l} ›</small><b class="${p?'':'pos'}">${p?ss(p):'✓'}</b><span>${t?(p?'de $ '+short(t)+' en total':(kk=='in'?'todo cobrado':'todo pagado')):'sin montos'}</span><i class="mrbb"><i style="width:${t?Math.min(100,d/t*100):0}%;background:var(${c})"></i></i></button>`;
+ /* lo que sobra cada mes (ni gastado ni invertido) se suma al anterior; lo pendiente cuenta como hecho. Lo confirmado hasta hoy está en Inicio */
+ const p0=mo?bal(mo-1).est:S.o[yr]||0;
  return `
- <button class="hero hy1 mrhero" data-mview="dia"><div class="k">Disponible en cuenta</div><div class="hyb ${b.real<0?'neg':''}">${sg(b.real)}</div>
- ${savMsg(by,cap,rate,done)}
- <div class="hyr"><span>Fin de mes ≈</span><span style="text-align:right"><b class="${b.est<0?'neg':'pos'}">${HIDE?'•••':(b.est>=0?'+':'')+ss(b.est)}</b>${(()=>{const p0=mo?bal(mo-1,yr):{est:S.o[yr]||0,real:oReal(yr)},c=Math.round(p0.est-p0.real);return Math.abs(c)>=1000?`<small style="display:block;text-align:right;opacity:.7;font-size:13px;margin-top:2px">incluye ${c>0?'+':''}${ss(c)} pendiente de ${MESL[(mo+11)%12].toLowerCase()}</small>`:''})()}</span></div></button>
+ <button class="hero hy1 mrhero" data-mview="dia"><div class="k">Disponible en cuenta${k<NOWK?'':' a fin de '+MESL[mo].toLowerCase()}</div><div class="hyb ${b.est<0?'neg':''}">${sg(b.est)}</div><div class="hyx">venías con ${sg(p0)} de ${MESL[(mo+11)%12].toLowerCase()}</div>
+ ${savMsg(by,cap,rate,done)}</button>
  <div class="hyg">${tile('in','Falta cobrar',pi,iD,iT,'--acc')}${tile('eg','Falta pagar',pe,eD,eT,'--acc')}</div>
  ${inv?`<div class="mrinv"><span>Invertido</span><b>${ss(inv)}</b></div>`:''}`}
 function evRow(e){const late=e.c=='dn'&&!e.done&&e.d<TODAY;return`<button class="evr${e.done?' done':''}${e.c=='nt'?' nt':''}${late?' late':''}"${e.go?` data-docgo="${e.go}"`:''}><i class="evd ${late?'late':e.c}"></i><span class="evt">${esc(e.t)}${e.done?` <small>${e.c=='up'?'cobrado':'pagado'}</small>`:late?' <small class="neg">vencido</small>':''}</span><b class="${e.c=='up'?'pos':late?'neg':e.c=='nt'?'mutc':''}">${e.v?(e.c=='up'?'+':e.c=='dn'?'−':'')+e.v:''}</b></button>`}
