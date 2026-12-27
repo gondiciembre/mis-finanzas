@@ -512,6 +512,7 @@ tr.ss td{font-size:13px}tr.ss.in td{color:var(--up)}tr.ss.eg td{color:var(--c2)}
 .shx{display:block;width:100%;text-align:left}
 .shx .shb{font:700 clamp(34px,9.6vw,44px)/1.05 var(--mono);letter-spacing:-.02em;margin-top:6px}
 .shx .shs{font:500 13px var(--mono);color:var(--mut);margin-top:4px}
+.shx .shf{margin-top:10px;text-align:right}
 .shg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .shg small{display:block;font:600 13px var(--sans);color:var(--mut)}.shg b{display:block;font:700 clamp(13px,4vw,17px) var(--mono);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi .v{font-size:clamp(22px,6vw,28px)}
