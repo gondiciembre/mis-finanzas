@@ -1487,3 +1487,12 @@ body.fbh #fab{opacity:0;pointer-events:none;transform:translateY(16px)}
 .bigt .gmv .yvs em,.bigt .yvs em{font-size:9px}
 .bigt .mrmo b{font-size:22px}.bigt .mrhero .hyb{white-space:normal!important;overflow:visible}.bigt header h1{letter-spacing:-.04em}
 .bigt .mnt b{font-size:22px}.bigt .grt small,.bigt .tct small{white-space:normal!important;overflow:visible}
+
+/* accesos a Gestión en Gastos › Mes › Resumen */
+.ggo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.ggo .card{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;min-height:84px;margin:0;padding:14px 6px 12px;color:var(--fg);cursor:pointer;transition:transform .15s}
+.ggo .card:active{transform:scale(.97)}
+.ggo b{font:600 15px/1.2 var(--sans);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ggo .gic{position:relative;width:40px;height:40px;border-radius:var(--r-in);background:var(--acc-s);color:var(--acc);display:flex;align-items:center;justify-content:center}
+.ggo .gic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ggo .gdt{position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:var(--dn);box-shadow:0 0 0 2px var(--panel)}

@@ -733,7 +733,7 @@ function closeSheet2(){const I=closeInfo();if(!I)return;const ok=(b,t,x)=>`<div 
  ${ok(!I.bills.length,'Facturas pagadas',I.bills.length?I.bills.length+' sin marcar':'')}
  <div class="btns">${I.rows.length?`<button data-cierrego="1">Ir a ${MESL[I.m]}</button>`:''}<button class="pr" data-cierreok="1">${I.rows.length+I.miss.length+I.bills.length?'Cerrar igual':'Cerrar el mes'}</button></div></div></div>`}
 const GSUB=['tc','fac','sue','com','dom','uva','alq','auto','fij','sus','aho','subs','con','cuo'];
-const GSUBL=[['aho','Invertido'],['fij','Fijos'],['tc','Tarjetas'],['subs','Suscripciones'],['con','En qué gastaste'],['cuo','Cuotas'],['fac','Facturas'],['sue','Recibos'],['com','Comitente'],['dom','Personal'],['uva','Crédito'],['alq','Alquiler'],['auto','Autos']];
+const GSUBL=[['aho','Invertido'],['fij','Fijos'],['tc','Tarjetas'],['subs','Suscripciones'],['con','En qué gastaste'],['cuo','Cuotas'],['fac','Facturas'],['sue','Sueldo'],['com','Comitente'],['dom','Personal'],['uva','Crédito'],['alq','Alquiler'],['auto','Autos']];
 const GBK='<button class="gbk" data-tab="gest">‹ Gestión</button>';
 const gBack=()=>tab=='subs'||tab=='con'||tab=='cuo'?`<button class="gbk" data-tab="tc">‹ Tarjetas</button>`:GBK;
 /* vencimientos sin pagar de los próximos 7 días. Entrar a Tarjetas o Facturas los da por vistos; vuelven a avisar desde el día antes hasta que se marcan como pagados */
@@ -1184,7 +1184,7 @@ function vGest(){const sm=n=>'$ '+short(n),due=gDue(),T=[];let H0='';
  /* historial de la comitente */
  try{const C=S.ccs||[],l=C[C.length-1],pr=C[C.length-2],u=z=>z&&z.tot&&z.mep?z.tot/z.mep:0,d=l&&pr&&u(pr)?(u(l)/u(pr)-1)*100:null,age=l?Math.round((new Date(TODAY)-new Date(l.d))/864e5):null;T.push({t:'com',n:'Historial de la comitente',ic:'chart',big:l?'US$ '+short(u(l)):'—',sub:l?(age>30?'último resumen hace '+age+' días':'al '+fd(l.d).slice(0,5))+(d!=null?' · '+(d>=0?'+':'−')+Math.abs(d).toFixed(1).replace('.',',')+'%':''):'cargá el resumen en PDF',dot:tcInOf('cart').length})}catch(e){}
  /* recibos de sueldo */
- try{const P=(S.pays||[]).slice().sort((a,b)=>(a.fp||'')<(b.fp||'')?-1:1),l=P[P.length-1],pr=P[P.length-2],d=l&&pr&&pr.neto?(l.neto/pr.neto-1)*100:null;T.push({t:'sue',n:'Recibos de sueldo',ic:'doc',big:l?sm(l.neto):'—',sub:l?(l.per?MESL[+l.per.slice(5,7)-1].toLowerCase():'último')+(d!=null?' · '+(d>=0?'+':'−')+Math.abs(d).toFixed(1).replace('.',',')+'% vs anterior':' · neto'):'cargá tu recibo en PDF',dot:tcInOf('sue').length})}catch(e){}
+ try{const P=(S.pays||[]).slice().sort((a,b)=>(a.fp||'')<(b.fp||'')?-1:1),l=P[P.length-1],pr=P[P.length-2],d=l&&pr&&pr.neto?(l.neto/pr.neto-1)*100:null;T.push({t:'sue',n:'Sueldo',ic:'cash',big:l?sm(l.neto):'—',sub:l?(l.per?MESL[+l.per.slice(5,7)-1].toLowerCase():'último')+(d!=null?' · '+(d>=0?'+':'−')+Math.abs(d).toFixed(1).replace('.',',')+'% vs anterior':' · neto'):'cargá tu recibo en PDF',dot:tcInOf('sue').length})}catch(e){}
  /* personal */
  try{const v=domAt(NOWK),E=domS().emps.filter(e=>domAct(e,NOWK));T.push({t:'dom',n:'Personal',ic:'user',big:v?sm(v):'—',sub:E.length?E.map(e=>e.n.split(' ')[0]).join(', ')+' · por mes':'sin personal activo'})}catch(e){}
  /* crédito */
@@ -1197,7 +1197,7 @@ function vGest(){const sm=n=>'$ '+short(n),due=gDue(),T=[];let H0='';
  try{const y=+NOWK.slice(0,4),m=+NOWK.slice(5,7)-1,A=ahoM(y,m);let ti=0;for(let i=0;i<=m;i++)ti+=ahoM(y,i).inv;T.push({t:'aho',n:'Invertido del mes',ic:'piggy',big:A.inv||A.plan?sm(A.inv):'—',sub:'en '+y+': '+sm(ti)})}catch(e){}
  try{const N=nwCalc();T.unshift({t:'p',sec:1,n:'Patrimonio',ic:'chart',big:'US$ '+short(N.net),sub:N.tl>1?'deudas '+usdS(N.tl):'activos menos deudas'})}catch(e){}
  try{const C=retC();T.splice(1,0,{t:'j',sec:1,n:'Retiro',ic:'flag',big:C.birth?'a los '+C.age:'—',sub:C.birth?'tu camino al retiro':'cargá tus supuestos'})}catch(e){}
- const IC={repeat:'<svg viewBox="0 0 24 24"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>',piggy:'<svg viewBox="0 0 24 24"><path d="M4 12a7 6 0 0 1 7-6h3a6 6 0 0 1 5 3h2v4h-2a6 6 0 0 1-2 3v3h-3v-2h-4v2H7v-3a6 6 0 0 1-3-4z"/><circle cx="15" cy="10" r=".6"/></svg>',flag:'<svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',card:EIC.card,doc:EIC.doc,user:'<svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM5 20a7 7 0 0114 0"/></svg>',home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v9H4z"/><path d="M10 20v-5h4v5"/></svg>',chart:'<svg viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4M12 16V8M17 16v-7"/></svg>',key:'<svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2"/></svg>',car:'<svg viewBox="0 0 24 24"><path d="M5 16l1.5-5h11L19 16M4 16h16v3H4zM7 19v1M17 19v1"/></svg>'};
+ const IC={cash:CASHI,repeat:'<svg viewBox="0 0 24 24"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>',piggy:'<svg viewBox="0 0 24 24"><path d="M4 12a7 6 0 0 1 7-6h3a6 6 0 0 1 5 3h2v4h-2a6 6 0 0 1-2 3v3h-3v-2h-4v2H7v-3a6 6 0 0 1-3-4z"/><circle cx="15" cy="10" r=".6"/></svg>',flag:'<svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',card:EIC.card,doc:EIC.doc,user:'<svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM5 20a7 7 0 0114 0"/></svg>',home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v9H4z"/><path d="M10 20v-5h4v5"/></svg>',chart:'<svg viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4M12 16V8M17 16v-7"/></svg>',key:'<svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2"/></svg>',car:'<svg viewBox="0 0 24 24"><path d="M5 16l1.5-5h11L19 16M4 16h16v3H4zM7 19v1M17 19v1"/></svg>'};
  /* lista agrupada: cada fila con ícono, nombre, detalle y el número clave a la derecha */
  const HLP={aho:'Cuánto invertís cada mes contra tu meta',dom:'Sueldos y aportes del personal de casa',uva:'Seguí tu hipotecario UVA y sus cuotas',alq:'Contratos, ajustes e ingresos por alquiler',auto:'Planificá cuándo cambiar el auto',fij:'Gastos fijos y cargos que se repiten en tus tarjetas',p:'Lo que tenés menos lo que debés',j:'Cuánto te falta para retirarte'};
  const GRPS=[['Tu patrimonio',['p','j']],['Este mes',['aho','tc','fac','fij','sue']],['Seguimiento',['com','uva','alq','dom','auto']]];
@@ -1211,6 +1211,9 @@ function vGest(){const sm=n=>'$ '+short(n),due=gDue(),T=[];let H0='';
 /* dólares de los resúmenes que se pagan con dólares propios: informativo, nunca entran en los totales ni en el saldo */
 function tcUsdM(y,m,row){let u=0,p=0;try{const k=ymK(y,m);tcCfg().cards.forEach(C=>{if(tcUsdIn(C)||(row&&C.row!=row))return;const R=((S.tc.res&&S.tc.res[C.id])||[]).find(r=>r.vto&&r.vto.slice(0,7)==k);if(R&&R.usd>0){u+=R.usd;p+=R.usd*(R.mep||mepE())}})}catch(e){}return{u,p}}
 const tcUsdTx=z=>HIDE?'+ US$ •••':'+ US$ '+f2u(z.u);
+const CASHI='<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v0M17.5 14.5v0"/></svg>';
+/* accesos a Gestión en el resumen del mes: solo ícono y nombre (los montos ya están arriba); el punto rojo es el mismo aviso de Gestión */
+function gGo(){const due=gDue();return`<nav class="ggo" aria-label="Ir a Gestión">${[['tc','Tarjetas',EIC.card],['fac','Facturas',EIC.doc],['sue','Sueldo',CASHI]].map(([t,n,ic])=>{const d=due.includes(t)||tcInOf(t).length;return`<button class="card" data-tab="${t}"${d?` aria-label="${n}, hay algo para revisar"`:''}><span class="gic">${ic}${d?'<i class="gdt"></i>':''}</span><b>${n}</b></button>`}).join('')}</nav>`}
 function vMes(){
  const PSI=tcInOf('sue');
  try{if(S.ipc&&S.ipc.length||ipcCfg().length)infmFetch()}catch(e){}
@@ -1231,7 +1234,7 @@ function vMes(){
    <div class="bar"><i style="width:${pct}%;background:var(--c3)"></i></div>
    <div class="s">${cap<0?'Este mes los gastos superan a los ingresos.':inv?`${invD>=inv?'Destinaste':'Vas a destinar'} ${money(inv)} a ahorro e inversión (${pc0(rate>0?inv/by.i*100:0)} del ingreso) · ${left>=0?'te quedan '+money(left):'te pasaste por '+money(-left)}`:'Todavía no cargaste ahorro ni inversión este mes.'}</div>
    <div class="s" style="opacity:.75">${by.i?pc0(rate)+' del ingreso · ':''}Ingresos ${money(by.i)}${by.u?' (sin '+money(by.u)+' de uso de ahorros)':''} − gastos ${money(by.g)}${vest?` · incluye ${money(vest)} del vesting de ${RTK()}`:''}</div></div>`}
- if(MM=='res')return h+docCard(ymK(yr,mo));
+ if(MM=='res')return h+gGo()+docCard(ymK(yr,mo));
  const all=R().map((x,i)=>[x,i]).filter(([x])=>!(x.end!=null&&mo>=x.end)&&(MM=='in')==(x.s=='in')),G={};
  all.forEach(([x,i])=>{const c=catOf(x);(G[c.id]=G[c.id]||{c,rs:[]}).rs.push([x,i])});
  const ord={i:0,u:1,g:2,a:3},L=cats(),ix=id=>{const j=L.findIndex(c=>c.id==id);return j<0?999:j};
