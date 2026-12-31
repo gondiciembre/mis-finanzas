@@ -730,7 +730,7 @@ body{font-variant-numeric:tabular-nums}
 .hyact{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 12px}.hyact .btn{justify-content:center;min-height:42px;font-size:14px}
 .btn.pr{background:var(--accb);color:#fff;border-color:transparent}
 .hydoc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:12px;border-color:color-mix(in srgb,var(--dn) 40%,var(--line))}.hydoc b{display:block;font-size:16px}.hydoc small{display:block;font-size:14px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hycz{display:flex;margin:18px auto 0}
+
 .hycl .stat{gap:10px}.btn.sq{min-width:36px;justify-content:center;padding:6px}.btn:disabled{opacity:.35}
 /* gestión: más secciones */
 .gmore{margin-top:12px;padding:4px 14px}.gmore summary{border:0}.gmore summary small{font-weight:400}.gidle .stat{gap:12px}.gidle .gic{width:30px;height:30px;flex:none}.gidle .gic svg{width:16px;height:16px}
@@ -1542,3 +1542,12 @@ body.fbh #fab{opacity:0;pointer-events:none;transform:translateY(16px)}
 
 /* pantalla que entra completa: fija */
 html.fit{overflow:hidden!important;padding-bottom:0!important}html.fit,html.fit body{touch-action:pan-x}html.fit body{min-height:0}
+/* app instalada en iPhone: si la página mide menos que la pantalla entera, iOS achica la parte visible lo que mide la barra de la hora y el menú queda elevado (WebKit 301108; 100dvh no alcanza).
+   Por eso la página siempre mide al menos la pantalla completa. En las fijas no se usa overflow:hidden: alcanza con que no sobre nada y con touch-action */
+@supports (height:100lvh){@media (display-mode:standalone),(display-mode:fullscreen){
+ html{min-height:calc(100lvh/var(--zm,1))}body{min-height:calc(100lvh/var(--zm,1) + 1px)}
+ html.fit{overflow-y:visible!important;overflow-x:clip!important}html.fit body{min-height:calc(100lvh/var(--zm,1))}
+}}
+
+/* personalizar: en el encabezado, solo en Inicio */
+body:not([data-view="h"]) #hcfg{display:none}
