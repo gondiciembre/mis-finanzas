@@ -1542,6 +1542,12 @@ body.fbh #fab{opacity:0;pointer-events:none;transform:translateY(16px)}
 
 /* pantalla que entra completa: fija */
 html.fit{overflow:hidden!important;padding-bottom:0!important}html.fit,html.fit body{touch-action:pan-x}html.fit body{min-height:0}
+/* app instalada en iPhone: si la página mide menos que la pantalla entera, iOS achica la parte visible lo que mide la barra de la hora y el menú queda elevado (WebKit 301108; 100dvh no alcanza).
+   Por eso la página siempre mide al menos la pantalla completa. En las fijas no se usa overflow:hidden: alcanza con que no sobre nada y con touch-action */
+@supports (height:100lvh){@media (display-mode:standalone),(display-mode:fullscreen){
+ html{min-height:calc(100lvh/var(--zm,1))}body{min-height:calc(100lvh/var(--zm,1) + 1px)}
+ html.fit{overflow-y:visible!important;overflow-x:clip!important}html.fit body{min-height:calc(100lvh/var(--zm,1))}
+}}
 
 /* personalizar: en el encabezado, solo en Inicio */
 body:not([data-view="h"]) #hcfg{display:none}
