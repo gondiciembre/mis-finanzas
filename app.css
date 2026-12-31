@@ -1496,3 +1496,5 @@ body.fbh #fab{opacity:0;pointer-events:none;transform:translateY(16px)}
 .ggo .gic{position:relative;width:40px;height:40px;border-radius:var(--r-in);background:var(--acc-s);color:var(--acc);display:flex;align-items:center;justify-content:center}
 .ggo .gic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ggo .gdt{position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:var(--dn);box-shadow:0 0 0 2px var(--panel)}
+
+.conu{font:600 18px/1 var(--sans);letter-spacing:0;color:var(--mut)}
