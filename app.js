@@ -1517,10 +1517,10 @@ function meta(h){const t=String(h.t),k=h.k;
  const on=Object.keys(ONSC).find(z=>new RegExp('^('+ONSC[z]+')').test(t));if(k!='bono'&&on)return['rf',on,'Argentina'];
  if(/^(A[A-Z]|GD)\d{2}$|^T[A-Z]+\d/.test(t))return['rf','Soberano','Argentina'];
  return['rf','Otros','Argentina']}
-/* grupos de Cartera › Tenencias: los mismos que muestra Cocos, para comparar uno a uno (las notas estructuradas van en Letras, el fondo en dólares en Acciones y los ETF de cripto en Cedears) */
+/* grupos de Cartera › Tenencias: los mismos que muestra Cocos, para comparar uno a uno (las notas estructuradas van en Letras, el fondo cerrado de Allaria en Acciones y los ETF de cripto en Cedears) */
 const BK={ced:['Cedears','var(--rv)','up'],on:['ONs','var(--rf)','brief'],let:['Letras','var(--es)','spark'],bono:['Bonos','var(--c3)','bld'],etf:['ETF','var(--c6)','pie'],fci:['Fondos','var(--c9)','pig'],acc:['Acciones','var(--c5)','up'],cash:['Efectivo','var(--lq)','card']};
 const ETFS='SPY QQQ DIA IWM EEM EWZ EFA VEA IVV IVW IVE ACWI XLE XLF XLK XLV XLU XLI XLP XLY XLB XLC XLRE SMH SOXX ARKK GLD SLV GDX USO URA FXI MCHI INDA EWJ IEUR ILF VIG SH PSQ TQQQ SPXL ITA IBB CIBR COPX'.split(' ');
-const bkOf=x=>{if(x.cash)return'cash';const t=String(x.h.t),k=x.h.k;return k=='est'||/^LETRA|^LECAP/i.test(x.h.n||'')||/^S\d{2}[A-Z]\d$/.test(t)?'let':k=='fci'?/USD$/.test(t)?'acc':'fci':k=='ced'?ETFS.includes(t)?'etf':'ced':k=='bono'?'bono':'on'};
+const bkOf=x=>{if(x.cash)return'cash';const t=String(x.h.t),k=x.h.k;return k=='est'||/^LETRA|^LECAP/i.test(x.h.n||'')||/^S\d{2}[A-Z]\d$/.test(t)?'let':k=='fci'?/^ALL[A-Z]{2}$/.test(t)?'acc':'fci':k=='ced'?ETFS.includes(t)?'etf':'ced':k=='bono'?'bono':'on'};
 const CRYPTO={IBIT:1,ETHA:1,BITO:1,FBTC:1,ARKB:1,GBTC:1,BTC:1,ETH:1};
 const ARS_ASSET={COCORMA:1};
 const DTK={BPOB8:'BPB8D',GOOGL:'GOGLD',PETR:'PETRD'};
