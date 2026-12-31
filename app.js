@@ -2757,7 +2757,7 @@ function vHoy(){iolPoll(false);if(!LD)loanFetch(false);const N=nwCalc();nwRecord
   const so=S5.filter(x=>x[2]).map(x=>M.bal*x[1]/x[2]).sort((a,b)=>a-b),pc=so.filter(v=>v<=cur).length/so.length*100,lv=pc<=33?['up','Conviene']:pc>=67?['dn','No conviene']:['nt','Neutro'];
   BK.uva=`<button class="hyc hyuva" data-nwgo="uva"><span class="hydot ${lv[0]}"></span><div style="flex:1;min-width:0"><small>¿Cancelar el hipotecario?</small><b>${lv[1]}</b><span class="mutc">${HIDE?'':usd(cur)+' al MEP · '}más caro que el ${Math.round(pc)}% de los días</span></div><div class="hyg3"><i style="left:${Math.min(96,Math.max(4,pc))}%"></i></div></button>`}}catch(e){}
  BK.act=hoyAct();BK.docs=hoyDocs();try{BK.pat=patChart()}catch(e){}
- return h+hoyOrd().filter(x=>!x.off&&BK[x.k]).map(x=>BK[x.k]).join('')+expCard()+`<button class="btn hycz" data-hoycfg="1">Personalizar Inicio</button>`}
+ return h+hoyOrd().filter(x=>!x.off&&BK[x.k]).map(x=>BK[x.k]).join('')+expCard()}
 
 /* ---------- camino al retiro ---------- */
 /* v:2 = supuestos nuevos. Lo guardado antes de esa versión conserva edad, rendimiento, fechas y bienes, y toma lo demás del cálculo automático.
