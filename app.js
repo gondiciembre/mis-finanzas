@@ -1056,7 +1056,7 @@ function hDetail(i){const h=S.inv.pos[i];if(!h)return;let P=null;try{P=port()}ca
  const fl=(()=>{try{return flows(TODAY).filter(f=>f.t==dtk(h)||f.t==h.t).slice(0,4)}catch(e){return[]}})(),mv=((S.inv.mlog)||[]).filter(z=>ccKey(z.t)==ccKey(h.t)).slice(-6).reverse();
  const val=x.v!=null?x.v:(e.pu!=null?h.q*e.pu/(h.per||1):null),f2=n=>n.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
  mfn=null;$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet hdet" role="dialog" aria-modal="true"><div class="shhd">${logoHTML(x.t?x:{t:h.t})}<div><h2>${esc(h.t)}</h2><div class="m" style="margin:0">${esc(h.n||'')}</div></div></div>
- <div class="shbig"><small>Precio${h.per>1?' cada 100 VN':''} · ${e.live?pxStamp():e.man?'cargado a mano':'último conocido'}</small><b>${e.pu!=null?'US$ '+f2(e.pu):'—'}</b><span class="${x.ch==null?'mutc':sgn(x.ch)}">${x.ch!=null?(x.ch>=0?'+':'−')+String(Math.abs(x.ch).toFixed(2)).replace('.',',')+'% hoy':'sin variación del día'}</span></div>
+ <div class="shbig"><small>Precio${h.per>1?' cada 100 VN':''} · ${e.fd?(e.live?'BYMA · ':'cuotaparte del ')+fd(e.fd).slice(0,5):e.live?pxStamp():e.man?'cargado a mano':'último conocido'}</small><b>${e.pu!=null?'US$ '+f2(e.pu):'—'}</b><span class="${x.ch==null?'mutc':sgn(x.ch)}">${x.ch!=null?(x.ch>=0?'+':'−')+String(Math.abs(x.ch).toFixed(2)).replace('.',',')+'% hoy':'sin variación del día'}</span></div>
  ${sp&&sp.length>2?`<div class="hdsp">${spark(sp,320,56,sp[sp.length-1]>=sp[0]?'var(--up)':'var(--dn)')}<small class="mutc">${PXH[h.t]&&PXH[h.t].length>2?'desde '+fd(PXH[h.t][0][0]).slice(0,5)+' · se completa cada día que abrís la app':'últimas semanas'}</small></div>`:''}
  <div class="hdg"><div><small>Cantidad</small><b>${h.q.toLocaleString('es-AR')}</b></div><div><small>Valor</small><b>${val!=null?usd(val):'—'}</b><span>${val!=null?money(val*m):''}</span></div>
  <div><small>Precio promedio</small><b>${c?'US$ '+f2(c.avg*(h.per||1)):'—'}</b><span>${c?(c.full?'de todo lo que tenés':'de una parte'):'se completa con tus compras'}</span></div>
@@ -1541,12 +1541,25 @@ const newer=mt=>!!(!Q||!Q.ts||(mt&&mt>Q.ts));
 const mepE=()=>{const I=S&&S.inv;if(!I)return Q&&Q.mep||1700;return Q&&Q.mep&&!newer(I.mt)?Q.mep:I.mep};
 function pq(h){const m=mepE();
  if(h.pu!=null&&h.mt&&(!Q||!Q.ts||h.mt>Q.ts))return{pu:h.pu,c:null,live:0,man:1};
+ {const f=fdPx(h);if(f)return{pu:f.usd?f.p:f.p/m,c:f.ch,live:f.live,fd:f.d}}
  let r=h.k=='est'||h.k=='fci'?null:qU(dtk(h));if(r)return{pu:r[0],c:r[1],live:1};
  r=qA(h.t);if(r&&!(Q&&!Q.v))return{pu:r[0]/m,c:r[1],live:1};
  /* sin cotización en vivo (fondos, notas, especies sin mercado): el precio que cargaste a mano queda fijo */
  if(h.pu!=null)return{pu:h.pu,c:null,live:0,man:1};
  if(h.p!=null)return{pu:h.p/m,c:h.p&&h.pp?(h.p/h.pp-1)*100:null,live:0};
  return{pu:null,c:null,live:0}}
+/* fondos: los cerrados que cotizan (ALLLF) con el precio de BYMA; los de Cocos con la cuotaparte diaria (argentinadatos), si no es más vieja que el último resumen. Un precio cargado a mano manda */
+const FDN={COCORMA:['rentaMixta','Cocos Rendimiento - Clase A',0],COCOAUSD:['rentaFija','Cocos Ahorro Dólares - Clase A',1]},isAll=t=>/^ALL[A-Z]{2}$/.test(t);
+let FDX={at:0,fat:0,q:{},f:{}},fdRun=false;try{FDX=JSON.parse(localStorage.getItem('fin-fdx')||'null')||FDX}catch(e){}
+function fdPx(h){if(h.k!='fci'||(h.pu!=null&&h.pusrc!='resumen'))return null;const t=String(h.t),o=(S&&S.inv&&S.inv.asof)||'',q=isAll(t)&&FDX.q[t],f=FDN[t]&&FDX.f[t];
+ if(q&&q.d>=o)return{p:q.c,ch:q.ch,live:1,d:q.d};
+ if(f&&f.d>=o)return{p:f.v/1000*(h.per||1),usd:FDN[t][2],ch:null,live:0,d:f.d};return null}
+async function fdFetch(force){const P=(S&&S.inv&&S.inv.pos)||[],al=P.filter(h=>h.k=='fci'&&isAll(h.t)).map(h=>h.t),fc=P.filter(h=>h.k=='fci'&&FDN[h.t]).map(h=>h.t),now=Date.now();if(fdRun||!(al.length||fc.length))return false;
+ const dq=al.length&&(force||now-FDX.at>(byOpen()?55e3:30*6e4)),df=fc.length&&(now-FDX.fat>3*36e5||fc.some(t=>!FDX.f[t]));if(!dq&&!df)return false;fdRun=true;const o0=JSON.stringify([FDX.q,FDX.f]);
+ await Promise.all([dq?(async()=>{try{const r=await fetch('https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/general-equity',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"excludeZeroPxAndQty":false,"T1":true,"T0":false}'});if(!r.ok)return;const j=await r.json(),L=Array.isArray(j)?j:j.data||[];
+   al.forEach(t=>{const x=L.find(z=>z.symbol==t);if(!x)return;const pv=+x.previousClosingPrice||0,tr=+x.trade||0,c=tr||+x.closingPrice||pv;if(c>0)FDX.q[t]={c,ch:tr&&pv?(tr/pv-1)*100:null,d:TODAY}});FDX.at=now}catch(e){}})():0,
+  ...(df?[...new Set(fc.map(t=>FDN[t][0]))].map(async k=>{try{const r=await fetch('https://api.argentinadatos.com/v1/finanzas/fci/'+k+'/ultimo');if(!r.ok)return;const L=await r.json();fc.filter(t=>FDN[t][0]==k).forEach(t=>{const x=L.find(z=>z.fondo==FDN[t][1]);if(x&&x.vcp>0&&x.fecha)FDX.f[t]={v:x.vcp,d:x.fecha}});FDX.fat=now}catch(e){}}):[])]);
+ fdRun=false;try{localStorage.setItem('fin-fdx',JSON.stringify(FDX))}catch(e){}return JSON.stringify([FDX.q,FDX.f])!=o0}
 const valU=h=>{const p=pq(h).pu;return p==null?0:h.q*p/h.per};
 const val=h=>valU(h)*mepE();
 const rsuPx=()=>{const R=S.inv.rsu,s=RTK()&&qS(RTK());return s&&!(R.mt&&R.mt>Q.ts)?s[0]:R.px};
@@ -1755,6 +1768,7 @@ async function liveFetch(force){
  if(LIVE.st=='run')return;if(!force&&Date.now()-LIVE.at<45000)return;
  LIVE.st='run';stRender();
  dolFetch().then(()=>{if(S&&sec=='d')render()});
+ fdFetch(force).then(ch=>{if(ch&&S&&['i','h','a'].includes(sec)&&!$('#ov').innerHTML&&!(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))){const y=scrollY;render();scrollTo(0,y)}}).catch(()=>{});
  try{
   const [cot,cedR,onsR,sobR,usaR]=await Promise.all([J('cotizaciones'),J('cedears'),J('ons'),J('soberanos'),J('usa-stocks')]);
   const ced=cedR.data||[],ons=onsR.data||[],sob=sobR.data||[],usa=usaR.data||[];
