@@ -944,9 +944,12 @@ function fabGo(k){closeSheet();if(k=='fx')return fxEdit(null);if(k=='docup'){DOC
  if(k=='pend'){MVIEW='eg';MFIL='pend';try{localStorage.setItem('fin-mfil','pend')}catch(e){}}
  if(k=='cal')MVIEW='cal';if(k=='add')MVIEW='eg';try{localStorage.setItem('fin-mview',MVIEW)}catch(e){}
  render();scrollTo(0,0);if(k=='add')mfabSheet()}
+/* cobro del día: entrar a Cobros lo da por visto; vuelve recién el próximo día que cobres algo */
+const cashToday=()=>!!S.inv&&(flows(TODAY).some(f=>f.d==TODAY)||(S.inv.rsu?rsuFlows(TODAY).some(f=>f.d==TODAY):false));
+function cashMark(){if(S.cashSeen==TODAY||!cashToday())return;S.cashSeen=TODAY;setTimeout(save,0)}
 /* puntitos en la barra de abajo */
 function navDots(){if(!S||!SESSION)return;let g=false,i=false,dc=false;try{dc=docMonth(NOWK).some(x=>!x.ok&&!x.skip&&+TODAY.slice(8,10)>=x.day)}catch(e){}try{g=gDue().length>0||TCIN.length>0}catch(e){}
- try{if(S.inv){i=flows(TODAY).some(f=>f.d==TODAY)||(S.inv.rsu?rsuFlows(TODAY).some(f=>f.d==TODAY):false)}}catch(e){}
+ try{i=S.cashSeen!=TODAY&&cashToday()}catch(e){}
  const set=(k,on)=>{const b=document.querySelector('#nav>button[data-grp="'+k+'"]');if(b)b.classList.toggle('ndot',!!on)};set('x',g);set('g',dc);set('i',false);/* cobro del día: el punto va en el submenú Cobros, no en Cartera */document.querySelectorAll('#sub [data-sec="c"],#nav [data-nv="c|"]').forEach(b=>b.classList.toggle('dot',!!i))}
 /* ---------- Gastos · Mes: por rubro, por día o calendario ---------- */
 let MVIEW=(()=>{try{const v=localStorage.getItem('fin-mview')||'res';return v=='cat'?'res':v}catch(e){return'res'}})(),CALD=null;
@@ -4191,7 +4194,7 @@ function render(){if(YRB!=null){const t=yr,b=YRB;yr=b;YRB=null;try{render()}fina
  $('#py').disabled=!S.y[yr-1];
  const dvk=sec+'|'+tab+'|'+(typeof TCO!='undefined'?TCO:''),dK=()=>{const c={};return[...app.querySelectorAll('details')].map(d=>{const t=(d.querySelector('summary')||{}).textContent||'';c[t]=(c[t]||0)+1;return[d,t+'#'+c[t]]})},dOpen=app.dataset.dvk==dvk?dK().filter(x=>x[0].open).map(x=>x[1]):[];
  app.innerHTML=g?(tab=='gest'?vGest():GSUB.includes(tab)?gBack()+(tab=='uva'?alqSeg()+vLoan():tab=='alq'?alqSeg()+vRent():tab=='auto'?vCars():tab=='dom'?mBar()+vDom():tab=='tc'?tcSeg()+mBar()+vTc():tab=='fij'||tab=='sus'?vFix():tab=='subs'?tcSeg()+vSubs():tab=='con'?tcSeg()+vCom2():tab=='cuo'?tcSeg()+vCuo():tab=='aho'?vAho():tab=='sue'?vSue():tab=='com'?vCom():facSeg()+(FACV!='fac'?vCon():mBar()+vFac())):tab=='mes'?mNav()+(MVIEW=='dia'?vMesDia():MVIEW=='cal'?vMesCal():mviewSeg()+vMes()):tab=='anio'?yNav()+vAnio():tab=='uva'?vLoan():tab=='alq'?vRent():tab=='auto'?vCars():tab=='dom'?mBar()+vDom():tab=='tc'?mBar()+vTc():tab=='fac'?mBar()+vFac():yNav()+vAnio()):sec=='i'?vInv():sec=='a'?vAna():sec=='c'||sec=='y'?vCash():sec=='r'?vRsu():sec=='h'?vHoy():sec=='p'?gBack(TT.p[1])+vNW():sec=='j'?gBack(TT.j[1])+vRet():sec=='w'?vNews():sec=='m'?vMon():sec=='k'?vEarn():sec=='o'?vOns():sec=='d'?vDol():vEst();
- app.dataset.dvk=dvk;if(g&&(tab=='tc'||tab=='fac'))try{dueMark(tab)}catch(e){}try{navDots()}catch(e){}try{cntRun()}catch(e){}try{noteFold()}catch(e){}if(dOpen.length)dK().forEach(([d,key])=>{if(dOpen.includes(key))d.open=true});
+ app.dataset.dvk=dvk;if(g&&(tab=='tc'||tab=='fac'))try{dueMark(tab)}catch(e){}if(sec=='c'||sec=='y')try{cashMark()}catch(e){}try{navDots()}catch(e){}try{cntRun()}catch(e){}try{noteFold()}catch(e){}if(dOpen.length)dK().forEach(([d,key])=>{if(dOpen.includes(key))d.open=true});
  $('#mch').hidden=true;$('#ypr').hidden=true;
  const c=document.querySelector('#mch:not([hidden]) .chip.on')||app.querySelector('.chip.on');if(c){const pr=c.parentElement,ck=sec+tab+yr+'|'+mo+'|'+innerWidth+'|'+(pr&&pr.id);if(pr&&pr.scrollWidth>pr.clientWidth&&pr.dataset.ck!=ck){pr.dataset.ck=ck;pr.scrollLeft=c.offsetLeft-pr.offsetLeft-pr.clientWidth/2+c.offsetWidth/2}}
 }
