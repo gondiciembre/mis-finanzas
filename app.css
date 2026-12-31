@@ -714,12 +714,7 @@ html{font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
 .mcat .gsec{border-radius:0;border:0;background:none}
 .gsec .list{border-radius:0;border:0;border-top:1px solid var(--gl);background:transparent}
 /* Gestión · documentos del mes */
-.dcard{margin-top:10px}.dcbar{height:6px;border-radius:999px;background:var(--tint-2);overflow:hidden;margin-top:6px}.dcbar i{display:block;height:100%;background:var(--up);border-radius:999px;transition:width .3s}
-.dcr{display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--fg);font:inherit;cursor:pointer}
 .dcs{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:14px;color:#fff}.dcs.ok{background:var(--up)}.dcs.no{background:var(--dn)}.dcs.sk{background:var(--tint-3)}
-.dcr.miss>span>span{color:var(--dn);font-weight:600}.dcr.skip{opacity:.6}
-.dcok{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.dcp{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;font-size:14px;font-weight:600;color:var(--up);background:color-mix(in srgb,var(--up) 13%,transparent);border:1px solid color-mix(in srgb,var(--up) 35%,transparent)}.dcp.sk{color:var(--mut);background:var(--tint-2);border-color:var(--gl)}
-.dcp.no{color:var(--dn);background:var(--dn-s);border-color:color-mix(in srgb,var(--dn) 35%,transparent)}.dcp.fu{color:var(--mut);background:var(--tint-1);border-color:var(--gl)}.dcp small{font:500 14px var(--mono);opacity:.75}.dcp.fu.sk{opacity:.5;text-decoration:line-through}
 .gchip.fut:not(.on){opacity:.7}
 
 /* ---------- diseño · tanda de usabilidad ---------- */
@@ -1242,9 +1237,6 @@ body{font-variant-numeric:tabular-nums}
 .hyin .pill{flex:none}
 .hyin.flash{animation:hyflash 1.2s ease 2}
 @keyframes hyflash{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 55%,transparent)}}
-.dcmb{margin:10px 0 8px}
-.dcard .hoyt .nfi{width:24px;height:24px;margin-left:8px}.dcard .hoyt .nfi svg{width:16px;height:16px}
-.dcard .hoyt{display:flex;align-items:center;gap:8px}.dcard .hoyt .mutc{font:500 14px var(--sans)}.dcard .hoyt .pill{margin-left:auto}.dcard .dcbar{margin-top:10px}.dcard .dcok{margin-top:12px}.dcard .dcp{min-height:34px;padding:6px 12px}
 /* Inicio · Este mes: lo que falta por categoría */
 .hcat{display:flex;flex-direction:column;gap:2px;margin:12px 0 4px;padding-top:10px;border-top:1px solid var(--tint-2)}
 .hcr{display:flex;align-items:center;gap:10px;padding:6px 0;min-width:0}
@@ -1539,3 +1531,11 @@ body.fbh #fab{opacity:0;pointer-events:none;transform:translateY(16px)}
 .ggo.g5{grid-template-columns:repeat(6,minmax(0,1fr))}.ggo.g5 .card{grid-column:span 2}.ggo.g5 .card:nth-child(-n+2){grid-column:span 3}
 @media(max-height:500px) and (orientation:landscape){.gsg .ggo.g5{grid-template-columns:repeat(5,minmax(0,1fr))}.ggo.g5 .card,.ggo.g5 .card:nth-child(-n+2){grid-column:auto}}
 @media(min-width:900px) and (min-height:501px){.gsg .ggo.g5{grid-template-columns:repeat(5,minmax(0,1fr))}.ggo.g5 .card,.ggo.g5 .card:nth-child(-n+2){grid-column:auto}}
+
+/* documentos del mes: una fila con un segmento por documento */
+.dcard{display:block;width:100%;margin-top:10px;padding:12px 14px;text-align:left;color:var(--fg);transition:transform .15s}.dcard:active{transform:scale(.985)}
+.dct{display:flex;align-items:center;gap:8px}.dct b{flex:1;font:600 15px/1.2 var(--sans)}.dct span{font:600 14px var(--mono);color:var(--mut)}.dct svg{flex:none;color:var(--dim);margin-right:-4px}
+.dcbar{display:flex;gap:3px;margin:9px 0 8px}.dcbar i{flex:1;height:5px;border-radius:999px;background:var(--tint-3)}.dcbar i.ok{background:var(--up)}.dcbar i.no{background:var(--dn)}
+.dcard small{display:block;font:500 14px/1.25 var(--sans);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dcard small.no,.dcr small.no{color:var(--dn)}.dcard small.ok,.dcr small.ok{color:var(--up)}
+.dcl{margin-top:4px}.dcr{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;text-align:left;color:var(--fg);border-top:1px solid var(--line)}.dcr:first-child{border-top:0}
+.dcr b{flex:1;min-width:0;font:600 16px var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dcr small{flex:none;font:500 14px var(--sans);color:var(--mut)}.dcs.fu{border:2px solid var(--tint-3)}
