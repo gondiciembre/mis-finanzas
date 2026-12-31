@@ -488,7 +488,7 @@ let MFIL=(()=>{try{return localStorage.getItem('fin-mfil')||'pend'}catch(e){retu
 /* las listas arrancan siempre contraídas: lo abierto vale solo mientras seguís en esa pantalla y ese mes */
 let GOPS=[],LCTX='';
 function gOpn(){return GOPS}
-let TCOK=0;function lstCtx(){const c=[sec,tab,MVIEW,yr,mo].join('|');if(c!=LCTX){LCTX=c;GOPS=[];AOPEN=[];if(!TCOK)TCO=null;TCOK=0}}
+let TCOK=0;function lstCtx(){const c=[sec,tab,MVIEW,yr,mo].join('|');if(c!=LCTX){LCTX=c;FACV='fac';GOPS=[];AOPEN=[];if(!TCOK)TCO=null;TCOK=0}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lst]');if(!b||!S)return;e.stopPropagation();const k=b.dataset.lst;haptic();GOPS=GOPS.includes(k)?GOPS.filter(z=>z!=k):[...GOPS,k];const y=scrollY;render();scrollTo(0,y)});
 const gOk=id=>id+'@'+ymK(yr,mo);
 function gOpnSet(a){GOPS=a}
@@ -3000,9 +3000,10 @@ function domSave(i){const D=domS(),v=id=>$('#'+id).value,n=v('dm0').trim(),from=
 /* ---------- tarjetas: resúmenes en PDF leídos en el dispositivo; el total va a Gastos y los meses siguientes se proyectan ---------- */
 let PDFJS=null;
 function pdfLib(){if(PDFJS)return PDFJS;PDFJS=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.integrity='sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e';s.crossOrigin='anonymous';s.onload=()=>{try{window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';ok(window.pdfjsLib)}catch(e){ko(e)}};s.onerror=()=>{PDFJS=null;ko(new Error('No pude cargar el lector de PDF (¿sin conexión?)'))};document.head.appendChild(s)});return PDFJS}
-async function pdfLines(buf){const lib=await pdfLib(),doc=await lib.getDocument({data:new Uint8Array(buf)}).promise,out=[];
+/* out.pos: cada texto con su página y posición, para leer los gráficos */
+async function pdfLines(buf){const lib=await pdfLib(),doc=await lib.getDocument({data:new Uint8Array(buf)}).promise,out=[];out.pos=[];
  for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p),tc=await pg.getTextContent(),rows=[];
-  tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const x=it.transform[4],y=it.transform[5];let r=rows.find(r=>Math.abs(r.y-y)<2.5);if(!r){r={y,it:[]};rows.push(r)}r.it.push({x,s:it.str,w:it.width})});
+  tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const x=it.transform[4],y=it.transform[5];out.pos.push({p,x:x+it.width/2,y,s:it.str.trim()});let r=rows.find(r=>Math.abs(r.y-y)<2.5);if(!r){r={y,it:[]};rows.push(r)}r.it.push({x,s:it.str,w:it.width})});
   rows.sort((a,b)=>b.y-a.y).forEach(r=>{r.it.sort((a,b)=>a.x-b.x);let s='',end=null;r.it.forEach(i=>{if(end!=null)s+=(i.x-end>12?'  ':(i.x-end>1?' ':''));s+=i.s;end=i.x+i.w});out.push(s.replace(/\s+$/,''))})}
  return out}
 /* lectura de resúmenes de tarjeta: recibe las líneas de texto del PDF y devuelve totales, fechas, cuotas y consumos */
@@ -3114,6 +3115,12 @@ function tcSave(){const R=tcRead();if(!R)return toast('Faltan el vencimiento o e
  {const C=T.cards.find(c=>c.id==id);if(C&&L[L.length-1]===R)relMan(C.row,R.vto.slice(0,7),{run:1})}
  TCPEND=null;loanAuto();save();closeSheet();sec='g';tab=docBk('tc',inb);TCO=id;TCOK=1;if(tab=='mes'){yr=+R.vto.slice(0,4);mo=+R.vto.slice(5,7)-1}render();setTimeout(tcArch,2500);if(inb)tcInDel(inb).then(()=>{if(TCIN.length)toast('Guardado. '+(TCIN.length==1?'Queda 1 resumen':'Quedan '+TCIN.length+' resúmenes')+' por cargar');else toast('Resumen guardado: Gastos actualizado')});else toast('Resumen guardado: Gastos actualizado')}
 /* ---------- resúmenes recibidos desde Compartir (Atajo del iPhone) ---------- */
+/* historial de consumo impreso en la factura. Luz: kWh por día de los últimos meses, con cada valor arriba de su mes; gas: m³ por bimestre */
+function histLuz(P){if(!P)return[];const lb=P.filter(z=>/^\d{2}\/(0[1-9]|1[0-2])$/.test(z.s)),rows=[];lb.forEach(z=>{const r=rows.find(r=>r[0].p==z.p&&Math.abs(r[0].y-z.y)<2.5);r?r.push(z):rows.push([z])});
+ const R=rows.sort((a,b)=>b.length-a.length)[0];if(!R||R.length<3)return[];R.sort((a,b)=>a.x-b.x);const w=(R[1].x-R[0].x)/2,V=P.filter(z=>z.p==R[0].p&&/^\d{1,3},\d{2}$/.test(z.s)&&z.y>R[0].y&&z.y-R[0].y<140),out=[];
+ for(const l of R){const k='20'+l.s.slice(0,2)+'-'+l.s.slice(3),pr=out[out.length-1];if(pr&&k<=pr[0])break;/* la última columna es del año anterior */const v=V.filter(z=>Math.abs(z.x-l.x)<w).sort((a,b)=>Math.abs(a.x-l.x)-Math.abs(b.x-l.x))[0];if(!v)return[];out.push([k,+v.s.replace(',','.')])}
+ return out}
+function histGas(T){const i=T.search(/Gr[aá]fico de consumo en m/i);if(i<0)return[];const re=/\b(\d{2})\/(0[1-6])\s+\S*@@\S*\s+([\d.]+,\d{2})/g,out=[];let m;while((m=re.exec(T.slice(i))))out.push(['20'+m[1]+'-'+m[2],+m[3].replace(/\./g,'').replace(',','.')]);return out}
 /* ---------- Gestión · Facturas › Consumo: luz y gas según cada factura ---------- */
 let FACV='fac';
 const facSeg=()=>`<div class="seg mvw">${[['fac','Facturas'],['luz','Luz'],['gas','Gas']].map(([k,l])=>`<button class="${FACV==k?'on':''}" data-facv="${k}">${l}</button>`).join('')}</div>`;
@@ -3121,13 +3128,14 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 /* gas: el medidor se lee cada dos meses. El bimestre 05 va de la lectura de agosto a la de octubre: agosto y septiembre */
 const gasMs=k=>{const b=+k.slice(5,7),m=(b*2-3+12)%12;return[m,(m+1)%12]};
 /* cada período: k, v (consumo del mes), d (por día, solo luz), ap (aproximado: sale del gráfico de la factura, no de una factura cargada), a (total), id */
-function conSer(u){const M=new Map(),L=billS().list.filter(b=>b.prov==(u=='luz'?'edenor':'naturgy')).slice().sort((a,b)=>(a.v1||'')<(b.v1||'')?-1:1),nm=x=>+x.replace(/\./g,'').replace(',','.');
+function conSer(u){let miss=null;const M=new Map(),L=billS().list.filter(b=>b.prov==(u=='luz'?'edenor':'naturgy')).slice().sort((a,b)=>(a.v1||'')<(b.v1||'')?-1:1),nm=x=>+x.replace(/\./g,'').replace(',','.');
  L.forEach(b=>(b.hist||[]).forEach(([k,v])=>M.set(k,u=='luz'?{k,v:v*30,d:v,ap:1}:{k,v:v/2,ap:1})));
- L.forEach(b=>{const pl=b.pl||'';if(u=='luz'){const m=/(\d{2})\/(\d{2}) al (\d{2})\/(\d{2}) · ([\d.]+) kWh/.exec(pl);if(!m||!b.v1)return;const y=+b.v1.slice(0,4)-(m[4]>b.v1.slice(5,7)?1:0),k=y+'-'+m[4],z=Date.UTC(y,m[4]-1,m[3])-Date.UTC(y-(m[2]>m[4]?1:0),m[2]-1,m[1]),n=Math.round(z/864e5),v=nm(m[5]);M.set(k,{k,v,d:v/n,n,a:billPay(b).a,b})}
-  else{const m=/Bimestre (\d{2})\/(\d{4})/.exec(pl),q=/([\d.,]+) m³/.exec(pl);if(!m||!q)return;const k=m[2]+'-'+m[1];M.set(k,{k,v:nm(q[1]),a:billPay(b).a,b})}});
- return[...M.values()].sort((a,b)=>a.k<b.k?-1:1)}
-function vCon(){const luz=FACV=='luz',D=conSer(FACV).slice(luz?-12:-7),U=luz?'kWh':'m³',l=D[D.length-1],ms=(k,f)=>luz?(f?MESL:MES)[+k.slice(5,7)-1].toLowerCase():gasMs(k).map(i=>(f?MESL:MES)[i].toLowerCase()).join(f?' y ':'-');
+ L.forEach(b=>{const pl=b.pl||'';if(u=='luz'){const m=/(\d{2})\/(\d{2}) al (\d{2})\/(\d{2}) · ([\d.]+) kWh/.exec(pl);if(!m||!b.v1)return;const y=+b.v1.slice(0,4)-(m[4]>b.v1.slice(5,7)?1:0),k=b.hist&&b.hist.length?b.hist[b.hist.length-1][0]:y+'-'+m[4],z=Date.UTC(y,m[4]-1,m[3])-Date.UTC(y-(m[2]>m[4]?1:0),m[2]-1,m[1]),n=Math.round(z/864e5),v=nm(m[5]);M.set(k,{k,v,d:v/n,n,a:billPay(b).a,b})}
+  else{const m=/Bimestre (\d{2})\/(\d{4})/.exec(pl),q=/([\d.,]+) m³/.exec(pl);if(!m||!q)return;const k=m[2]+'-'+m[1],h=M.get(k);/* sin el gráfico no se puede confirmar el bimestre: falta volver a subirla */if(!h){miss=k;return}M.set(k,{k,v:h.v,a:billPay(b).a,b})}});
+ const D=[...M.values()].sort((a,b)=>a.k<b.k?-1:1);D.miss=miss&&!M.has(miss)?miss:null;return D}
+function vCon(){const luz=FACV=='luz',D0=conSer(FACV),D=D0.slice(luz?-12:-7),U=luz?'kWh':'m³',l=D[D.length-1],ms=(k,f)=>luz?(f?MESL:MES)[+k.slice(5,7)-1].toLowerCase():gasMs(k).map(i=>(f?MESL:MES)[i].toLowerCase()).join(f?' y ':'-');
  let h='';
+ if(D0.miss)h+=`<button class="card tcinb" data-blup="1"><span><b>Falta el gas de ${ms(D0.miss,1)}</b><small>Volvé a subir esa factura para leer el consumo</small></span><span class="pill up">Subir</span></button>`;
  if(!l)return h+`<div class="card">${emptyS(EIC.doc,'Todavía no hay consumo de '+FACV,'Aparece cuando subís la factura.','<button class="btn pr" data-blup="1">Subir factura</button>')}</div>`;
  /* contra el mismo período del año anterior si está; si no, contra el anterior */
  const ya=D.find(x=>x.k==(+l.k.slice(0,4)-1)+l.k.slice(4)),pv=D[D.length-2],q=ya||pv,w=x=>luz?x.d:x.v,rt=q&&w(q)?w(l)/w(q):null,pc=rt!=null?Math.round(Math.abs(rt-1)*100):0,
@@ -3164,10 +3172,11 @@ function billParse(L,pv){const T=L.join('\n'),num=x=>x?+x.replace(/\./g,'').repl
   const pc=/Per[ií]odo de consumo:\s*(\d{2})\/(\d{2})\/\d{4}\s+AL\s+(\d{2})\/(\d{2})\/\d{4}/i.exec(T),kw=/Total Consumo\s+([\d.]+)\s*kWh/i.exec(T);
   B.pl=(pc?`Consumo ${pc[1]}/${pc[2]} al ${pc[3]}/${pc[4]}`:'')+(kw?(pc?' · ':'')+kw[1]+' kWh':'');
   [['Energía',/^Conceptos El[eé]ctricos\s+\$\s*(-?[\d.]+,\d{2})/m],['Impuestos y contribuciones',/^Impuestos y Contribuciones(?:\s*\(\d\))?\s+\$\s*(-?[\d.]+,\d{2})/m],['Ajustes',/^Ajustes y otros conceptos\s+\$\s*(-?[\d.]+,\d{2})/m]].forEach(([n,re])=>{const m=re.exec(T);if(m&&num(m[1]))B.parts.push([n,num(m[1])])});
+  const hs=histLuz(L.pos);if(hs.length)B.hist=hs;
   const sa=/^Saldo anterior\s+\$\s*(-?[\d.]+,\d{2})/m.exec(T);B.deuda=sa?num(sa[1]):0;return B}
  if(pv=='naturgy'){const v=/Vencimiento\s+(\d{2})\/(\d{2})\/(\d{2})\b/.exec(T),t=/TOTAL A PAGAR\s+\$\s*([\d.]+,\d{2})/i.exec(T),nr=/\b(\d{9})\s+\d{2}\/\d{2}\/\d{2}\s+(\d{2})\/(\d{2})-\d+\s+Mensual\s+\S+\s+(\d)\/(\d)/.exec(T);
   if(v){B.v1=`20${v[3]}-${v[2]}-${v[1]}`}if(t)B.a1=num(t[1]);if(nr){B.per='N'+nr[1];B.pl=`Bimestre ${nr[3]}/20${nr[2]} · cuota ${nr[4]}/${nr[5]}`}else if(B.v1)B.per='V'+B.v1;
-  const m3=/\(\s*([\d.]+,\d{2})\s*m3/.exec(T);if(m3)B.pl=(B.pl?B.pl+' · ':'')+m3[1]+' m³';
+  const hs=histGas(T);if(hs.length)B.hist=hs;const m3=/Consumo a facturar\s*\*?\s+([\d.]+,\d{2})/i.exec(T)||/\(\s*([\d.]+,\d{2})\s*m3/.exec(T);if(m3)B.pl=(B.pl?B.pl+' · ':'')+m3[1]+' m³';
   [['GAS',/^GAS\s+\$\s*([\d.]+,\d{2})/m],['Impuestos y tasas',/^IMPUESTOS - TASAS - CONTRIBUCIONES\s+\$\s*([\d.]+,\d{2})/m],['Percepciones judiciales',/^PERCEPCIONES POR MANDA JUDICIAL\s+\$\s*([\d.]+,\d{2})/m],['Cargos adicionales',/^CARGOS ADICIONALES\s+\$\s*([\d.]+,\d{2})/m]].forEach(([n,re])=>{const m=re.exec(T);if(m&&num(m[1]))B.parts.push([n,num(m[1])])});
   const dv=/Total por comprobantes vencidos[^$]*\$\s*([\d.]+,\d{2})/.exec(T);B.deuda=dv?num(dv[1]):0;return B}
  if(pv=='arba'){const v=/(\d{2}\/\d{2}\/\d{4})\s+\$\s*([\d.]+,\d{2})/.exec(T),liq=/LIQUIDACI[OÓ]N\s+\$\s*([\d.]+,\d{2})/i.exec(T),cu=/(\d{4})-\s[^\n]*\n[^\n]*\n\s*(\d{1,2})\s+Vencer/i.exec(T),dom=/Datos del dominio\s+([A-Z0-9]{6,7})/i.exec(T),mm=/Marca y modelo:\s*\S+\s+(.+)$/im.exec(T);
@@ -3418,7 +3427,7 @@ function billSave(){const {B,inb}=BLUP||{};if(!B)return;const n=x=>retNum(x);B.v
  const ex=L.list.find(z=>z.prov==B.prov&&z.per&&z.per==B.per&&(z.who||'')==(B.who||''));B.id=ex?ex.id:'b'+Date.now().toString(36);B.at=Date.now();if(ex)L.list[L.list.indexOf(ex)]=B;else L.list.push(B);
  L.list.sort((a,b)=>(a.v1||'')<(b.v1||'')?-1:1);
  {const P=billPay(B),c=billCfg(B.prov);if(P.d)relMan(c.row,P.d.slice(0,7),{run:(S.ipc||[]).some(z=>z.n==c.row)})}
- BLUP=null;loanAuto();save();closeSheet();sec='g';tab=docBk('fac',inb);const P=billPay(B);yr=+P.d.slice(0,4);mo=+P.d.slice(5,7)-1;render();
+ BLUP=null;loanAuto();save();closeSheet();FACV='fac';sec='g';tab=docBk('fac',inb);const P=billPay(B);yr=+P.d.slice(0,4);mo=+P.d.slice(5,7)-1;render();
  if(inb)tcInDel(inb).then(()=>toast(TCIN.length?'Guardada. Quedan '+TCIN.length+' por cargar':'Factura guardada: Gastos actualizado'));else toast('Factura guardada: Gastos actualizado')}
 function vFac(){mchDraw();const L=billS().list,k=ymK(yr,mo),M=L.filter(b=>{const P=billPay(b);return P.d&&P.d.slice(0,7)==k}),tot=M.reduce((a,b)=>a+(billPay(b).a||0),0);
  const paid=b=>{const c=billCfg(b.prov),P=billPay(b),x=S.y[P.d.slice(0,4)]&&S.y[P.d.slice(0,4)].find(z=>z.n==c.row);return!!(x&&x.p[+P.d.slice(5,7)-1])};
