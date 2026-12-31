@@ -922,7 +922,7 @@ const ahGet=()=>{try{return localStorage.getItem('fin-ahide')||'off'}catch(e){re
   e.preventDefault();const el=document.elementFromPoint(t.clientX,t.clientY),g=el&&el.closest&&el.closest('[data-tip]');if(g)showTip(g,t.clientX,t.clientY)},{passive:false});
  document.addEventListener('touchend',()=>{on=false;scrub=false},{passive:true})})();
 /* ---------- Botón + global ---------- */
-function fabSheet(){mfn=null;const it=[['docup','⇪','Subir PDF','Tarjeta, factura, recibo o Cocos'],['add','＋','Gasto o ingreso','Agregar un concepto en Gastos'],['pend','✓','Marcar pagos','Lo pendiente de este mes'],['cal','▦','Calendario del mes','Vencimientos y cobros día por día'],['tk','◎','Agregar a la cartera','CEDEAR, ON, bono o fondo']];if(sec=='d')it.unshift(['fx','$','Compra o venta de dólares','Se suma sola en Gastos']);
+function fabSheet(){mfn=null;const it=[['docup','⇪','Subir PDF o Excel','Tarjeta, factura, recibo o Cocos'],['add','＋','Gasto o ingreso','Agregar un concepto en Gastos'],['pend','✓','Marcar pagos','Lo pendiente de este mes'],['cal','▦','Calendario del mes','Vencimientos y cobros día por día'],['tk','◎','Agregar a la cartera','CEDEAR, ON, bono o fondo']];if(sec=='d')it.unshift(['fx','$','Compra o venta de dólares','Se suma sola en Gastos']);
  $('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><div class="shhd">${shI('plus')}<div><h2>¿Qué querés hacer?</h2></div></div><div class="fabg">${it.map(([k,ic,t,sub])=>`<button data-fabgo="${k}"><span class="fic">${ic}</span><b>${t}</b><small>${sub}</small></button>`).join('')}</div><div class="btns"><button data-close="1">Cancelar</button></div></div></div>`}
 function fabGo(k){closeSheet();if(k=='fx')return fxEdit(null);if(k=='docup'){DOCBK=false;return docUpload()}if(k=='srch')return srchOpen();
  if(k=='tk'){sec='i';render();return openSearch()}
@@ -1069,9 +1069,9 @@ function hDetail(i){const h=S.inv.pos[i];if(!h)return;let P=null;try{P=port()}ca
 /* de dónde y de qué hora es el precio */
 function pxStamp(){return iolLive()?'IOL '+hhmm(IOLst.at).slice(-5):LIVE.st=='ok'?'en vivo '+hhmm(LIVE.at).slice(-5):Q&&Q.ts?'precios '+hhmm(Q.ts).slice(-5):'sin precio en vivo'}
 /* ---------- Subir PDF: un solo botón, la app se da cuenta sola de qué documento es ---------- */
-function docUpload(){let f=$('#docfile');if(!f){f=document.createElement('input');f.type='file';f.id='docfile';f.accept='application/pdf,.pdf';f.hidden=true;document.body.appendChild(f);
- f.addEventListener('change',async()=>{const file=f.files&&f.files[0];f.value='';if(!file)return;toast('Leyendo el PDF…');let L=null;
-  try{L=await pdfLines(await file.arrayBuffer())}catch(e){return toast('No pude leer el PDF: '+(e.message||e))}
+function docUpload(){let f=$('#docfile');if(!f){f=document.createElement('input');f.type='file';f.id='docfile';f.accept=CCACC;f.hidden=true;document.body.appendChild(f);
+ f.addEventListener('change',async()=>{const file=f.files&&f.files[0];f.value='';if(!file)return;toast('Leyendo el archivo…');let L=null;
+  try{const buf=await file.arrayBuffer();if(await ccSheetFile(file,buf))return;L=await pdfLines(buf)}catch(e){return toast('No pude leer el PDF: '+(e.message||e))}
   try{if(payDetect(L))return payConfirm(payParse(L),null);
    if(ccDetect(L))return ccConfirm(ccParse(L),null);
    const bp=billDetect(L);if(bp){const B=billParse(L,bp);B.file=file.name;return billConfirm(B,null)}
@@ -2216,7 +2216,7 @@ function vInv(){iolPoll(false);extFetch();if(S.inv){const nz=zeroToClosed();if(n
    const tkA=esc(String(x.u||x.t).toUpperCase()+'|'+String(x.t).toUpperCase());return x.i>=0?`<button class="hr" data-hp="${x.i}" data-tk="${tkA}">${inner}</button>`:`<button class="hr" data-cash="${x.ci}" data-tk="${tkA}">${inner}</button>`}).join('')+'</div></div>'});
  h+='</div></div>';
  try{const nx=flows().filter(x=>x.ty=='r'||x.ty=='k').sort((a,b)=>a.d<b.d?-1:1)[0];if(nx){const dd=Math.round((Date.parse(nx.d)-Date.parse(TODAY))/864e5);h+=`<button class="inx" data-sec="c">Próximo cobro: <b>${esc(nx.t)}</b> ${dd==0?'hoy':dd==1?'mañana':'el '+fd(nx.d).slice(0,5)} · <span class="pos">+${usd(nx.x)}</span> ›</button>`}}catch(e){}
- h+=I.asof?`<div class="m" style="text-align:center;margin-top:10px">Cantidades al ${fd(I.asof)} · para actualizarlas, + › Subir PDF</div>`:'';
+ h+=I.asof?`<div class="m" style="text-align:center;margin-top:10px">Cantidades al ${fd(I.asof)} · para actualizarlas, + › Subir PDF o Excel</div>`:'';
  h+=closedList();
  return h+`<div class="note">Precios en D (dólar MEP) directos de BYMA vía ${esc(Q&&Q.src||'rendimientos.co')}; los bonos y ONs cotizan cada 100 VN. Se actualizan al abrir la app y cada minuto mientras está abierta. Fuera de la rueda de EE.UU., los CEDEAR muestran el pre-market (☀ PRE) o el after-market (☾ AFTER) de la acción en Wall Street contra su último cierre: anticipa cómo puede abrir el CEDEAR. Sin cotización en D (algunos bonos, FCI, notas): pesos ÷ MEP o último resumen de Cocos. ${np.length?np.length+' sin precio no suman al total. ':''}${cost?'Resultado contra lo invertido ('+money(cost)+'), tocalo para cambiarlo.':''} Tocá una tenencia para cambiar la cantidad, registrar una compra o venta, o cerrarla: las cerradas quedan en el historial.</div>`}
 
@@ -3297,22 +3297,52 @@ function ccParse(L){let st=-1,date=null;L.forEach((l,i)=>{const m=/POSICION AL C
   if(!l||/^(INSTRUMENTO|RESUMEN DE CUENTA|Datos del cliente|CUIT|Nro de comitente|Desde |Fecha reporte|Cocos Capital|Le informamos|\*)/i.test(l))continue;
   const sm=/^Saldo\s+(ARS|USD CABLE|USD MEP)\s+([\d.]+,\d+)/i.exec(l);if(sm){R.cash.push({fx:/CABLE/i.test(sm[1])?'cable':/MEP/i.test(sm[1])?'mep':'ars',u:ccN(sm[2])});continue}
   let m=rx.exec(l),nopx=false;if(!m){m=rxS.exec(l);nopx=!!m}if(!m)continue;
-  let name=m[1].trim();const nx=(L[i+1]||'').trim();if(nx&&!rx.test(nx)&&!rxS.test(nx)&&!/^Saldo|^Total|^Cocos|^Le informamos|^\*/i.test(nx)&&/\(|[A-Z]/.test(nx)&&!/^\d/.test(nx)){name+=' '+nx;i++}
-  const tk=(name.match(/\(([^()]*)\)\s*$/)||[])[1]||'',nm=name.replace(/\s*\([^()]*\)\s*(\([^()]*\))?\s*$/,'').replace(/\s*\([^()]*\)\s*$/,'').trim();
+  let name=m[1].trim();/* el nombre puede seguir en varios renglones: se suman hasta llegar al ticker entre paréntesis, que siempre va al final */
+  for(let j=0;j<4&&!(j&&/\([^()]*\)$/.test(name));j++){const nx=(L[i+1]||'').trim();if(!nx||rx.test(nx)||rxS.test(nx)||/^Saldo|^Total|^Cocos|^Le informamos|^\*/i.test(nx)||!/\(|[A-Z]/.test(nx)||(!j&&/^\d/.test(nx)))break;name+=' '+nx;i++}
+  const {tk,nm}=ccName(name);
   const q=ccN(m[2]),px=nopx?null:ccN(m[4]),totM=nopx?null:ccN(m[5]),tot=nopx?null:ccN(m[6]),cur=nopx?null:m[3].toUpperCase();
   /* la lámina sale del total en la moneda del precio (en los fondos en dólares el total en ARS está pasado al MEP) */
   const base=/^USD/.test(cur||'')?totM:tot;
-  R.rows.push({tk:tk.trim(),nm,q,px,tot,totM,nopx,cur,per:px&&base?Math.pow(10,Math.round(Math.log10(q*px/base))):null})}
+  R.rows.push({tk:tk.trim(),nm,q,px,tot,totM,nopx,cur,per:ccPer(q,px,base)})}
  return R}
+/* "NOMBRE (TICKER)" → ticker y nombre; lámina: cuántas unidades cubre el precio (1, 100 o 1000) */
+function ccName(s){return{tk:(s.match(/\(([^()]*)\)\s*$/)||[])[1]||'',nm:s.replace(/\s*\([^()]*\)\s*(\([^()]*\))?\s*$/,'').replace(/\s*\([^()]*\)\s*$/,'').trim()}}
+const ccPer=(q,px,tot)=>q&&px&&tot?Math.pow(10,Math.round(Math.log10(q*px/tot))):null;
+/* ---------- Tenencias de Cocos en Excel (CSV separado por punto y coma): una fila por instrumento y los saldos al final ---------- */
+const ccCsvIs=t=>/^\uFEFF?"?instrumento"?;"?cantidad"?;"?precio"?;/i.test(t);
+function ccCsvParse(t,fname){const n=x=>{x=String(x||'').trim();return x?x.includes(',')?ccN(x):isFinite(+x)?+x:null:null};
+ const W=t.replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split(';').map(c=>c.trim().replace(/^"|"$/g,''))),C={};W[0].forEach((h,i)=>C[h.toLowerCase()]=i);
+ const R={date:null,rows:[],cash:[],total:0,mep:mepE(),mv:[],csv:1},cb=(Q&&Q.ccl)||(S.inv&&S.inv.cable)||R.mep,CX={ARS:['ars',1],USD:['mep',R.mep],EXT:['cable',cb]};let last='';
+ W.slice(1).forEach(c=>{const g=k=>c[C[k]],q=n(c[1]);if(CX[c[0]]&&c.length<W[0].length){if(q!=null){const [fx,m]=CX[c[0]];R.cash.push({fx,u:q});R.total+=q*m}return}
+  if(!c[0]||!(q>0))return;const {tk,nm}=ccName(c[0]),px0=n(g('precio')),nopx=g('missingprice')=='1'||!(px0>0),px=nopx?null:px0,tot=nopx?null:n(g('total')),cur=nopx?null:String(g('moneda')||'').toUpperCase(),d=g('precioasof')||'';if(d>last)last=d;
+  if(tot)R.total+=tot*(cur=='USD'?R.mep:1);
+  R.rows.push({tk:tk.trim(),nm,q,px,tot,totM:tot,nopx,cur,old:g('usedfallbackprice')=='1'?d||1:0,per:ccPer(q,px,tot)})});
+ const m=/(20\d{2})(\d{2})(\d{2})/.exec(fname||'');R.date=m?`${m[1]}-${m[2]}-${m[3]}`:/^\d{4}-\d{2}-\d{2}$/.test(last)?last:TODAY;
+ /* el archivo trae todos los saldos: el que no figura quedó en cero */
+ if(R.cash.length)((S.inv&&S.inv.cash)||[]).forEach(z=>{if(z.u&&!R.cash.some(c=>c.fx==z.fx))R.cash.push({fx:z.fx,u:0})});
+ return R}
+/* devuelve true si el archivo era el Excel de Cocos (o una planilla que no se puede leer) y ya se ocupó */
+async function ccSheetFile(file,buf){if(/\.xlsx?$/i.test(file.name)){toast('No pude leer esa planilla: subí el archivo de Cocos tal como lo bajás (.csv)');return true}
+ const u=new Uint8Array(buf);if(u[0]==0x25&&u[1]==0x50)return false;let t=new TextDecoder().decode(u);if(t.includes('\uFFFD'))t=new TextDecoder('windows-1252').decode(u);
+ if(ccCsvIs(t)){const R=ccCsvParse(t,file.name);if(R.rows.length)ccConfirm(R,null);else toast('No encontré tenencias en el archivo');return true}
+ if(/\.csv$/i.test(file.name)){toast('No reconozco esa planilla: sirve la de tenencias de Cocos');return true}return false}
+const CCACC='application/pdf,.pdf,.csv,text/csv,text/comma-separated-values,application/vnd.ms-excel';
 const ccKey=t=>String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 function ccKind(nm){return /^CEDEAR/i.test(nm)?'ced':/^FCI/i.test(nm)?'fci':/^ON\b/i.test(nm)?'on':/^(BONO|BOPREAL|LETRA|LECAP|BONTE)/i.test(nm)?'bono':'on'}
 function ccMatch(R){const P=(S.inv&&S.inv.pos)||[],used=new Set(),H=new Map();
  /* 1) por ticker; 2) sin ticker (estructurados sin precio): misma cantidad y tipo estructurado */
  R.rows.forEach((r,i)=>{const k=ccKey(r.tk);if(!k)return;const h=P.find(x=>!used.has(x)&&ccKey(x.t)==k)||P.find(x=>!used.has(x)&&ccKey(x.t).length>=4&&k.startsWith(ccKey(x.t)));if(h){used.add(h);H.set(i,h)}});
  R.rows.forEach((r,i)=>{if(ccKey(r.tk))return;const c=P.filter(x=>!used.has(x)&&x.k=='est'&&x.q==r.q);if(c.length==1){used.add(c[0]);H.set(i,c[0])}});
+ /* 3) las que un PDF anterior cargó sin ticker (X + nombre): mismo nombre; al aplicar recuperan el ticker */
+ R.rows.forEach((r,i)=>{if(H.has(i))return;const h=P.find(x=>!used.has(x)&&x.t=='X'+ccKey(r.nm).slice(0,10));if(h){used.add(h);H.set(i,h)}});
  const out=R.rows.map((r,i)=>({r,h:H.get(i)||null})),miss=P.filter(x=>!used.has(x));return{out,miss}}
-async function ccUpload(){let f=$('#ccfile');if(!f){f=document.createElement('input');f.type='file';f.id='ccfile';f.accept='application/pdf,.pdf';f.hidden=true;document.body.appendChild(f);
- f.addEventListener('change',async()=>{const file=f.files&&f.files[0];f.value='';if(!file)return;toast('Leyendo el resumen…');try{const L=await pdfLines(await file.arrayBuffer());if(!ccDetect(L))return toast('No parece un resumen de cuenta de la comitente');ccConfirm(ccParse(L),null)}catch(e){toast('No pude leer el PDF: '+(e.message||e))}})}f.click()}
+/* tenencia que quedó sin ticker: lo recupera, junto con el costo de la que se cerró por error en el mismo momento, y corrige las fotos anteriores */
+const ccLost=(r,h)=>!!(h&&r.tk&&h.t=='X'+ccKey(r.nm).slice(0,10));
+function ccRetag(r,h){const I=S.inv,old=h.t.slice(1),t=r.tk.replace(/\//g,'-'),k=(I.closed||[]).findIndex(z=>!z.real&&ccKey(z.t)==ccKey(r.tk)&&/^Ya no figura en el resumen/.test(z.nota||'')&&z.q==h.q);h.t=t;
+ if(k>=0){const z=I.closed[k].h||{};if(z.cq>0&&!(h.cq>0)){h.cq=z.cq;h.cu=z.cu}I.closed.splice(k,1)}
+ (S.ccs||[]).forEach(z=>{if(z.q&&z.q[old]!=null&&z.q[r.tk]==null){z.q[r.tk]=z.q[old];delete z.q[old]}})}
+async function ccUpload(){let f=$('#ccfile');if(!f){f=document.createElement('input');f.type='file';f.id='ccfile';f.accept=CCACC;f.hidden=true;document.body.appendChild(f);
+ f.addEventListener('change',async()=>{const file=f.files&&f.files[0];f.value='';if(!file)return;toast('Leyendo el resumen…');try{const buf=await file.arrayBuffer();if(await ccSheetFile(file,buf))return;const L=await pdfLines(buf);if(!ccDetect(L))return toast('No parece un resumen de cuenta de la comitente');ccConfirm(ccParse(L),null)}catch(e){toast('No pude leer el archivo: '+(e.message||e))}})}f.click()}
 function ccConfirm(R,inb){if(!S.inv)S.inv={pos:[],cash:[]};const M=ccMatch(R),m=mepE();CCUP={R,M,inb};mfn=null;
  const fq=q=>q.toLocaleString('es-AR',{maximumFractionDigits:2});
  M.out.forEach((o,i)=>o.i=i);const chg=M.out.filter(o=>o.h&&o.h.q!=o.r.q),nw=M.out.filter(o=>!o.h),eq=M.out.filter(o=>o.h&&o.h.q==o.r.q);
@@ -3320,15 +3350,18 @@ function ccConfirm(R,inb){if(!S.inv)S.inv={pos:[],cash:[]};const M=ccMatch(R),m=
  const grp=(t,n,cls,sub,body)=>n?`<div class="ckh"><div><b>${t} (${n})</b>${sub?`<small>${sub}</small>`:''}</div>${cls&&n>1?`<button class="btn" data-ccall="${cls}">Todas / ninguna</button>`:''}</div><div class="ckl">${body}</div>`:'';
  const ck=(cls,at,on,t,sub,val,vc)=>`<label class="opck"><input type="checkbox" class="${cls}" ${at}${on?' checked':''}><span><b>${t}</b><small>${sub}</small></span>${val?`<em class="${vc||''}">${val}</em>`:''}</label>`;
  const mvT=v=>v.ty=='buy'?(/suscrip/i.test(v.c)?'Suscripción':'Compra'):(/rescate/i.test(v.c)?'Rescate':'Venta'),px=v=>v.cur=='ARS'?'$ '+f2u(v.px):'US$ '+f2u(v.px);
+ const LST=M.out.filter(o=>ccLost(o.r,o.h)),NP=R.csv?M.out.filter(o=>o.r.nopx||o.r.old):[];
  $('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet dcsh" role="dialog" aria-modal="true" aria-label="Confirmar resumen de Cocos"><div class="shhd"><span class="shlg" style="--b:#2563eb">C</span><div><h2>Resumen de Cocos</h2><div class="m">${R.date?'al '+fd(R.date)+' · ':''}${R.rows.length} instrumentos</div></div></div>
  <div class="shbig"><small>Total de la posición</small><b>${R.total?money(R.total):'—'}</b><span>${R.total&&m?'US$ '+f2u(R.total/m)+' al MEP de hoy':''}</span></div>
- <p class="note">Lo que destildes queda como está.</p>
+ <p class="note">Lo que destildes queda como está.${R.csv?' El Excel no trae compras ni ventas: para el precio promedio, subí también el PDF.':''}</p>
+ ${grp('Recuperan su ticker',LST.length,'','Un PDF anterior las cargó sin ticker',LST.map(o=>`<div class="stat"><span>${esc(o.r.nm)}</span><b>${esc(o.r.tk)}</b></div>`).join(''))}
  ${grp('Cambian de cantidad',chg.length,'ccch','',chg.map(o=>ck('ccch',`data-i="${o.i}"`,1,esc(o.h.t),fq(o.h.q)+' → '+fq(o.r.q),(o.r.q>o.h.q?'+':'−')+fq(Math.abs(o.r.q-o.h.q)),o.r.q>o.h.q?'pos':'neg')).join(''))}
  ${grp('Nuevas en tu cartera',nw.length,'ccnw','',nw.map(o=>ck('ccnw',`data-i="${o.i}"`,1,esc(o.r.tk||o.r.nm),esc(o.r.tk?o.r.nm:'sin ticker'),fq(o.r.q))).join(''))}
  ${grp('Compras y ventas',OPS.length,'ccmv','Arman tu precio promedio y tus tenencias cerradas',OPS.map(v=>ck('ccmv',`data-n="${esc(v.n)}"`,1,mvT(v)+' · '+esc(v.tk||v.esp||''),fd(v.d).slice(0,5)+' · '+fq(v.q)+' a '+px(v),fx2(v))).join(''))}
  ${grp('Ya no figuran',M.miss.length,'','Tildalas para pasarlas a cerradas',M.miss.map((x,i)=>ck('ccrm',`data-i="${i}"`,0,esc(x.t),esc(x.n||''),fq(x.q))).join(''))}
  <h3 class="sth">Saldos que se actualizan</h3>${pvBox(R.cash.length?R.cash.map(c=>[c.fx=='ars'?'Pesos':c.fx=='mep'?'USD MEP':'USD Cable',c.fx=='ars'?money(c.u):'US$ '+f2u(c.u)]):[['El resumen no trae saldos.']])}
  <label class="opck"><input type="checkbox" id="ccpx" checked><span><b>Usar los precios del resumen</b><small>solo donde no haya precio en vivo</small></span></label>
+ ${NP.length?`<details class="cdet"><summary><span>Sin precio al día (${NP.length})</span><b></b></summary>${NP.map(o=>`<div class="stat"><span>${esc(o.h?o.h.n||o.h.t:o.r.nm)}</span><b>${o.r.nopx?'Cocos no informa':'precio del '+fd(o.r.old)}</b></div>`).join('')}<p class="note">Conservan el precio que ya tenías en la app.</p></details>`:''}
  ${INF.length?`<details class="cdet"><summary><span>Otros movimientos (${INF.length})</span><b></b></summary>${INF.map(v=>`<div class="stat"><span>${fd(v.d).slice(0,5)} · ${v.ty=='out'?'Retiro a tu banco':v.ty=='in'?'Ingreso':esc(v.c||'')+(v.tk?' '+esc(v.tk):'')}</span><b>${fx2(v)}</b></div>`).join('')}</details>`:''}
  ${eq.length?`<details class="cdet"><summary><span>Sin cambios (${eq.length})</span><b></b></summary>${eq.map(o=>`<div class="stat"><span>${esc(o.h.t)}</span><b>${fq(o.r.q)}</b></div>`).join('')}</details>`:''}
  ${docFt(inb,'ccdel','ccsave','Actualizar')}</div></div>`;
@@ -3366,27 +3399,28 @@ function ccMovApply(R,only){const I=S.inv,MV=R.mv||[];if(!MV.length)return null;
 /* costo promedio y resultado de una tenencia (solo si el costo cubre toda la cantidad) */
 function costOf(h){if(!(h.cq>0)||!(h.cu>0))return null;const avg=h.cu/h.cq,full=h.cq>=h.q*0.999,e=pq(h),v=e.pu!=null?h.q*e.pu/(h.per||1):null,c=avg*h.q;
  return{avg:avg*(h.per||1),full,cq:h.cq,res:full&&v!=null?v-c:null,pct:full&&v!=null&&c?(v/c-1)*100:null}}
-function ccSave(){const {R,M:M0,inb}=CCUP||{};if(!R)return;if(!S.inv)S.inv={pos:[],cash:[]};const I=S.inv,usePx=$('#ccpx')&&$('#ccpx').checked;
+function ccSave(){const {R,M:M0,inb}=CCUP||{};if(!R)return;if(!S.inv)S.inv={pos:[],cash:[]};const I=S.inv,mep0=R.mep||mepE(),usePx=$('#ccpx')&&$('#ccpx').checked;
  /* se vuelve a emparejar contra la cartera actual: mientras revisabas, la sincronización pudo haber recargado los datos y las tenencias viejas ya no son las que se guardan */
  const M=ccMatch(R),rm=[...document.querySelectorAll('.ccrm:checked')].map(c=>M0.miss[+c.dataset.i]).map(x=>x&&(I.pos.includes(x)?x:I.pos.find(z=>z.t==x.t))).filter(x=>x&&M.miss.includes(x));
  const pick=(cls,i)=>{const e=document.querySelector(`.${cls}[data-i="${i}"]`);return !e||e.checked};
- let nAdd=0,nChg=0;M.out.forEach(({r,h},oi)=>{if(!h&&!pick('ccnw',oi))return;if(h){if(h.q!=r.q&&pick('ccch',oi)){h.q=r.q;nChg++}/* fondos en dólares: el valor de la cuotaparte del resumen va tal cual, en US$ (no se convierte al MEP) */if(r.px&&/^USD/.test(r.cur||'')&&(h.k=='fci'||/^FCI/i.test(r.nm))){h.pu=Math.round(r.px*(h.per||1)/(r.per||1)*1e6)/1e6;h.mt=Date.now();h.pusrc='resumen';h.pud=R.date||TODAY}else if(usePx&&r.px&&(h.stale||!h.p)){h.p=r.px}if(r.px)h.pb=r.px}else{const usdF=r.px&&/^USD/.test(r.cur||'')&&/^FCI/i.test(r.nm);const t=r.tk?r.tk.replace(/\//g,'-'):'X'+ccKey(r.nm).slice(0,10);const np={t,k:ccKind(r.nm),n:r.nm,q:r.q,per:r.per||(/^(ON|BONO|BOPREAL)/i.test(r.nm)?100:1),p:usdF?null:(r.px||0),pp:usdF?null:(r.px||0)};if(usdF){np.pu=Math.round(r.px/(r.per||1)*np.per*1e6)/1e6;np.mt=Date.now();np.pusrc='resumen';np.pud=R.date||TODAY}I.pos.push(np);nAdd++}});
+ let nAdd=0,nChg=0;const nTk=[];M.out.forEach(({r,h},oi)=>{if(!h&&!pick('ccnw',oi))return;if(h){if(ccLost(r,h)){ccRetag(r,h);nTk.push(h.t)}if(h.q!=r.q&&pick('ccch',oi)){h.q=r.q;nChg++}/* fondos en dólares: el valor de la cuotaparte del resumen va tal cual, en US$ (no se convierte al MEP) */if(r.px&&/^USD/.test(r.cur||'')&&(h.k=='fci'||/^FCI/i.test(r.nm))){h.pu=Math.round(r.px*(h.per||1)/(r.per||1)*1e6)/1e6;h.mt=Date.now();h.pusrc='resumen';h.pud=R.date||TODAY}else if(usePx&&r.px&&!r.old&&(h.stale||!h.p||!pq(h).live)&&h.pu==null){h.p=r.px*(h.per||1)/(r.per||h.per||1);h.pp=null;h.stale=0}if(r.px)h.pb=r.px}else{const usdF=r.px&&/^USD/.test(r.cur||'')&&/^FCI/i.test(r.nm);const t=r.tk?r.tk.replace(/\//g,'-'):'X'+ccKey(r.nm).slice(0,10);const np={t,k:ccKind(r.nm),n:r.nm,q:r.q,per:r.per||(/^(ON|BONO|BOPREAL)/i.test(r.nm)?100:1),p:usdF?null:(r.px||0),pp:usdF?null:(r.px||0)};if(usdF){np.pu=Math.round(r.px/(r.per||1)*np.per*1e6)/1e6;np.mt=Date.now();np.pusrc='resumen';np.pud=R.date||TODAY}I.pos.push(np);nAdd++}});
  if(rm.length){I.closed=I.closed||[];rm.forEach((x,j)=>{const per=x.per||1,px=pq(x).pu||0,snap={...x};delete snap.pu;delete snap.mt;delete snap.man;I.closed.unshift({id:Date.now()+j,t:x.t,tk:dtk(x),n:x.n||'',k:x.k,per,q:x.q,px,d:R.date||TODAY,cost:null,nota:'Ya no figura en el resumen del '+fd(R.date||TODAY)+(px?'; precio de venta estimado con la última cotización, corregilo si querés':''),u:Math.round(x.q*px/per*100)/100,cash:0,all:true,h:snap})});I.pos=I.pos.filter(x=>!rm.includes(x))}
  if(R.cash.length){I.cash=I.cash||[];R.cash.forEach(c=>{const x=I.cash.find(z=>z.fx==c.fx);if(x)x.u=c.u;else I.cash.push({fx:c.fx,n:'Saldo '+(c.fx=='ars'?'ARS':c.fx=='mep'?'USD MEP':'USD Cable'),u:c.u})})}
  const mvOk=new Set([...document.querySelectorAll('.ccmv')].filter(c=>c.checked).map(c=>c.dataset.n)),mvAll=!document.querySelector('.ccmv');let mr=null;try{mr=ccMovApply(R,mvAll?null:mvOk)}catch(e){logErr&&logErr('ccMovApply: '+e.message)}
- I.asof=R.date||TODAY;I.mt=Date.now();
- if(!S.ccs)S.ccs=[];const snap={d:R.date,tot:R.total,mep:R.mep||mepE(),q:Object.fromEntries(R.rows.map(r=>[r.tk||ccKey(r.nm).slice(0,10),r.q])),cash:R.cash};const ex=S.ccs.findIndex(z=>z.d==R.date);if(ex>=0)S.ccs[ex]=snap;else S.ccs.push(snap);S.ccs.sort((a,b)=>a.d<b.d?-1:1);
- CCUP=null;save();closeSheet();sec='i';render();const msg=`Cartera actualizada: ${nChg} cambios${nAdd?', '+nAdd+' nuevas':''}${rm.length?', '+rm.length+' quitadas':''}${mr&&(mr.b||mr.s)?` · movimientos: ${mr.b} compras, ${mr.s} ventas/rescates${mr.cl.length?' ('+mr.cl.join(', ')+' al historial con precio real)':''}`:''}`;if(inb)tcInDel(inb).then(()=>toast(msg));else toast(msg)}
+ /* el MEP del resumen: sin esto, hasta la próxima cotización todo se pasaba con uno viejo */
+ I.mep=mep0;I.asof=R.date||TODAY;I.mt=Date.now();
+ if(!S.ccs)S.ccs=[];const snap={d:R.date,tot:R.total,mep:mep0,q:Object.fromEntries(R.rows.map(r=>[r.tk||ccKey(r.nm).slice(0,10),r.q])),cash:R.cash};const ex=S.ccs.findIndex(z=>z.d==R.date);if(ex>=0)S.ccs[ex]=snap;else S.ccs.push(snap);S.ccs.sort((a,b)=>a.d<b.d?-1:1);
+ CCUP=null;save();closeSheet();sec='i';render();const msg=`Cartera actualizada: ${nChg} cambios${nTk.length?', '+nTk.join(', ')+' con su ticker':''}${nAdd?', '+nAdd+' nuevas':''}${rm.length?', '+rm.length+' quitadas':''}${mr&&(mr.b||mr.s)?` · movimientos: ${mr.b} compras, ${mr.s} ventas/rescates${mr.cl.length?' ('+mr.cl.join(', ')+' al historial con precio real)':''}`:''}`;if(inb)tcInDel(inb).then(()=>toast(msg));else toast(msg)}
 /* ---------- Gestión · Historial de la comitente ---------- */
 function ccDiffs(){const C=S.ccs||[],out=[];for(let i=1;i<C.length;i++){const a=C[i-1].q||{},b=C[i].q||{},ks=new Set([...Object.keys(a),...Object.keys(b)]),ch=[];
  ks.forEach(k=>{const x=a[k]||0,y=b[k]||0;if(Math.abs(y-x)>1e-6)ch.push({k,x,y,d:y-x})});ch.sort((p,q)=>Math.abs(q.d)-Math.abs(p.d));out.push({d:C[i].d,from:C[i-1].d,ch})}return out.reverse()}
 function vCom(){const C=S.ccs||[],u=z=>z&&z.tot&&z.mep?z.tot/z.mep:0,CCI=tcInOf('cart');
  let h=CCI.length?`<button class="card tcinb" data-tcin="cart"><span><b>Llegó el resumen de tu comitente desde Compartir</b><small>Tocá para revisar los cambios y actualizar la cartera</small></span><span class="pill up">Revisar</span></button>`:'';
- if(!C.length)return h+emptyS(EIC.doc,'Todavía no cargaste resúmenes','Cada vez que cargues el resumen de cuenta de tu comitente se guarda una foto: total y cantidades.')+`<button class="btn pr" data-ccup="1" style="width:100%;margin-top:10px">+ Cargar resumen (PDF)</button>`;
+ if(!C.length)return h+emptyS(EIC.doc,'Todavía no cargaste resúmenes','Cada vez que cargues el resumen de cuenta de tu comitente se guarda una foto: total y cantidades.')+`<button class="btn pr" data-ccup="1" style="width:100%;margin-top:10px">+ Cargar tenencias (Excel o PDF)</button>`;
  const l=C[C.length-1],pr=C[C.length-2],dv=pr?u(l)-u(pr):null,age=Math.round((new Date(TODAY)-new Date(l.d))/864e5);
  h+=sumHero({k:'Total de la comitente',big:'US$ '+nfu.format(Math.round(u(l))),sub:`resumen al ${fd(l.d)}${age>0?' · hace '+age+(age==1?' día':' días'):''} · ${money(l.tot)}`,st:[['vs resumen anterior',dv==null?'—':(dv>=0?'+':'−')+usd(Math.abs(dv))+' · '+((dv>=0?'+':'−')+Math.abs(dv/u(pr)*100).toFixed(1).replace('.',',')+'%'),dv==null?'':dv>=0?'pos':'neg'],['Resúmenes cargados',String(C.length)],['Primer resumen',fd(C[0].d)]]});
  if(age>30)h+=`<div class="card" style="margin-top:10px"><b>Pasó más de un mes del último resumen.</b> <span class="mutc">Cargá uno nuevo para mantener las cantidades al día.</span></div>`;
- h+=`<button class="btn pr" data-ccup="1" style="width:100%;margin:10px 0 0">+ Cargar resumen (PDF)</button>`;
+ h+=`<button class="btn pr" data-ccup="1" style="width:100%;margin:10px 0 0">+ Cargar tenencias (Excel o PDF)</button>`;
  /* gráfico: total en USD por resumen */
  const D=C.slice(-12),W=Math.round(Math.max(300,Math.min(760,(($('#app')||{}).clientWidth||400)-56))),H=150,L=46,Rr=6,T0=18,B=20,mx0=Math.max(1,...D.map(u)),tk=ticks(0,mx0),mx=tk[tk.length-1],Y=q=>T0+(1-q/mx)*(H-T0-B),bw=(W-L-Rr)/Math.max(D.length,6),bW=Math.min(22,bw*.6),X=i=>L+bw*i+bw/2;
  let sv='';tk.forEach(q=>{sv+=`<line class="gl" x1="${L}" x2="${W-Rr}" y1="${Y(q)}" y2="${Y(q)}"/><text class="ax" x="${L-8}" y="${Y(q)+3}" text-anchor="end">${short(q)}</text>`});
