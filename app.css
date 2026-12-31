@@ -1498,3 +1498,5 @@ body.fbh #fab{opacity:0;pointer-events:none;transform:translateY(16px)}
 .ggo .gdt{position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:var(--dn);box-shadow:0 0 0 2px var(--panel)}
 
 .conu{font:600 18px/1 var(--sans);letter-spacing:0;color:var(--mut)}
+
+.tcsg{max-width:none}#app .tcsg button{flex:1 1 auto;padding-left:3px;padding-right:3px;font-size:14px!important;letter-spacing:-.01em}
