@@ -2073,11 +2073,18 @@ let atEnd=()=>{};{let raf=0;const chk=()=>{raf=0;const c=document.body.classList
  /* al bajar, el + se aparta para no tapar montos; vuelve al subir */let y0=0;addEventListener('scroll',()=>{const D=document.documentElement,y=Math.max(0,Math.min(scrollY,D.scrollHeight-innerHeight)),d=y-y0;if(y<24)document.body.classList.remove('fbh');else if(Math.abs(d)<8)return;else document.body.classList.toggle('fbh',d>0);y0=y},{passive:true});addEventListener('resize',atEnd)}
 /* con la página deslizada, el fondo de arriba tapa lo que pasa detrás de la hora */
 {const f=()=>document.body.classList.toggle('scr',scrollY>4);addEventListener('scroll',f,{passive:true})}
-/* teclado del iPhone: al cerrarse, a veces la parte visible queda corrida y la barra de abajo se despega.
-   Mientras se escribe se ocultan la barra y el +; al terminar se acomoda la página */
-{const V=window.visualViewport,ed=()=>{const a=document.activeElement;return!!(a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),textarea,select'))};let t=0;
- const fix=()=>{const kb=ed()&&V.height*V.scale<innerHeight-140;document.body.classList.toggle('kb',kb);if(!kb&&!ed()&&V.scale<1.01&&V.offsetTop>1){const y=scrollY;scrollTo(0,y+1);scrollTo(0,y)}},q=()=>{clearTimeout(t);t=setTimeout(fix,80)};
- if(V){V.addEventListener('resize',q);V.addEventListener('scroll',q);document.addEventListener('focusin',q);document.addEventListener('focusout',()=>{q();setTimeout(fix,450)})}}
+/* mientras se escribe se ocultan la barra y el +.
+   iPhone: después del teclado, de girar o de volver a la app, el sistema a veces deja la parte visible desfasada y el menú sube al deslizar.
+   Se corrige moviendo la página 1 px y volviendo; el margen de abajo se mide una vez por orientación, para que no cambie mientras se desliza */
+let VPL={};
+{const V=window.visualViewport,ed=()=>{const a=document.activeElement;return!!(a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),textarea,select'))};let t=0,last=0;let sc=0,tr=0;const NBV={};
+ const nudge=()=>{const y=scrollY,d=y+innerHeight>=document.documentElement.scrollHeight-1&&y>0?-1:1;scrollTo(0,y+d);scrollTo(0,y)};
+ const inset=()=>{const p=document.createElement('i');p.style.cssText='position:fixed;visibility:hidden;height:env(safe-area-inset-bottom,0px)';document.body.appendChild(p);const v=Math.round(p.getBoundingClientRect().height),k=innerWidth>innerHeight?'h':'v';p.remove();if(v>0&&(!NBV[k]||v<NBV[k]))NBV[k]=v;
+  const z=+document.documentElement.style.zoom||1;if(NBV[k])document.documentElement.style.setProperty('--nb',Math.max(12,NBV[k]/z-13)+'px');else document.documentElement.style.removeProperty('--nb');return v};
+ const log=v=>{const x=[innerHeight,Math.round(V.height),Math.round(V.offsetTop),v].join('/');VPL.now=x;VPL.seen=VPL.seen||[];if(!VPL.seen.includes(x)&&VPL.seen.length<6)VPL.seen.push(x)};
+ const fix=()=>{const kb=ed()&&V.height*V.scale<innerHeight-140;document.body.classList.toggle('kb',kb);log(inset());
+  if(!kb&&!ed()&&Math.abs(V.scale-1)<.01&&(V.offsetTop>1||Math.abs(innerHeight-V.height)>1)&&Date.now()-last>1000){/* nunca en medio de un deslizamiento, y sin insistir si no alcanza */if(Date.now()-sc<200)return void q();if(tr<3){tr++;last=Date.now();nudge()}}else if(V.offsetTop<=1&&Math.abs(innerHeight-V.height)<=1)tr=0},q=()=>{clearTimeout(t);t=setTimeout(fix,80)};
+ if(V){addEventListener('scroll',()=>{sc=Date.now()},{passive:true});V.addEventListener('resize',q);V.addEventListener('scroll',q);addEventListener('orientationchange',()=>setTimeout(q,350));addEventListener('pageshow',q);document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')setTimeout(q,350)});document.addEventListener('focusin',q);document.addEventListener('focusout',()=>{q();setTimeout(fix,450)});q()}}
 /* ---------- IOL: cotizaciones en tiempo real (vía función "iol" de tu Supabase) ---------- */
 let IOLQ={},IOLst={st:'off',at:0,err:'',n:0};try{IOLQ=JSON.parse(localStorage.getItem('fin-iolq')||'{}')}catch(e){}
 const iolOn=()=>!!(S&&S.iol&&S.iol.on);
@@ -4108,6 +4115,7 @@ async function openStatus(){fnLoad();const fs=await qs(SB.from('docs').select('d
  <button class="btn" data-stx="chk" style="margin-top:6px">Revisar ahora</button>
  <h3 class="sth">Errores recientes</h3>
  ${E.length?E.map(e=>`<div class="stat"><span style="min-width:0"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.m)}</span><small class="mutc">${new Date(e.ts).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${esc(e.d)} · ${esc(e.s)}</small></span></div>`).join(''):'<div class="stat"><span><b class="pos">✓</b> Sin errores</span></div>'}
+ <div class="stat"><span class="mutc">Medidas de pantalla</span><small class="mutc">${esc((VPL.seen||[]).join(' · ')||'—')}</small></div>
  <h3 class="sth">Copia cifrada</h3>
  <p class="note" style="margin:0 0 8px">Un archivo protegido con tu contraseña para guardar en tu Mac o en iCloud. Sin la contraseña nadie lo puede abrir (ni vos: anotala).</p>
  <label class="lab" for="stpw">Contraseña de la copia</label><input class="inp" type="password" id="stpw" autocomplete="new-password" placeholder="mínimo 8 caracteres">
