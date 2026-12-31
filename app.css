@@ -1539,3 +1539,10 @@ body.fbh #fab{opacity:0;pointer-events:none;transform:translateY(16px)}
 @media(max-height:500px) and (orientation:landscape){
  body:not([data-view="h"]) header.cmp #sub{margin:8px 0!important;max-width:520px!important}
 }
+
+/* teléfono: el fondo sigue de corrido detrás de la hora y la isla dinámica. Al deslizar, el contenido se desvanece ahí arriba, sin línea de corte */
+@media(max-width:899px),(max-height:500px){
+ header.cmp{background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom:0!important}
+ header.cmp::before{content:"";position:absolute;inset:0 0 -20px;z-index:-1;pointer-events:none;opacity:0;transition:opacity .2s;background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}
+ body.scr header.cmp::before{opacity:1}
+}

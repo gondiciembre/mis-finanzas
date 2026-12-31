@@ -2090,6 +2090,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='
 /* el + se aparta al llegar al final. Con margen distinto para irse y volver, así no titila en el borde */
 let atEnd=()=>{};{let raf=0;const chk=()=>{raf=0;const c=document.body.classList,D=document.documentElement,left=D.scrollHeight-innerHeight-scrollY,on=c.contains('atend');c.toggle('atend',D.scrollHeight>innerHeight+80&&left<=(on?110:40))};atEnd=()=>{if(!raf)raf=requestAnimationFrame(chk)};addEventListener('scroll',atEnd,{passive:true});
  /* al bajar, el + se aparta para no tapar montos; vuelve al subir */let y0=0;addEventListener('scroll',()=>{const D=document.documentElement,y=Math.max(0,Math.min(scrollY,D.scrollHeight-innerHeight)),d=y-y0;if(y<24)document.body.classList.remove('fbh');else if(Math.abs(d)<8)return;else document.body.classList.toggle('fbh',d>0);y0=y},{passive:true});addEventListener('resize',atEnd)}
+/* con la página deslizada, el fondo de arriba tapa lo que pasa detrás de la hora */
+{const f=()=>document.body.classList.toggle('scr',scrollY>4);addEventListener('scroll',f,{passive:true})}
 /* teclado del iPhone: al cerrarse, a veces la parte visible queda corrida y la barra de abajo se despega.
    Mientras se escribe se ocultan la barra y el +; al terminar se acomoda la página */
 {const V=window.visualViewport,ed=()=>{const a=document.activeElement;return!!(a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),textarea,select'))};let t=0;
