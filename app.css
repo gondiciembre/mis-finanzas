@@ -1508,7 +1508,7 @@ body.fbh #fab{opacity:0;pointer-events:none;transform:translateY(16px)}
 @media(max-height:500px) and (orientation:landscape){
  :root{--sl:max(12px,env(safe-area-inset-left,0px));--sr:max(16px,env(safe-area-inset-right,0px));--rw:80px}
  body:not(.pre) .wrap{max-width:none;padding-left:calc(var(--sl) + var(--rw) + 16px);padding-right:var(--sr);padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))!important}
- #nav{inset:calc(env(safe-area-inset-top,0px) + 61px) auto 0 var(--sl)!important;width:var(--rw);height:fit-content;max-width:none!important;margin:auto 0!important;grid-template-columns:1fr;grid-template-rows:repeat(var(--n,5),58px)}
+ #nav{inset:0 auto 0 var(--sl)!important;width:var(--rw);height:fit-content;max-width:none!important;margin:auto 0!important;grid-template-columns:1fr;grid-template-rows:repeat(var(--n,5),58px)}
  #nav .ind{width:auto;right:6px;bottom:auto;height:58px;transform:translateY(calc(var(--i,0)*100%))}
  #nav button{justify-content:center;padding:0!important;font-size:12.5px!important;letter-spacing:0}
  header.cmp{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;min-height:calc(env(safe-area-inset-top,0px) + 61px);margin-left:calc(-1*(var(--sl) + var(--rw) + 16px));margin-right:calc(-1*var(--sr));padding-left:calc(var(--sl) + var(--rw) + 16px);padding-right:var(--sr);margin-bottom:12px}
@@ -1522,3 +1522,27 @@ body.fbh #fab{opacity:0;pointer-events:none;transform:translateY(16px)}
  .sheet{max-height:calc(100dvh - 24px);overflow-y:auto}
 }
 @media(max-height:500px) and (max-width:899px) and (orientation:landscape){header.cmp{gap:0 10px}header.cmp #sub button{flex:1 1 auto!important;font-size:13px!important;padding:9px 4px!important}}
+
+/* sin encabezado fuera de Inicio (teléfono): quedan solo las solapas; título, búsqueda, ojo, avisos y cuenta viven en Inicio */
+.gbr h1{display:none}
+.nfi.end{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;margin:12px 0 0;border-radius:12px;background:none;font:600 15px var(--sans)}
+@media(max-width:899px),(max-height:500px){
+ body:not([data-view="h"]) header.cmp .hrow{display:none}
+ body:not([data-view="h"]) header.cmp{min-height:0;padding-bottom:0;margin-bottom:10px}
+ body:not([data-view="h"]) header.cmp:not(:has(#sub:not([hidden]))){padding-top:env(safe-area-inset-top,0px);border-bottom:0}
+ body:not([data-view="h"]) header.cmp #sub{margin:0 0 8px!important}
+ .gbr{display:flex;align-items:center;gap:8px;min-height:44px;margin:0 0 8px}.gbr .gbk{margin:0;flex:none}
+ .gbr h1{display:block;flex:1;min-width:0;margin:0;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .gbr .nfi{width:44px;height:44px;margin:0 -6px 0 0;background:none}
+ body:not([data-view="h"]) #nav>button.bdot::after{content:"";position:absolute;top:6px;left:calc(50% + 10px);width:9px;height:9px;border-radius:50%;background:var(--dn)}
+}
+@media(max-height:500px) and (orientation:landscape){
+ body:not([data-view="h"]) header.cmp #sub{margin:8px 0!important;max-width:520px!important}
+}
+
+/* teléfono: el fondo sigue de corrido detrás de la hora y la isla dinámica. Al deslizar, el contenido se desvanece ahí arriba, sin línea de corte */
+@media(max-width:899px),(max-height:500px){
+ header.cmp{background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom:0!important}
+ header.cmp::before{content:"";position:absolute;inset:0 0 -20px;z-index:-1;pointer-events:none;opacity:0;transition:opacity .2s;background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}
+ body.scr header.cmp::before{opacity:1}
+}
