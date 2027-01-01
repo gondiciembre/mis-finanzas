@@ -205,7 +205,7 @@ const SAC_CFG={row:'SAC',get base(){return(S&&S.prf&&S.prf.sal)||'Sueldo'}};
 const RTK=()=>(S&&S.inv&&S.inv.rsu&&S.inv.rsu.tk)||'',RCO=()=>(S&&S.inv&&S.inv.rsu&&S.inv.rsu.co)||'tu empresa';
 function prfApply(){try{const P=(S&&S.prf)||{};SEC.sm=P.sm||'Casa';TT.h[1]=P.nm?'Hola, '+P.nm:'Hola';TT.r[1]='RSU'+(RTK()?' '+RCO():'')}catch(e){}}
 function sacAuto(){let ch=false;Object.keys(S.y).forEach(y=>{const R0=S.y[y],b=R0.find(z=>z.n==SAC_CFG.base);if(!b)return;const [x,nw]=rowIn(y,SAC_CFG.row,{s:'in',c:'sue'});if(!x)return;if(nw)ch=true;x.sac=1;
-  const v={6:Math.round(Math.max(...b.a.slice(0,6).map(q=>q||0))/2),11:Math.round(Math.max(...b.a.slice(6,12).map(q=>q||0))/2)};
+  const v=sueOn()?{6:sueSac(ymK(+y,6)),11:sueSac(ymK(+y,11))}:{6:Math.round(Math.max(...b.a.slice(0,6).map(q=>q||0))/2),11:Math.round(Math.max(...b.a.slice(6,12).map(q=>q||0))/2)};
   for(let m=0;m<12;m++){const k=ymK(+y,m),cur=x.a[m]||0;if(x.p[m]&&cur)continue;const rc=sacRec(k);if(rc){const w=Math.round(rc.neto);if(cur!=w){x.a[m]=w;ch=true}if(x.p[m]&&!cur){x.p[m]=0;ch=true}continue}const w=v[m]||0;
    if(!w){if(cur&&k<NOWK)continue;if(cur||!x.p[m]){x.a[m]=0;x.p[m]=1;ch=true}continue}
    if(k<NOWK&&x.p[m])continue;if(cur!=w){x.a[m]=w;ch=true}if(x.p[m]&&!cur){x.p[m]=0;ch=true}}});
@@ -249,7 +249,7 @@ function manTick(){let ch=false;const T=S.manT=S.manT||{};
 /* de dónde sale el próximo dato, para decirlo en la fila */
 function manSrc(x){return x.n==payRow()?'tu próximo recibo':x.sac||x.n==SAC_CFG.row?'tu próximo recibo':x.tc?'el próximo resumen':x.bl?'la próxima factura':x.rsu?'el cobro real':x.uva?'la UVA de ese mes':x.ipc?'el próximo IPC':x.alq?'un cambio en el contrato':x.dom?'un aumento cargado':x.fxo?'la próxima operación':x.n==aguaRow()?'la próxima lectura':''}
 const manTx=x=>{const t=manSrc(x);return t?'A mano · hasta '+t:'Fijado a mano · tocá para volver al automático'};
-function loanAuto(){if(!S||!S.y)return false;let ch=false;try{ch=cuoFix()}catch(e){}try{ch=hoySlim()||ch}catch(e){}try{ch=manTick()||ch}catch(e){}try{if(S.bills){const o=JSON.stringify(S.bills.cfg);billS();if(JSON.stringify(S.bills.cfg)!=o)ch=true}}catch(e){}try{ch=billRen()||ch}catch(e){}try{ch=bilFix()||ch}catch(e){}try{ch=rentAuto()||ch}catch(e){}try{ch=loanAutoQ()||ch}catch(e){}try{ch=rsuAuto()||ch}catch(e){}try{ch=sacAuto()||ch}catch(e){}try{ch=patAuto()||ch}catch(e){}try{ch=srcAuto()||ch}catch(e){}try{ch=bilAuto()||ch}catch(e){}try{ch=domAuto()||ch}catch(e){}try{ch=ipcAuto()||ch}catch(e){}try{ch=aguaAuto()||ch}catch(e){}try{ch=payAuto()||ch}catch(e){}try{ch=tcAuto()||ch}catch(e){}try{ch=rcAuto()||ch}catch(e){}try{ch=fxAuto()||ch}catch(e){}try{ch=billAuto()||ch}catch(e){}try{ch=manRestore()||ch}catch(e){}try{ch=cocAuto()||ch}catch(e){}try{ch=msumAuto()||ch}catch(e){}try{ch=oAuto()||ch}catch(e){}if(ch)save();return ch}
+function loanAuto(){if(!S||!S.y)return false;let ch=false;try{ch=cuoFix()}catch(e){}try{ch=hoySlim()||ch}catch(e){}try{ch=manTick()||ch}catch(e){}try{if(S.bills){const o=JSON.stringify(S.bills.cfg);billS();if(JSON.stringify(S.bills.cfg)!=o)ch=true}}catch(e){}try{ch=billRen()||ch}catch(e){}try{ch=bilFix()||ch}catch(e){}try{ch=rentAuto()||ch}catch(e){}try{ch=loanAutoQ()||ch}catch(e){}try{ch=rsuAuto()||ch}catch(e){}try{ch=sueAuto()||ch}catch(e){}try{ch=sacAuto()||ch}catch(e){}try{ch=patAuto()||ch}catch(e){}try{ch=srcAuto()||ch}catch(e){}try{ch=bilAuto()||ch}catch(e){}try{ch=domAuto()||ch}catch(e){}try{ch=ipcAuto()||ch}catch(e){}try{ch=aguaAuto()||ch}catch(e){}try{ch=payAuto()||ch}catch(e){}try{ch=tcAuto()||ch}catch(e){}try{ch=rcAuto()||ch}catch(e){}try{ch=fxAuto()||ch}catch(e){}try{ch=billAuto()||ch}catch(e){}try{ch=manRestore()||ch}catch(e){}try{ch=cocAuto()||ch}catch(e){}try{ch=msumAuto()||ch}catch(e){}try{ch=oAuto()||ch}catch(e){}if(ch)save();return ch}
 function loanMath(L,uva){const r=L.tna/1200,n=L.n,P=L.uva0,c=P*r/(1-Math.pow(1+r,-n));
  let k=0;const d0=new Date(L.first+'T12:00:00');for(let i=0;i<n;i++){const d=new Date(d0);d.setMonth(d0.getMonth()+i);if(d.toISOString().slice(0,10)<=TODAY)k++;else break}
  const g=Math.pow(1+r,k),bal=P*g-c*(g-1)/r,intRest=c*(n-k)-bal;
@@ -492,7 +492,7 @@ let MFIL=(()=>{try{return localStorage.getItem('fin-mfil')||'pend'}catch(e){retu
 /* las listas arrancan siempre contraídas: lo abierto vale solo mientras seguís en esa pantalla y ese mes */
 let GOPS=[],LCTX='';
 function gOpn(){return GOPS}
-let TCOK=0;function lstCtx(){const c=[sec,tab,MVIEW,yr,mo].join('|');if(c!=LCTX){LCTX=c;FACV='fac';SUEY=null;SUEV='net';GOPS=[];AOPEN=[];if(!TCOK)TCO=null;TCOK=0}}
+let TCOK=0;function lstCtx(){const c=[sec,tab,MVIEW,yr,mo].join('|');if(c!=LCTX){LCTX=c;FACV='fac';SUEY=null;SUEV='net';SUET='cob';GOPS=[];AOPEN=[];if(!TCOK)TCO=null;TCOK=0}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lst]');if(!b||!S)return;e.stopPropagation();const k=b.dataset.lst;haptic();GOPS=GOPS.includes(k)?GOPS.filter(z=>z!=k):[...GOPS,k];const y=scrollY;render();scrollTo(0,y)});
 const gOk=id=>id+'@'+ymK(yr,mo);
 function gOpnSet(a){GOPS=a}
@@ -3265,7 +3265,7 @@ function payConfirm(B,inb){PSUP={B,inb};mfn=null;const k0=payMonth(B),v=x=>x==nu
  $('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet dcsh" role="dialog" aria-modal="true" aria-label="Confirmar recibo"><div class="shhd"><span class="shlg" style="--b:#0b8043">$</span><div><h2>${B.sac?'Recibo de aguinaldo':'Recibo de sueldo'}</h2><div class="m">${pl||'Revisá los datos'}</div></div></div>
  <div class="shbig" id="dcbig"><small>${B.sac?'Aguinaldo neto':'Sueldo neto'}</small><b class="pos"></b><span></span></div>
  <div id="dcpv"></div>
- ${B.sac?'':'<label class="opck"><input type="checkbox" id="ps3" checked><span><b>Usarlo como estimado</b><small>para los meses siguientes sin cobrar</small></span></label>'}
+ ${B.sac||sueOn()?'':'<label class="opck"><input type="checkbox" id="ps3" checked><span><b>Usarlo como estimado</b><small>para los meses siguientes sin cobrar</small></span></label>'}
  ${B.parts.length?`<details class="cdet"><summary><span>Detalle del recibo</span><b></b></summary>${B.parts.map(([n,a])=>`<div class="stat"><span>${esc(n)}</span><b class="${a<0?'neg':''}">${a<0?'−':''}${money(Math.abs(a))}</b></div>`).join('')}${B.desc?`<div class="stat"><span>Total descuentos</span><b class="neg">−${money(B.desc)}</b></div>`:''}</details>`:''}
  <details class="cdet"${ok?'':' open'}><summary><span>${ok?'Corregir datos':'Completá lo que falta'}</span><b></b></summary><div class="grid g2"><div><label for="ps1">Neto</label><input class="inp" inputmode="decimal" id="ps1" value="${v(B.neto)}"></div><div><label for="ps2">Fecha de cobro</label><input class="inp" type="date" id="ps2" value="${B.fp||k0+'-01'}"></div></div></details>
  ${docFt(inb,'psdel','pssave','Cargar')}</div></div>`;
@@ -3284,12 +3284,12 @@ function paySave(){const {B,inb}=PSUP||{};if(!B)return;const n=retNum($('#ps1').
  if(x.p[m]&&x.a[m]&&Math.round(x.a[m])!=Math.round(n))x.p[m]=0;x.a[m]=Math.round(n);
  const latest=!paysS().some(q=>q.fp&&q.fp>fp&&q.per!=B.per);
  /* el recibo manda: suelta lo puesto a mano en ese mes y en los siguientes que repetían ese monto, y el aguinaldo del semestre se recalcula */
- relMan(payRow(),k,{force:1,run:$('#ps3').checked&&latest});{const ks=ymK(y,m<6?6:11);if(!sacRec(ks))relMan(SAC_CFG.row,ks)}
- if($('#ps3').checked&&latest)Object.keys(S.y).map(Number).filter(yy=>yy>=y).forEach(yy=>{const z=S.y[yy].find(q=>q.n==payRow());if(!z)return;for(let i=0;i<12;i++){const kk=ymK(yy,i);if(kk<=k||z.p[i]||paysS().some(q=>q.fp&&q.fp.slice(0,7)==kk))continue;z.a[i]=Math.round(n)}});
+ relMan(payRow(),k,{force:1,run:(!$('#ps3')||$('#ps3').checked)&&latest});{const ks=ymK(y,m<6?6:11);if(!sacRec(ks))relMan(SAC_CFG.row,ks)}
+ if($('#ps3')&&$('#ps3').checked&&latest)Object.keys(S.y).map(Number).filter(yy=>yy>=y).forEach(yy=>{const z=S.y[yy].find(q=>q.n==payRow());if(!z)return;for(let i=0;i<12;i++){const kk=ymK(yy,i);if(kk<=k||z.p[i]||paysS().some(q=>q.fp&&q.fp.slice(0,7)==kk))continue;z.a[i]=Math.round(n)}});
  const L=paysS(),c={per:B.per,fp,neto:n,bruto:B.bruto,base:B.base,gan:B.gan,desc:B.desc,rem:B.rem,norem:B.norem,parts:B.parts,at:Date.now()},ex=L.findIndex(q=>q.per&&q.per==B.per);if(ex>=0)L[ex]=c;else L.push(c);L.sort((a,b)=>(a.fp||'')<(b.fp||'')?-1:1);if(L.length>240)L.splice(0,L.length-240);
  PSUP=null;loanAuto();save();closeSheet();sec='g';tab='mes';yr=y;mo=m;render();
  const done=()=>toast('Recibo guardado: '+payRow()+' de '+MESL[m].toLowerCase()+' en '+money(n));if(inb)tcInDel(inb).then(done);else done()}
-function payDesc(x,k){if(x.sac||x.n==SAC_CFG.row){const P=sacRec(k);return P?`Según recibo de SAC${P.bruto?' · bruto '+money(P.bruto):''}`:''}if(x.n!=payRow())return'';const P=(S.pays||[]).find(q=>q.fp&&q.fp.slice(0,7)==k);if(!P)return'';return`Según recibo de ${P.per?MESL[+P.per.slice(5,7)-1].toLowerCase():'sueldo'}${P.bruto?' · bruto '+money(P.bruto):''}${P.gan?' · ganancias '+money(P.gan):''}`}
+function payDesc(x,k){if(x.sac||x.n==SAC_CFG.row){const P=sacRec(k);return P?`Según recibo de SAC${P.bruto?' · bruto '+money(P.bruto):''}`:''}if(x.n!=payRow())return'';const P=(S.pays||[]).find(q=>q.fp&&q.fp.slice(0,7)==k);if(!P){const e=sueOn()&&k>=NOWK&&sueEst(k);return e?`Estimado · bruto ${money(e.br)}`:''}return`Según recibo de ${P.per?MESL[+P.per.slice(5,7)-1].toLowerCase():'sueldo'}${P.bruto?' · bruto '+money(P.bruto):''}${P.gan?' · ganancias '+money(P.gan):''}`}
 /* ---------- Gestión · Sueldo: un año por vez ---------- */
 let SUEY=null,SUEV='net';
 /* lo cobrado en un mes (sueldo y aguinaldo): manda el recibo; sin recibo, lo marcado cobrado en Gastos */
@@ -3337,6 +3337,72 @@ function vSue(){const y=sueCur(),D=sueYear(y),R=sueRecs().filter(z=>+z.q.fp.slic
   :`<div class="m" style="margin:0 0 6px">según el mes en que se cobra</div>${paySvg(D,{kind:'bar',low:d=>d.sac?d.v:0,lowc:'var(--c1)',bc:d=>d.sac?AG:'var(--c1)',val:d=>d.t||null,aria:'Sueldo neto por mes',tip:d=>({t:ml(d.k)+(d.p||d.r?' · según recibo':d.t?' · según Gastos':''),r:[['var(--c1)','Sueldo',d.v?money(d.v):'—']].concat(d.sac?[[AG,'Aguinaldo',money(d.sac)],['','Total',money(d.t)]]:[])})})}${sac?legend([['var(--c1)','Sueldo'],[AG,'Aguinaldo']]):''}`;
  h+='</div>';
  return h+(R.length?rec(R.length>1?'Último recibo':'Recibo',`<div class="fxl">${sueRow(R[0])}</div>${R.length>1?lstG('suer:'+y,'Recibos anteriores',null,R.length-1,()=>`<div class="fxl">${R.slice(1).map(sueRow).join('')}</div>`):''}`):rec('Recibos',`<p class="note">Sin recibos de ${y}. Los montos salen de lo cobrado en Gastos.</p>`))}
+/* ---------- Sueldo · Aumentos: del bruto nuevo al neto estimado de cada mes ----------
+   S.raises = [{f:'AAAA-MM-DD' (primer cobro con el bruto nuevo), br: sueldo bruto}]. Existe desde el primer aumento cargado y prende la estimación.
+   Aportes: 17% con tope (base imponible máxima de ANSES, sube cada mes con el IPC de 2 meses antes).
+   Ganancias: escala del art. 94 por semestre, con el doceavo del aguinaldo; lo que la tabla no explica (familia, guardería y otras deducciones) se aprende de los últimos 3 recibos.
+   Aguinaldo: medio sueldo bruto menos aportes; Ganancias ya se fue reteniendo mes a mes. */
+let SUET='cob';
+const sueOn=()=>!!(S&&S.raises&&(S.pays||[]).some(q=>q.base));
+const AP=.17,TOPE0=['2027-01',5042685.15],
+ /* enero a junio de 2026, anual: desde, monto fijo, alícuota. Los semestres siguientes van por el IPC del semestre anterior */
+ GESC=[[0,0,.05],[2000030.09,100001.5,.09],[4000060.17,280004.21,.12],[6000090.26,520007.82,.15],[9000135.4,970014.59,.19],[18000270.8,2680040.32,.23],[27000406.2,4750071.46,.27],[40500609.3,8395126.3,.31],[60750913.96,14672720.74,.35]],GNI0=5151802.5,GNI2=6019671.36;
+/* más allá del último año con aumento no se proyecta inflación: el sueldo tampoco sube */
+const sueCap=k=>{const e=[NOWK,...(S.raises||[]).map(r=>r.f)].sort().pop().slice(0,4)+'-12';return k>e?e:k};
+/* tope del mes trabajado w */
+function topeAt(w){let v=TOPE0[1];for(let k=TOPE0[0];k<w;k=mAdd(k,1))v*=1+infM(mAdd(k,1-IPCLAG))[0];for(let k=TOPE0[0];k>w;k=mAdd(k,-1))v/=1+infM(mAdd(k,-IPCLAG))[0];return v}
+function ganIdx(k){const sem=q=>q.slice(0,5)+(q.slice(5)<'07'?'01':'07'),K=sem(mAdd(k,-1))/* el sueldo de diciembre se cobra en enero, antes de que salga la tabla nueva */;if(K<'2026-07')return 1;let f=GNI2/GNI0;for(let q='2027-01';q<=K;q=mAdd(q,6))for(let j=-6;j<0;j++)f*=1+infM(mAdd(q,j))[0];return f}
+/* base mensual sujeta al impuesto antes de las deducciones propias */
+const ganBase=(br,ap,x)=>br-ap+br/12-Math.min(ap/12,br/12*AP)-4.5*GNI0*x*13/144;
+const ganTax=(b,x)=>{if(b<=0)return 0;const a=b*12/x,t=GESC.filter(r=>r[0]<=a).pop();return(t[1]+(a-t[0])*t[2])*x/12};
+const ganInv=(t,x)=>{const a=t*12/x,r=GESC.filter(r=>r[1]<=a).pop();return(r[0]+(a-r[1])/r[2])*x/12};
+const med=L=>{L=[...L].sort((a,b)=>a-b);const n=L.length;return n?n%2?L[(n-1)/2]:(L[n/2-1]+L[n/2])/2:0};
+/* lo que enseñan los recibos: conceptos fijos además del sueldo y deducciones propias (en valores de la tabla de 2026) */
+function sueCal(){const vac=q=>(q.parts||[]).reduce((a,[n,v])=>a+(/vacac/i.test(n)?v:0),0),P=(S.pays||[]).filter(q=>q.fp&&q.base&&q.bruto&&q.gan!=null).slice(-3);if(!P.length)return{ex:0,x:0};
+ /* el plus de vacaciones no es de todos los meses y su impuesto se reparte en otros: esos recibos no enseñan si hay uno normal */
+ const G=P.filter(q=>q.gan>0),N=G.filter(q=>vac(q)<q.base*.03);
+ return{ex:Math.max(0,med(P.map(q=>q.bruto-q.base-vac(q)))),x:med((N.length?N:G).map(q=>{const k=q.fp.slice(0,7),x=ganIdx(k);return(ganBase(q.bruto,Math.min(q.bruto,topeAt(mAdd(k,-1)))*AP,x)-ganInv(q.gan,x))/x}))}}
+/* sueldo bruto vigente en el mes de cobro k: lo último entre recibos y aumentos; en el mismo mes manda el recibo */
+function sueBr(k,R=S.raises||[]){const L=[...R.map(r=>[r.f.slice(0,7),0,r.br]),...(S.pays||[]).filter(q=>q.fp&&q.base).map(q=>[q.fp.slice(0,7),1,q.base])].filter(z=>z[0]<=k).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]-b[1]).pop();return L?L[2]:0}
+function sueEst(k,R,C=sueCal()){const b=sueBr(k,R);if(!b)return null;const br=b+C.ex,q=sueCap(k),x=ganIdx(q),ap=Math.min(br,topeAt(mAdd(q,-1)))*AP,gan=ganTax(ganBase(br,ap,x)-C.x*x,x);return{b,br,ex:C.ex,ap,gan,neto:br-ap-gan}}
+/* aguinaldo cobrado en k (julio o diciembre): mejor bruto de los sueldos del semestre ya trabajados */
+function sueSac(k,R){const C=sueCal(),jul=k.slice(5)=='07',L=[];for(let q=mAdd(k,jul?-5:-4);q<=k;q=mAdd(q,1)){const p=(S.pays||[]).find(z=>z.fp&&z.fp.slice(0,7)==q);L.push(p&&p.bruto?p.bruto:(sueBr(q,R)||0)+C.ex)}
+ const h=Math.max(...L)/2;return Math.round(h-Math.min(h,topeAt(mAdd(sueCap(k),jul?-1:0))/2)*AP)}
+const sueFree=(x,k)=>k>=NOWK&&!x.p[+k.slice(5,7)-1]&&!(S.pays||[]).some(q=>q.fp&&q.fp.slice(0,7)==k);
+function sueAuto(){if(!sueOn())return false;let ch=false;const C=sueCal();Object.keys(S.y).forEach(y=>{const x=S.y[y].find(z=>z.n==payRow());if(!x)return;for(let m=0;m<12;m++){const k=ymK(+y,m);if(!sueFree(x,k)||isMan(x,m))continue;const e=sueEst(k,undefined,C),v=e&&Math.round(e.neto);if(v&&x.a[m]!=v){x.a[m]=v;ch=true}}});return ch}
+/* neto del año con la lista de aumentos R: lo cobrado o con recibo queda, el resto se estima */
+function sueTot(y,R){const C=sueCal(),W=S.y[y]||[],x=W.find(z=>z.n==payRow()),s=W.find(z=>z.n==SAC_CFG.row);let t=0;for(let m=0;m<12;m++){const k=ymK(y,m);if(x){const e=sueFree(x,k)&&sueEst(k,R,C);t+=e?e.neto:x.a[m]||0}if(m==6||m==11){const r=sacRec(k);t+=r?r.neto:s&&s.p[m]&&s.a[m]?s.a[m]:k<NOWK?0:sueSac(k,R)}}return t}
+const sueSeg=()=>`<div class="seg mvw">${[['cob','Cobrado'],['aum','Aumentos']].map(([k,l])=>`<button class="${SUET==k?'on':''}" data-suet="${k}">${l}</button>`).join('')}</div>`;
+const aumL=()=>[...(S.raises||[])].sort((a,b)=>a.f<b.f?-1:1),aumPc=r=>{const b=sueBr(mAdd(r.f.slice(0,7),-1),(S.raises||[]).filter(z=>z.f!=r.f));return b?(r.br/b-1)*100:null};
+const pcS=p=>(p<0?'−':'+')+pcs(Math.abs(p));
+function vAum(){infmFetch();const add='<button class="btn pr" data-aumed="new" style="margin-top:12px">+ Cargar aumento</button>';
+ if(!(S.pays||[]).some(q=>q.base))return`<div class="card">${emptyS(EIC.doc,'Falta un recibo','Con un recibo de sueldo aprendo tus descuentos y puedo pasar de bruto a neto.','<button class="btn pr" data-psup="1" style="margin-top:12px">+ Cargar PDF</button>')}</div>`;
+ const A=aumL();if(!sueOn())return`<div class="card">${emptyS(EIC.cash||EIC.doc,'Todavía no cargaste aumentos',`Hoy tu sueldo bruto es ${money(sueBr(NOWK)||sueBr('9999-12'))}. Poné el nuevo y desde cuándo lo cobrás: calculo el neto, el aguinaldo y el año.`,add)}</div>`;
+ const y=Math.max(now.getFullYear(),...A.map(r=>+r.f.slice(0,4)).filter(q=>S.y[q])),g=n=>(S.y[y].find(z=>z.n==n)||{a:[]}).a,sv=g(payRow()),sc=g(SAC_CFG.row),D=MES.map((_,m)=>({k:ymK(y,m),v:sv[m]||0,sac:sc[m]||0,t:(sv[m]||0)+(sc[m]||0)})),T=D.reduce((a,d)=>a+d.t,0),sac=D.reduce((a,d)=>a+d.sac,0),AG='color-mix(in srgb,var(--c1) 45%,transparent)',ml=k=>MESL[+k.slice(5,7)-1]+' '+k.slice(0,4),up=k=>A.find(r=>r.f.slice(0,7)==k),L=A[A.length-1];
+ let box='';if(L){const k=L.f.slice(0,7),e=sueEst(k),o=sueEst(k,A.slice(0,-1)),df=e.neto-o.neto,p=aumPc(L);box=svm(df<0?'us':'up',df<0?'dn':'up',`Desde ${ml(k).toLowerCase()}: ${money(e.neto)}`,`${df<0?'−':'+'}${money(Math.abs(df))}`,'por mes en mano',p!=null?`${pcS(p)} de bruto es ${pcS((e.neto/o.neto-1)*100)} de neto`:'')}
+ let h=sumHero({k:'Estimo que vas a cobrar en '+y,big:HIDE?'•••':money(T),sub:`${money((T-sac)/12)} por mes de sueldo<br>${money(sac)} de aguinaldo`,box});
+ h+=`<div class="chart dchw" style="margin-top:12px"><h3>Neto por mes</h3><div class="m" style="margin:0 0 6px">según el mes en que se cobra</div>${paySvg(D,{kind:'bar',low:d=>d.sac?d.v:0,lowc:'var(--c1)',bc:d=>d.sac?AG:'var(--c1)',val:d=>d.t||null,lab:d=>up(d.k)?{t:'▲',c:'var(--up)'}:null,aria:'Sueldo neto estimado por mes',tip:d=>({t:ml(d.k)+(up(d.k)?' · aumento':''),r:[['var(--c1)','Sueldo',money(d.v)]].concat(d.sac?[[AG,'Aguinaldo',money(d.sac)]]:[])})})}${legend([['var(--c1)','Sueldo'],[AG,'Aguinaldo']])}</div>`;
+ h+=`<div class="sec suer"><div class="sh"><h2>Aumentos</h2><button class="suadd" data-aumed="new">+ Cargar aumento</button></div><div class="card iol">${A.length?`<div class="fxl">${A.slice().reverse().map(r=>{const p=aumPc(r);return`<button class="fxr" data-aumed="${r.f}"><span><b>${ml(r.f)}${p!=null?` <span class="${p<0?'iow':'pos'}">${pcS(p)}</span>`:''}</b><small>bruto ${money(r.br)}</small></span><em>${money(sueEst(r.f.slice(0,7)).neto)}</em></button>`}).join('')}</div>`:'<p class="note">Sin aumentos: la estimación sigue con el bruto de tu último recibo.</p>'}</div></div>`;
+ return h}
+function aumSheet(f0){const r0=(S.raises||[]).find(r=>r.f==f0),R=(S.raises||[]).filter(r=>r!=r0),now1=mAdd(NOWK,1)+'-01',br=b=>b?Math.round(b).toLocaleString('es-AR'):'';mfn=null;
+ $('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet dcsh" role="dialog" aria-modal="true" aria-label="Aumento de sueldo"><div class="shhd">${shI('up')}<div><h2>${r0?'Aumento':'Nuevo aumento'}</h2><div class="m" id="aub"></div></div></div>
+ <div class="grid g2" style="gap:10px"><div><label for="au1">Nuevo sueldo bruto</label><input class="inp" inputmode="decimal" id="au1" value="${r0?br(r0.br):''}" placeholder="$"></div><div><label for="au2">o aumento %</label><input class="inp" inputmode="decimal" id="au2" placeholder="%"></div></div>
+ <div style="margin-top:10px"><label for="au3">Primer cobro con el aumento</label><input class="inp" type="date" id="au3" value="${r0?r0.f:now1}"></div>
+ <div class="shbig" id="aubig" style="margin-top:12px"><small>Neto por mes</small><b class="pos"></b><span></span></div><div id="aupv"></div>
+ ${r0?`<button class="dl2" data-aumrm="${r0.f}">Eliminar aumento</button>`:''}<div class="btns"><button data-close="1">Cancelar</button><button class="pr" data-aumsave="${r0?r0.f:'new'}">Guardar</button></div></div></div>`;
+ const base=()=>sueBr(mAdd(($('#au3').value||now1).slice(0,7),-1),R)||sueBr('9999-12',[]),pc=()=>{const n=retNum($('#au1').value);$('#au2').value=n?String(Math.round((n/base()-1)*1000)/10).replace('.',','):''};
+ const draw=()=>{const n=retNum($('#au1').value),f=$('#au3').value,k=f&&f.slice(0,7),big=$('#aubig'),b0=base();$('#aub').textContent='Hoy: '+money(b0)+' de bruto';if(!n||!k||!S.y[k.slice(0,4)]){big.hidden=true;$('#aupv').innerHTML='';return}big.hidden=false;
+  const N=[...R.filter(r=>r.f.slice(0,7)!=k),{f,br:n}],e=sueEst(k,N),o=sueEst(k,R),y=+k.slice(0,4),d=e.neto-o.neto,t=sueTot(y,N),dt=t-sueTot(y,R),mk=[];for(let q=NOWK;S.y[q.slice(0,4)];q=mAdd(q,1)){const v=manAt(payRow(),q);if(v!=null&&!mk.includes(v))mk.push(v)}
+  big.querySelector('b').textContent=money(e.neto);big.querySelector('span').textContent=`${d<0?'−':'+'}${money(Math.abs(d))} en mano, ${pcS((e.neto/o.neto-1)*100)}`;
+  const sk=k.slice(5)<='07'?y+'-07':y+'-12';
+  $('#aupv').innerHTML=pvBox([['Sueldo bruto',money(n)],e.ex>=1&&['Otros conceptos fijos','+'+money(e.ex)],['Jubilación, PAMI y obra social','−'+money(e.ap),'neg'],['Ganancias, estimado','−'+money(e.gan),'neg'],['Aguinaldo de '+MESL[+sk.slice(5)-1].toLowerCase(),money(sueSac(sk,N))],['Total '+y,money(t)+(Math.abs(dt)>=1?` <small class="${dt<0?'iow':'pos'}">${dt<0?'−':'+'}${money(Math.abs(dt))}</small>`:'')],mk.length&&['Reemplaza lo puesto a mano',mk.length==1?money(mk[0]):'varios montos']])};
+ $('#au1').addEventListener('input',()=>{pc();draw()});$('#au2').addEventListener('input',()=>{const p=retNum($('#au2').value);$('#au1').value=p==null?'':br(base()*(1+p/100));draw()});$('#au3').addEventListener('input',()=>{pc();draw()});pc();draw()}
+/* un cambio en los aumentos recalcula todo lo que falta cobrar, también lo que estaba puesto a mano */
+function aumDone(t){relMan(payRow(),NOWK,{all:1});relMan(SAC_CFG.row,NOWK,{all:1});loanAuto();save();closeSheet();render();toast(t)}
+function aumSave(f0){const br=retNum($('#au1').value),f=$('#au3').value;if(!br||br<=0)return toast('Poné el nuevo sueldo bruto');if(!f)return toast('Falta la fecha de cobro');if(!S.y[f.slice(0,4)])return toast('No hay datos cargados para '+f.slice(0,4));
+ if((S.pays||[]).some(q=>q.base&&q.fp&&q.fp.slice(0,7)>=f.slice(0,7)))return toast('Ya hay un recibo de ese mes o posterior: la fecha tiene que ser después');
+ S.raises=(S.raises||[]).filter(r=>r.f!=f0&&r.f.slice(0,7)!=f.slice(0,7));S.raises.push({f,br});S.raises.sort((a,b)=>a.f<b.f?-1:1);aumDone('Aumento guardado desde '+mFull(f.slice(0,7)))}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-suet],[data-aumed],[data-aumsave],[data-aumrm]');if(!b||!S)return;e.stopPropagation();const d=b.dataset;if(d.aumed)return aumSheet(d.aumed);if(d.aumsave)return aumSave(d.aumsave);if(d.aumrm){S.raises=S.raises.filter(r=>r.f!=d.aumrm);return aumDone('Aumento eliminado')}haptic();SUET=d.suet;render();scrollTo(0,0)});
 /* ---------- Resumen de cuenta de la comitente (PDF del broker): actualiza tenencias y saldos ---------- */
 let CCUP=null;
 function ccDetect(L){const T=L.join('\n');return /POSICION AL CIERRE/i.test(T)&&/INSTRUMENTO\s+CANTIDAD\s+MONEDA\s+PRECIO/i.test(T)}
@@ -4215,7 +4281,7 @@ function render(){if(YRB!=null){const t=yr,b=YRB;yr=b;YRB=null;try{render()}fina
  if(!S.y[yr])ensure(yr);
  $('#py').disabled=!S.y[yr-1];
  const dvk=sec+'|'+tab+'|'+(typeof TCO!='undefined'?TCO:''),dK=()=>{const c={};return[...app.querySelectorAll('details')].map(d=>{const t=(d.querySelector('summary')||{}).textContent||'';c[t]=(c[t]||0)+1;return[d,t+'#'+c[t]]})},dOpen=app.dataset.dvk==dvk?dK().filter(x=>x[0].open).map(x=>x[1]):[];
- app.innerHTML=g?(tab=='gest'?vGest():GSUB.includes(tab)?gBack()+(tab=='uva'?alqSeg()+vLoan():tab=='alq'?alqSeg()+vRent():tab=='auto'?vCars():tab=='dom'?mBar()+vDom():tab=='tc'?tcSeg()+mBar()+vTc():tab=='fij'||tab=='sus'?vFix():tab=='subs'?tcSeg()+vSubs():tab=='con'?tcSeg()+vCom2():tab=='cuo'?tcSeg()+vCuo():tab=='aho'?vAho():tab=='sue'?vSue():tab=='com'?vCom():facSeg()+(FACV!='fac'?vCon():mBar()+vFac())):tab=='mes'?mNav()+(MVIEW=='dia'?vMesDia():MVIEW=='cal'?vMesCal():mviewSeg()+vMes()):tab=='anio'?yNav()+vAnio():tab=='uva'?vLoan():tab=='alq'?vRent():tab=='auto'?vCars():tab=='dom'?mBar()+vDom():tab=='tc'?mBar()+vTc():tab=='fac'?mBar()+vFac():yNav()+vAnio()):sec=='i'?vInv():sec=='a'?vAna():sec=='c'||sec=='y'?vCash():sec=='r'?vRsu():sec=='h'?vHoy():sec=='p'?gBack(TT.p[1])+vNW():sec=='j'?gBack(TT.j[1])+vRet():sec=='w'?vNews():sec=='m'?vMon():sec=='k'?vEarn():sec=='o'?vOns():sec=='d'?vDol():vEst();
+ app.innerHTML=g?(tab=='gest'?vGest():GSUB.includes(tab)?gBack()+(tab=='uva'?alqSeg()+vLoan():tab=='alq'?alqSeg()+vRent():tab=='auto'?vCars():tab=='dom'?mBar()+vDom():tab=='tc'?tcSeg()+mBar()+vTc():tab=='fij'||tab=='sus'?vFix():tab=='subs'?tcSeg()+vSubs():tab=='con'?tcSeg()+vCom2():tab=='cuo'?tcSeg()+vCuo():tab=='aho'?vAho():tab=='sue'?sueSeg()+(SUET=='aum'?vAum():vSue()):tab=='com'?vCom():facSeg()+(FACV!='fac'?vCon():mBar()+vFac())):tab=='mes'?mNav()+(MVIEW=='dia'?vMesDia():MVIEW=='cal'?vMesCal():mviewSeg()+vMes()):tab=='anio'?yNav()+vAnio():tab=='uva'?vLoan():tab=='alq'?vRent():tab=='auto'?vCars():tab=='dom'?mBar()+vDom():tab=='tc'?mBar()+vTc():tab=='fac'?mBar()+vFac():yNav()+vAnio()):sec=='i'?vInv():sec=='a'?vAna():sec=='c'||sec=='y'?vCash():sec=='r'?vRsu():sec=='h'?vHoy():sec=='p'?gBack(TT.p[1])+vNW():sec=='j'?gBack(TT.j[1])+vRet():sec=='w'?vNews():sec=='m'?vMon():sec=='k'?vEarn():sec=='o'?vOns():sec=='d'?vDol():vEst();
  app.dataset.dvk=dvk;if(g&&(tab=='tc'||tab=='fac'))try{dueMark(tab)}catch(e){}if(sec=='c'||sec=='y')try{cashMark()}catch(e){}try{navDots()}catch(e){}try{cntRun()}catch(e){}try{noteFold()}catch(e){}if(dOpen.length)dK().forEach(([d,key])=>{if(dOpen.includes(key))d.open=true});
  $('#mch').hidden=true;$('#ypr').hidden=true;
  const c=document.querySelector('#mch:not([hidden]) .chip.on')||app.querySelector('.chip.on');if(c){const pr=c.parentElement,ck=sec+tab+yr+'|'+mo+'|'+innerWidth+'|'+(pr&&pr.id);if(pr&&pr.scrollWidth>pr.clientWidth&&pr.dataset.ck!=ck){pr.dataset.ck=ck;pr.scrollLeft=c.offsetLeft-pr.offsetLeft-pr.clientWidth/2+c.offsetWidth/2}}
