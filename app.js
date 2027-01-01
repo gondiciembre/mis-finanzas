@@ -721,20 +721,21 @@ function fixSheet(id){const {F,SB,inf}=fixAll(),t=id.slice(0,2),k=id.slice(2),x=
  $('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><div class="shhd">${shI('doc')}<div><h2>${esc(x?x.n:g.name)}</h2><div class="m">${sub}</div></div></div>${b}${btn}<div class="btns"><button data-close="1">Cerrar</button></div></div></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fixv],[data-fixd]');if(!b||!S)return;e.stopPropagation();if(b.dataset.fixd){const id=b.dataset.fixd;fixSheet(id);if(id.startsWith('g:')&&tcxMiss())tcxLoad(()=>{const q=$('#ov .spl');if(q)fixSheet(id)});return}FIXV=b.dataset.fixv;const y=scrollY;render();scrollTo(0,y)});
 /* ---------- 5. Cierre de mes guiado ---------- */
-function closeInfo(){const pk=mAdd(NOWK,-1),y=+pk.slice(0,4),m=+pk.slice(5,7)-1;if(!S.y[y])return null;const t=tot(m,y);const rows=S.y[y].filter(x=>!(x.end!=null&&m>=x.end)&&x.a[m]&&!x.p[m]);
+function closeInfo(){const pk=mAdd(NOWK,-1),y=+pk.slice(0,4),m=+pk.slice(5,7)-1;if(!S.y[y])return null;/* mismo ahorro que Gastos y el aviso del día 1: lo invertido no es gasto y los rescates no son ingreso */const q=msumOf(y,m);const rows=S.y[y].filter(x=>!(x.end!=null&&m>=x.end)&&x.a[m]&&!x.p[m]);
  const miss=[];try{tcCfg().cards.forEach(C=>{const W=tcRow(C,pk),L=((S.tc.res&&S.tc.res[C.id])||[]).filter(r=>r.vto),f0=L.map(r=>r.vto.slice(0,7)).sort()[0];if(W.v>0&&f0&&pk>=f0&&!L.some(r=>r.vto.slice(0,7)==pk))miss.push(C.n)})}catch(e){}
  const bills=((S.bills&&S.bills.list)||[]).filter(b=>{const P=billPay(b);if(!P.d||P.d.slice(0,7)!=pk)return false;const c=billCfg(b.prov),x=S.y[y].find(z=>z.n==c.row);return!(x&&x.p[m])});
- return{pk,y,m,t,rows,miss,bills,sv:t.i-t.e,sr:t.i?(t.i-t.e)/t.i*100:0}}
+ return{pk,y,m,rows,miss,bills,i:q.i,g:q.g,sv:q.est,sr:q.i?q.est/q.i*100:0}}
+const closeTx=I=>Math.abs(I.sv)<1000?'Cerraste justo':I.sv>0?'Ahorraste '+money(I.sv):'Usaste '+money(-I.sv)+' de tus ahorros';
 /* recordatorio: una vez por mes, bajar una copia al teléfono (por si algún día pasa algo con Supabase) */
 function expCard(){let last=0,sn=0;try{last=+localStorage.getItem('fin-exp')||0;sn=+localStorage.getItem('fin-exps')||0}catch(e){}const now=Date.now();if(now-last<30*864e5||now<sn)return'';
  return`<div class="card" style="margin-top:12px"><div class="hoyt"><b>Bajá una copia de tus datos</b></div><div class="mutc" style="font-size:14px;margin-top:2px">${last?'Hace '+Math.floor((now-last)/864e5)+' días que no descargás una.':'Nunca descargaste una.'} Tus copias diarias están en Supabase; esta queda en tu teléfono, por las dudas.</div><div class="hrow2" style="margin-top:10px"><button class="btn" data-export="1" style="background:var(--accb);color:#fff">Descargar copia</button><button class="btn" data-expsn="1">Ahora no</button></div></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-expsn]');if(!b)return;try{localStorage.setItem('fin-exps',String(Date.now()+7*864e5))}catch(x){}const y=scrollY;render();scrollTo(0,y)});
 function closeCard(){const d=+TODAY.slice(8,10);if(d>10)return'';const I=closeInfo();if(!I)return'';let dn=false;try{dn=localStorage.getItem('fin-cierre')==I.pk}catch(e){}if(dn)return'';
  const todo=I.rows.length+I.miss.length+I.bills.length;
- return`<button class="card cierre" data-cierre="1"><div class="hoyt"><b>Cierre de ${MESL[I.m].toLowerCase()}</b><span class="pill ${todo?'wr':'up'}">${todo?todo+' por revisar':'listo para cerrar'}</span></div><div class="mutc" style="font-size:14px">${todo?'Tocá para ver qué falta y cerrar el mes.':'Ahorraste '+money(I.sv)+' ('+pc0(I.sr)+' del ingreso). Tocá para cerrarlo.'}</div></button>`}
+ return`<button class="card cierre" data-cierre="1"><div class="hoyt"><b>Cierre de ${MESL[I.m].toLowerCase()}</b><span class="pill ${todo?'wr':'up'}">${todo?todo+' por revisar':'listo para cerrar'}</span></div><div class="mutc" style="font-size:14px">${todo?'Tocá para ver qué falta y cerrar el mes.':closeTx(I)+(I.sv>=1000&&I.i?' ('+pc0(I.sr)+' del ingreso)':'')+'. Tocá para cerrarlo.'}</div></button>`}
 function closeSheet2(){const I=closeInfo();if(!I)return;const ok=(b,t,x)=>`<div class="stat"><span>${b?'<b class="pos">✓</b>':'<b class="neg">!</b>'} ${t}</span>${x?`<b class="mutc" style="font-weight:500">${x}</b>`:''}</div>`;
  mfn=null;$('#ov').innerHTML=`<div class="ov" data-close="1"><div class="sheet" role="dialog" aria-modal="true"><div class="shhd"><span class="shlg" style="--b:#3b5bdb">✓</span><div><h2>Cierre de ${MESL[I.m].toLowerCase()} ${I.y}</h2><div class="m" style="margin:0">Revisá esto y cerrá el mes</div></div></div>
- <div class="shbig"><small>${I.sv>=0?'Te quedó':'Te faltó'}</small><b class="${I.sv<0?'neg':'pos'}">${money(Math.abs(I.sv))}</b><span>${pc0(I.sr)} del ingreso · ingresos ${'$ '+short(I.t.i)} · gastos ${'$ '+short(I.t.e)}</span></div>
+ <div class="shbig"><small>${I.sv>=0?'Ahorraste':'Usaste de tus ahorros'}</small><b class="${I.sv<0?'neg':'pos'}">${money(Math.abs(I.sv))}</b><span>${I.sv>=0&&I.i?pc0(I.sr)+' del ingreso · ':''}ingresos ${'$ '+short(I.i)} · gastos ${'$ '+short(I.g)}</span></div>
  <h3 class="sth">Por revisar</h3>
  ${ok(!I.rows.length,'Conceptos sin confirmar',I.rows.length?I.rows.length+'':'')}${I.rows.slice(0,6).map(x=>`<div class="stat" style="padding-left:24px"><span class="mutc">${esc(x.n)}</span><b>${money(x.a[I.m])}</b></div>`).join('')}
  ${ok(!I.miss.length,'Resúmenes de tarjeta subidos',I.miss.length?'faltan: '+esc(I.miss.join(', ')):'')}
@@ -4226,7 +4227,7 @@ document.addEventListener('click',e=>{
  if(d.tcatset){const i=d.tcatset.lastIndexOf('|'),k=d.tcatset.slice(0,i),c=d.tcatset.slice(i+1),q=COMC;COMC=null;S.tcat=S.tcat||{};if(q)comAll().forEach(x=>{if(x.q==q)S.tcat[tcKey(x.t)]=c});else S.tcat[k]=c;save();closeSheet();render();if(q)comSheet(q);return toast('Rubro guardado para '+k)}
  if(d.cierre)return closeSheet2();
  if(d.cierrego){const I=closeInfo();closeSheet();sec='g';tab='mes';yr=I.y;mo=I.m;MFIL='pend';return render()}
- if(d.cierreok){const I=closeInfo();try{localStorage.setItem('fin-cierre',I.pk)}catch(e){}closeSheet();render();return toast(MESL[I.m]+' cerrado · '+(I.sv>=0?'ahorraste ':'te faltaron ')+money(Math.abs(I.sv)))}
+ if(d.cierreok){const I=closeInfo();try{localStorage.setItem('fin-cierre',I.pk)}catch(e){}closeSheet();render();return toast(MESL[I.m]+' cerrado · '+closeTx(I).replace(/^./,c=>c.toLowerCase()))}
  if(d.ifil){IFIL=d.ifil;return render()}
  if(d.isort){ISORT=d.isort;try{localStorage.setItem('fin-isort',ISORT)}catch(e){}return render()}
  if(d.iq){IQ=IQ==null?'':null;render();const q=$('#iqi');if(q)q.focus();return}
