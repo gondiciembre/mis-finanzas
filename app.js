@@ -758,13 +758,15 @@ function dueMark(t){const o={...(S.dueSeen||{})},L=dueAll().filter(x=>x.t==t&&!o
 /* ---------- Gastos · Resumen · Documentos del mes: qué resúmenes y facturas ya subiste y cuáles faltan ---------- */
 /* cada documento cuenta en el mes en que llega o vence: el resumen de tarjeta por su vencimiento, la factura por su 1º vencimiento, el recibo por la fecha de cobro y el resumen de la comitente por su fecha */
 let DOCM=null;
+/* la comitente cierra a fin de mes y se sube a los pocos días: cuenta también en el mes en que la subiste (no si es un resumen viejo). El del 31/12/2026 se subió el 01/01/2027, antes de que se guardara ese dato */
+const ccUpAt=x=>{const a=x.at||(x.d=='2026-12-31'?'2027-01-01':null),g=a&&x.d?(Date.parse(a)-Date.parse(x.d))/864e5:-1;return g>=0&&g<=10?a:null};
 function docItems(){const S_=[],day=d=>+String(d).slice(8,10);
- const add=(key,n,sub,tab,dates)=>{const ks=dates.filter(Boolean).map(d=>d.slice(0,7)).sort();if(!ks.length)return;S_.push({key,n,sub,tab,ks:new Set(ks),f0:ks[0],last:dates.filter(Boolean).sort().pop()})};
+ const add=(key,n,sub,tab,dates,more)=>{const ks=dates.concat(more||[]).filter(Boolean).map(d=>d.slice(0,7)).sort();if(!ks.length)return;S_.push({key,n,sub,tab,ks:new Set(ks),f0:ks[0],last:dates.filter(Boolean).sort().pop()})};
  try{tcCfg().cards.forEach(C=>add('tc:'+C.id,C.n,'Resumen de tarjeta','tc',((S.tc.res&&S.tc.res[C.id])||[]).map(r=>r.vto)))}catch(e){}
  try{const G={};((S.bills&&S.bills.list)||[]).forEach(b=>{if(!b.prov||!b.v1)return;const k=b.prov;(G[k]=G[k]||{b,d:[]}).d.push(b.v1)});
   Object.entries(G).forEach(([k,g])=>add('fac:'+k,billNm(g.b.prov),'Factura','fac',g.d))}catch(e){}
  try{add('sue','Recibo de sueldo','Lo que cobrás en el mes','sue',(S.pays||[]).map(x=>x.fp||(x.per?mAdd(x.per,1)+'-01':null)))}catch(e){}
- try{add('com','Resumen de la comitente','Cocos','com',(S.ccs||[]).map(x=>x.d))}catch(e){}
+ try{add('com','Resumen de la comitente','Cocos','com',(S.ccs||[]).map(x=>x.d),(S.ccs||[]).map(ccUpAt))}catch(e){}
  S_.forEach(x=>x.day=day(x.last));return S_}
 /* esperado en el mes k: desde el primero que subiste, y si es una factura, que haya venido en alguno de los 2 meses anteriores (las bimestrales o que se cortaron no quedan en rojo para siempre) */
 function docMonth(k,I){const sk=((S.docskip||{})[k])||[];I=I||docItems();
@@ -3540,7 +3542,7 @@ function ccSave(){const {R,M:M0,inb}=CCUP||{};if(!R)return;if(!S.inv)S.inv={pos:
  const mvOk=new Set([...document.querySelectorAll('.ccmv')].filter(c=>c.checked).map(c=>c.dataset.n)),mvAll=!document.querySelector('.ccmv');let mr=null;try{mr=ccMovApply(R,mvAll?null:mvOk)}catch(e){logErr&&logErr('ccMovApply: '+e.message)}
  /* el MEP del resumen: sin esto, hasta la próxima cotización todo se pasaba con uno viejo */
  I.mep=mep0;I.asof=R.date||TODAY;I.mt=Date.now();
- if(!S.ccs)S.ccs=[];const snap={d:R.date,tot:R.total,mep:mep0,q:Object.fromEntries(R.rows.map(r=>[r.tk||ccKey(r.nm).slice(0,10),r.q])),cash:R.cash};const ex=S.ccs.findIndex(z=>z.d==R.date);if(ex>=0)S.ccs[ex]=snap;else S.ccs.push(snap);S.ccs.sort((a,b)=>a.d<b.d?-1:1);
+ if(!S.ccs)S.ccs=[];const snap={d:R.date,at:TODAY,tot:R.total,mep:mep0,q:Object.fromEntries(R.rows.map(r=>[r.tk||ccKey(r.nm).slice(0,10),r.q])),cash:R.cash};const ex=S.ccs.findIndex(z=>z.d==R.date);if(ex>=0)S.ccs[ex]=snap;else S.ccs.push(snap);S.ccs.sort((a,b)=>a.d<b.d?-1:1);
  CCUP=null;save();closeSheet();sec='i';render();const msg=`Cartera actualizada: ${nChg} cambios${nTk.length?', '+nTk.join(', ')+' con su ticker':''}${nAdd?', '+nAdd+' nuevas':''}${rm.length?', '+rm.length+' quitadas':''}${mr&&(mr.b||mr.s)?` · movimientos: ${mr.b} compras, ${mr.s} ventas/rescates${mr.cl.length?' ('+mr.cl.join(', ')+' al historial con precio real)':''}`:''}`;if(inb)tcInDel(inb).then(()=>toast(msg));else toast(msg)}
 /* ---------- Gestión · Historial de la comitente ---------- */
 function ccDiffs(){const C=S.ccs||[],out=[];for(let i=1;i<C.length;i++){const a=C[i-1].q||{},b=C[i].q||{},ks=new Set([...Object.keys(a),...Object.keys(b)]),ch=[];
