@@ -1030,6 +1030,14 @@ function ioMsg(isI){const py=mo?yr:yr-1,pm=mo?mo-1:11,T=isI?'i':'g',by=(y,m)=>{c
  const up=p>0,good=isI?up:!up,dl=[...new Set([...Object.keys(A),...Object.keys(B)])].map(k=>({c:(A[k]||B[k]).c,d:(A[k]?A[k].v:0)-(B[k]?B[k].v:0)})).filter(q=>up?q.d>0:q.d<0).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d))[0];
  const pt=p>=200?`${(a/b).toFixed(1).replace('.',',')} veces`:Math.round(Math.abs(p))+'% '+(up?'más':'menos');
  return`<div class="svm ${good?'up':'us'}"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${up?'M4 17l6-6 4 4 6-8M15 7h5v5':'M4 7l6 6 4-4 6 8M15 17h5v-5'}"/></svg></i><span><small>${past?'En '+mn+(isI?' te entró':' gastaste'):isI?'Este mes te entra':'Este mes gastás'}</small><b>${pt} <u>${p>=200?'lo de':'que en'} ${pn}</u></b>${dl?`<em>sobre todo por ${esc(dl.c.n)}: ${money(Math.abs(dl.d))} ${up?'más':'menos'}</em>`:''}</span></div>`}
+/* Lo ya sacado de Cocos (o ya enviado) es un movimiento real y no se recalcula. Si después cambia la estimación del mes, acá sale la diferencia:
+   need = lo que el mes necesita hoy (− sacar, + invertir), did = lo ya hecho, d = need − did (+ sobra, − falta). null si todavía no marcaste nada o el mes ya pasó */
+function cocDif(y,m){const C=cocCfg();if(bilCfg().on||!C.on||!C.row||!S.y[y]||ymK(y,m)<NOWK)return null;const R0=S.y[y],cx=R0.find(x=>x.n==C.row),rx=R0.find(isResc),v=x=>x&&x.a[m]||0,pv=x=>x&&x.p[m]?v(x):0;
+ if(!pv(cx)&&!pv(rx))return null;const t=tot(m,y),need=(m?bal(m-1,y).est:S.o[y]||0)+t.i-v(rx)-t.e+v(cx),did=pv(cx)-pv(rx);return{need,did,d:Math.round(need-did),out:pv(rx),inn:pv(cx)}}
+/* “Ya lo saqué” / “Ya lo mandé”: suma la diferencia a lo ya hecho */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cocdif]');if(!b||!S)return;e.stopPropagation();const D=cocDif(yr,mo);if(!D||Math.abs(D.d)<1000)return;
+ UNDO={s:JSON.stringify(S),at:Date.now()};const up=D.d>0,x=up?rowIn(yr,cocCfg().row)[0]:rowIn(yr,rescRow(),{s:'in',c:'uso'})[0];if(!x)return;
+ x.a[mo]=(x.p[mo]?x.a[mo]||0:0)+Math.abs(D.d);x.p[mo]=1;if(x.man&&x.man[mo]!=null)x.man[mo]=x.a[mo];loanAuto();save();const y=scrollY;render();scrollTo(0,y);toast(up?'Listo: sumado a lo que mandaste a Cocos':'Listo: sumado a lo que sacaste de Cocos')},true);
 /* Mes · Resumen: el mes en grande, el disponible en cuenta y cuánto falta cobrar y pagar (mismo lenguaje que Inicio) */
 function mesRes(by,dn,cap,inv,rate,done,b){const live=x=>!(x.end!=null&&mo>=x.end),rs=R().filter(live),sum=(f)=>rs.filter(f).reduce((a,x)=>a+(x.a[mo]||0),0);
  const iT=sum(x=>x.s=='in'),iD=sum(x=>x.s=='in'&&x.p[mo]),eT=sum(x=>x.s!='in'),eD=sum(x=>x.s!='in'&&x.p[mo]),pi=iT-iD,pe=eT-eD;
@@ -1041,10 +1049,17 @@ function mesRes(by,dn,cap,inv,rate,done,b){const live=x=>!(x.end!=null&&mo>=x.en
  const p0=mo?bal(mo-1).est:S.o[yr]||0;
  /* con la inversión automática el disponible da casi siempre 0: en grande va lo que se invierte */
  const cc=cocCfg(),cx=cc.on&&cc.row?R().find(x=>x.n==cc.row):null,ca=cx&&cx.a[mo]||0,cg=ca>=1000&&cap>0,rx=cc.on?R().find(isResc):null,ra=rx&&rx.a[mo]||0,rg=!cg&&ra>=1000&&cap<0,ha=cg?ca:ra;
+ /* ya moviste plata con Cocos este mes: en grande lo hecho (neto) y, si la estimación cambió, cuánto sobra o falta */
+ const D=cocDif(yr,mo),tl2=`<div class="hyg">${tile('in','Falta cobrar',pi,iD,iT,'--acc')}${tile('eg','Falta pagar',pe,eD,eT,'--acc')}</div>`;
+ if(D&&Math.abs(D.did)>=1000&&(Math.abs(D.d)>=1000||D.out&&D.inn)){const f=Math.abs(D.d)>=1000,up=D.d>0,out=D.did<0,mm=mepMes(yr,mo),us=n=>CURM!='usd'&&!HIDE&&mm?`≈ US$ ${nfu.format(Math.round(Math.abs(n)/mm))}`:'',ne=Math.abs(D.need)<1000?(out?'ahora no necesitás sacar nada':'ahora no te sobra nada'):D.need<0?'ahora necesitás '+(out?'':'sacar ')+sg(-D.need):'ahora te '+(out?'sobran ':'alcanza para ')+sg(D.need);
+  return`
+ <div class="hero hy1 mrhero" data-mview="dia" role="button" tabindex="0"><div class="k">${out?'Rescataste de Cocos':'Fue a Cocos'} en ${MESL[mo].toLowerCase()}</div><div class="hyb">${sg(Math.abs(D.did))}${us(D.did)?`<u>${us(D.did)}</u>`:''}</div><div class="hyx">${f?ne:`sacaste ${sg(D.out)} y mandaste ${sg(D.inn)}`}</div>
+ ${f?svm(up?'up':'us',up?'up':'dn',up?(out?'Sacaste de más, te sobran':'Te sobran para mandar'):(out?'Te falta sacar':'Mandaste de más, te faltan'),sg(Math.abs(D.d)),us(D.d))+`<button class="btn cdfb" data-cocdif="1">${up?(out?'Ya los devolví a Cocos':'Ya los mandé a Cocos'):'Ya los saqué de Cocos'}</button>`:savMsg(by,cap,rate,done,true)}</div>
+ `+tl2}
  return `
  <button class="hero hy1 mrhero" data-mview="dia">${cg||rg?`<div class="k">${cg?(cx.p[mo]||k<NOWK?'Fue':'Va')+' a Cocos':(rx.p[mo]||k<NOWK?'Rescataste':'Rescatás')+' de Cocos'} en ${MESL[mo].toLowerCase()}</div><div class="hyb">${sg(ha)}${CURM!='usd'&&!HIDE&&mepMes(yr,mo)?`<u>≈ US$ ${nfu.format(Math.round(ha/mepMes(yr,mo)))}</u>`:''}</div><div class="hyx">disponible en cuenta a fin de mes: ${sg(b.est)}</div>`:`<div class="k">Disponible en cuenta${k<NOWK?'':' a fin de '+MESL[mo].toLowerCase()}</div><div class="hyb ${b.est<0?'neg':''}">${sg(b.est)}</div><div class="hyx">venías con ${sg(p0)} de ${MESL[(mo+11)%12].toLowerCase()}${inv>=1000?` · ${sg(inv)} ${k<NOWK?'fueron':'van'} a inversión`:''}</div>`}
  ${savMsg(by,cap,rate,done,(cg||rg)&&Math.abs(Math.abs(cap)-ha)<Math.max(1000,Math.abs(cap)*(rg?.03:.01)))}</button>
- <div class="hyg">${tile('in','Falta cobrar',pi,iD,iT,'--acc')}${tile('eg','Falta pagar',pe,eD,eT,'--acc')}</div>`}
+ `+tl2}
 function evRow(e){const late=e.c=='dn'&&!e.done&&e.d<TODAY;return`<button class="evr${e.done?' done':''}${e.c=='nt'?' nt':''}${late?' late':''}"${e.go?` data-docgo="${e.go}"`:''}><i class="evd ${late?'late':e.c}"></i><span class="evt">${esc(e.t)}${e.done?` <small>${e.c=='up'?'cobrado':'pagado'}</small>`:late?' <small class="neg">vencido</small>':''}</span><b class="${e.c=='up'?'pos':late?'neg':e.c=='nt'?'mutc':''}">${e.v?(e.c=='up'?'+':e.c=='dn'?'−':'')+e.v:''}</b></button>`}
 function vMesDia(){mchDraw();const k=ymK(yr,mo),E=calEvents(k).filter(e=>!(e.done&&/^(US)?\$\s*0(,0+)?$/.test(String(e.v||'').trim()))),G={};E.forEach(e=>(G[e.d]=G[e.d]||[]).push(e));
  const pend=[];(S.y[yr]||[]).forEach(x=>{if(x.end!=null&&mo>=x.end)return;const a=x.a[mo]||0;if(a&&!x.p[mo]&&!E.some(e=>e.t.includes(x.n)))pend.push(x)});
