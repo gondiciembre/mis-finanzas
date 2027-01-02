@@ -156,21 +156,28 @@ function bilAuto(){const B=bilCfg();if(!B.on||!B.name)return false;let ch=false;
 /* Inversión automática: todo lo que sobra de cada mes (ingresos − egresos + lo que venía) va a la fila de Cocos, como estimado.
    Al revés, si un mes no alcanza, lo que falta se rescata de Cocos (fila de ingresos "Rescate Cocos").
    Lo pagado o cobrado, lo puesto a mano y lo armado con "Sumar ingresos" se respeta */
-const isResc=x=>x.s=='in'&&/rescate/i.test(x.n)&&/cocos/i.test(x.n);
+const isResc=x=>x.s=='in'&&!x.falt&&/rescate/i.test(x.n)&&/cocos/i.test(x.n);
 const rescRow=()=>{for(const R0 of Object.values(S.y)){const x=R0.find(isResc);if(x)return x.n}return'Rescate Cocos'};
+/* Lo que falta sacar después de un rescate ya cobrado: fila aparte, pendiente. Al marcarla se suma al rescate del mes y queda una sola */
+const faltRow=()=>rescRow()+' (falta sacar)',noMan=(x,m)=>{if(x.man){delete x.man[m];if(!Object.keys(x.man).length)delete x.man}};
+function cocMerge(){let ch=false;Object.keys(S.y||{}).forEach(y=>{const f=S.y[y].find(x=>x.falt);if(!f)return;f.a.forEach((a,m)=>{if(!f.p[m])return;if(a){const z=rowIn(+y,rescRow(),{s:'in',c:'uso'})[0];z.a[m]=(z.p[m]?z.a[m]||0:0)+a;z.p[m]=1;if(z.man&&z.man[m]!=null)z.man[m]=z.a[m]}f.a[m]=0;f.p[m]=0;noMan(f,m);ch=true})});return ch}
+/* al terminar el mes, lo que no llegaste a sacar o a devolver deja de estar pendiente y pasa al mes siguiente */
+function cocPast(row){let ch=false;Object.keys(S.y).forEach(y=>{const f=S.y[y].find(x=>x.falt),z=S.y[y].find(isResc),x=S.y[y].find(q=>q.n==row);for(let m=0;m<12;m++){const k=ymK(+y,m);if(k<'2027-01'||k>=NOWK)continue;
+ if(f&&f.a[m]&&!f.p[m]){f.a[m]=0;noMan(f,m);ch=true}if(x&&z&&z.p[m]&&z.a[m]&&x.a[m]&&!x.p[m]&&!isMan(x,m)){x.a[m]=0;ch=true}}});return ch}
 function cocCfg(){if(!S.coc){for(const y of Object.keys(S.y).sort().reverse()){const x=S.y[y].find(z=>/cocos/i.test(z.n)&&z.s!='in'&&catOf(z).t=='a');if(x){S.coc={on:1,row:x.n};break}}}return S.coc||{on:0}}
-function cocAuto(){if(bilCfg().on)return false;const had=!!S.coc,C=cocCfg();if(!C.on||!C.row)return!had&&!!S.coc;let ch=!had,carry=null;const man=S.oman||{};
+function cocAuto(){if(bilCfg().on)return false;const had=!!S.coc,C=cocCfg();if(!C.on||!C.row)return!had&&!!S.coc;let ch=!had,carry=null;const man=S.oman||{};ch=cocMerge()||ch;ch=cocPast(C.row)||ch;
  for(const y of Object.keys(S.y).map(Number).sort((a,b)=>a-b)){let run=man[y]||carry==null?S.o[y]||0:carry;
   if(y<+NOWK.slice(0,4)){for(let m=0;m<12;m++){const t=tot(m,y);run+=t.i-t.e}carry=run;continue}
   const [x,nw]=rowIn(y,C.row);if(!x)return ch;if(nw)ch=true;if(!x.coc){x.coc=1;ch=true}
-  const rn=rescRow();let z=S.y[y].find(q=>q.n==rn);if(z&&!z.resc){z.resc=1;ch=true}
+  const rn=rescRow(),fn=faltRow();let fr=S.y[y].find(q=>q.falt);let z=S.y[y].find(q=>q.n==rn);if(z&&!z.resc){z.resc=1;ch=true}
   const fix=(q,m)=>!!q&&((q.p[m]&&q.a[m])||isMan(q,m)||(q.src&&q.src[m])||(q.end!=null&&m>=q.end));
   for(let m=0;m<12;m++){const t=tot(m,y),k=ymK(y,m);if(k<NOWK){run+=t.i-t.e;continue}
    const cv=x.a[m]||0,rv=z?z.a[m]||0:0,cf=fix(x,m)||!!x.p[m],rf=fix(z,m);
    /* lo que queda sin contar lo que calcula esta función */
-   let q=run+t.i-t.e+(cf?0:cv)-(rf?0:rv);const need=!rf&&q<=-1000?Math.round(-q):0;
+   const fv=fr?fr.a[m]||0:0,fm=!!fr&&fv&&isMan(fr,m);let q=run+t.i-t.e+(cf?0:cv)-(rf?0:rv)-(fm?0:fv);const need=!rf&&q<=-1000?Math.round(-q):0;
    if(!rf&&need!=rv){if(!z){z=rowIn(y,rn,{s:'in',c:'uso'})[0];z.resc=1}z.a[m]=need;if(need)z.p[m]=0;ch=true}
    if(!rf)q+=need;
+   if(!fm){const w=z&&z.p[m]&&z.a[m]&&q<=-1000?Math.round(-q):0;if(w!=fv){if(!fr){fr={s:'in',n:fn,a:Array(12).fill(0),p:Array(12).fill(0),c:z.c||'uso',falt:1};S.y[y].push(fr)}fr.a[m]=w;fr.p[m]=0;ch=true}q+=w}
    if(!cf){const v=Math.max(0,Math.round(q));if(cv!=v){x.a[m]=v;ch=true}q-=v}
    run=q}
   carry=run}
@@ -223,7 +230,7 @@ function msumAuto(){const nm=NOWM();let ch=false;S.msum=S.msum||{};
   const sk=o=>o?JSON.stringify(Object.keys(o).filter(k=>k!='mep').sort().map(k=>[k,o[k]])):'';if(sk(old)!=sk(v)){S.msum[key]=v;ch=true}}
  return ch}
 /* ---------- valores editados a mano: valen hasta que llega el dato nuevo de su fuente (recibo, resumen, factura, índice…) ---------- */
-function autoRow(x){try{return!!(x.ipc||x.tc||x.bl||x.uva||x.alq||x.dom||x.pat||x.bil||x.src||x.coc||x.resc||x.fxo||x.rsu||x.sac||x.n==payRow()||x.n==SAC_CFG.row||x.n==aguaRow()||RSUV().includes(x.n)||x.n==RSU_ROWS.d.n)}catch(e){return false}}
+function autoRow(x){try{return!!(x.ipc||x.tc||x.bl||x.uva||x.alq||x.dom||x.pat||x.bil||x.src||x.coc||x.resc||x.falt||x.fxo||x.rsu||x.sac||x.n==payRow()||x.n==SAC_CFG.row||x.n==aguaRow()||RSUV().includes(x.n)||x.n==RSU_ROWS.d.n)}catch(e){return false}}
 const isMan=(x,m)=>!!(x&&x.man&&x.man[m]!=null);
 function setMan(x,m,v){if(!autoRow(x)&&!(x.man&&x.man[m]!=null))return;x.man=x.man||{};x.man[m]=v}
 function manRestore(){let ch=false;Object.values(S.y).forEach(R=>R.forEach(x=>{if(!x.man)return;for(const k in x.man){const m=+k,v=x.man[k];if(v==null)continue;if((x.a[m]||0)!=v){x.a[m]=v;ch=true}}}));return ch}
@@ -1032,12 +1039,12 @@ function ioMsg(isI){const py=mo?yr:yr-1,pm=mo?mo-1:11,T=isI?'i':'g',by=(y,m)=>{c
  return`<div class="svm ${good?'up':'us'}"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${up?'M4 17l6-6 4 4 6-8M15 7h5v5':'M4 7l6 6 4-4 6 8M15 17h5v-5'}"/></svg></i><span><small>${past?'En '+mn+(isI?' te entró':' gastaste'):isI?'Este mes te entra':'Este mes gastás'}</small><b>${pt} <u>${p>=200?'lo de':'que en'} ${pn}</u></b>${dl?`<em>sobre todo por ${esc(dl.c.n)}: ${money(Math.abs(dl.d))} ${up?'más':'menos'}</em>`:''}</span></div>`}
 /* Lo ya sacado de Cocos (o ya enviado) es un movimiento real y no se recalcula. Si después cambia la estimación del mes, acá sale la diferencia:
    need = lo que el mes necesita hoy (− sacar, + invertir), did = lo ya hecho, d = need − did (+ sobra, − falta). null si todavía no marcaste nada o el mes ya pasó */
-function cocDif(y,m){const C=cocCfg();if(bilCfg().on||!C.on||!C.row||!S.y[y]||ymK(y,m)<NOWK)return null;const R0=S.y[y],cx=R0.find(x=>x.n==C.row),rx=R0.find(isResc),v=x=>x&&x.a[m]||0,pv=x=>x&&x.p[m]?v(x):0;
- if(!pv(cx)&&!pv(rx))return null;const t=tot(m,y),need=(m?bal(m-1,y).est:S.o[y]||0)+t.i-v(rx)-t.e+v(cx),did=pv(cx)-pv(rx);return{need,did,d:Math.round(need-did),out:pv(rx),inn:pv(cx)}}
+function cocDif(y,m){const C=cocCfg();if(bilCfg().on||!C.on||!C.row||!S.y[y]||ymK(y,m)<NOWK)return null;const R0=S.y[y],cx=R0.find(x=>x.n==C.row),rx=R0.find(isResc),fx=R0.find(x=>x.falt),v=x=>x&&x.a[m]||0,pv=x=>x&&x.p[m]?v(x):0;
+ if(!pv(cx)&&!pv(rx))return null;const t=tot(m,y),need=(m?bal(m-1,y).est:S.o[y]||0)+t.i-v(rx)-v(fx)-t.e+v(cx),did=pv(cx)-pv(rx);return{need,did,d:Math.round(need-did),out:pv(rx),inn:pv(cx)}}
 /* “Ya lo saqué” / “Ya lo mandé”: suma la diferencia a lo ya hecho */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cocdif]');if(!b||!S)return;e.stopPropagation();const D=cocDif(yr,mo);if(!D||Math.abs(D.d)<1000)return;
  UNDO={s:JSON.stringify(S),at:Date.now()};const up=D.d>0,x=up?rowIn(yr,cocCfg().row)[0]:rowIn(yr,rescRow(),{s:'in',c:'uso'})[0];if(!x)return;
- x.a[mo]=(x.p[mo]?x.a[mo]||0:0)+Math.abs(D.d);x.p[mo]=1;if(x.man&&x.man[mo]!=null)x.man[mo]=x.a[mo];loanAuto();save();const y=scrollY;render();scrollTo(0,y);toast(up?'Listo: sumado a lo que mandaste a Cocos':'Listo: sumado a lo que sacaste de Cocos')},true);
+ x.a[mo]=(x.p[mo]?x.a[mo]||0:0)+Math.abs(D.d);x.p[mo]=1;if(x.man&&x.man[mo]!=null)x.man[mo]=x.a[mo];const f=R().find(z=>z.falt);if(f&&!up){f.a[mo]=0;f.p[mo]=0;noMan(f,mo)}loanAuto();save();const y=scrollY;render();scrollTo(0,y);toast(up?'Listo: sumado a lo que mandaste a Cocos':'Listo: sumado a lo que sacaste de Cocos')},true);
 /* Mes · Resumen: el mes en grande, el disponible en cuenta y cuánto falta cobrar y pagar (mismo lenguaje que Inicio) */
 function mesRes(by,dn,cap,inv,rate,done,b){const live=x=>!(x.end!=null&&mo>=x.end),rs=R().filter(live),sum=(f)=>rs.filter(f).reduce((a,x)=>a+(x.a[mo]||0),0);
  const iT=sum(x=>x.s=='in'),iD=sum(x=>x.s=='in'&&x.p[mo]),eT=sum(x=>x.s!='in'),eD=sum(x=>x.s!='in'&&x.p[mo]),pi=iT-iD,pe=eT-eD;
@@ -1274,7 +1281,7 @@ function vMes(){
   if(sk!=curSec){if(curSec){flushC();h+=`</div>`}curSec=sk;const s=secT[sk],key='__'+sk;secClosed=false;const rest=s.sum-s.dn;
    h+=`<div class="msec ${sk}">`}
   if(secClosed)continue;
-  const vis=rs.filter(([x])=>{const a=x.a[mo]||0;if(x.rsu&&!a)return false;/* vesting y dividendos: solo los meses en que cobrás */if((x.sac||x.n==SAC_CFG.row)&&mo!=6&&mo!=11)return false;/* SAC: solo julio y diciembre */if(x.alq&&!a&&!contractFor(x.n,ymK(yr,mo)))return false;/* alquiler: solo los meses con contrato vigente */if(MQ&&!x.n.toLowerCase().includes(MQ.toLowerCase()))return false;return MFIL=='pend'?a&&!x.p[mo]:MFIL=='paid'?x.p[mo]&&a:true});if((MFIL!='all'||MQ)&&!vis.length)continue;
+  const vis=rs.filter(([x])=>{const a=x.a[mo]||0;if((x.rsu||x.falt)&&!a)return false;/* vesting y dividendos: solo los meses en que cobrás */if((x.sac||x.n==SAC_CFG.row)&&mo!=6&&mo!=11)return false;/* SAC: solo julio y diciembre */if(x.alq&&!a&&!contractFor(x.n,ymK(yr,mo)))return false;/* alquiler: solo los meses con contrato vigente */if(MQ&&!x.n.toLowerCase().includes(MQ.toLowerCase()))return false;return MFIL=='pend'?a&&!x.p[mo]:MFIL=='paid'?x.p[mo]&&a:true});if((MFIL!='all'||MQ)&&!vis.length)continue;
   const sum=rs.reduce((a,[x])=>a+(x.a[mo]||0),0),dn=rs.reduce((a,[x])=>a+(x.p[mo]?x.a[mo]||0:0),0),rest=sum-dn,pend=rs.filter(([x])=>x.a[mo]&&!x.p[mo]).length,closed=!MQ&&!opnM.includes(gOk(c.id));
   if(!sum&&!MQ)continue;
   cb+=`<div class="sec gsec gc2${closed?' closed':''}${pend?'':' ok'}" style="--cc:${cc}"><button class="gsh" data-gtg="${esc(c.id)}" aria-expanded="${!closed}"><span class="ior" style="--cc:${cc};--p:${sum>0?Math.min(100,dn/sum*100).toFixed(0):100}%;--pc:var(${isIn?'--up':'--acc'})" aria-hidden="true"><span class="gcic" style="--cc:${cc}">${catIco(c)}</span></span><span class="gn2"><b>${esc(c.n)}</b><small>${pend?(()=>{const n=rs.filter(([x])=>x.a[mo]).length;return n==pend?n+(n>1?' pendientes':' pendiente'):`${n-pend} de ${n} ${isIn?'cobrados':'pagados'}`})():isIn?'✓ cobrado':'✓ pagado'}${(()=>{if(!mo||!sum||c.t=='a'||c.t=='u')return'';const pv=rs.reduce((a,[x])=>a+(x.a[mo-1]||0),0);if(!pv)return'';const dd=(sum/pv-1)*100;return Math.abs(dd)<15||dd>=1000?'':` · <span class="${(isIn?dd>0:dd<0)?'pos':'iow'}">${dd>0?'▲':'▼'} ${Math.round(Math.abs(dd))}%</span>`})()}</small></span>
@@ -1282,7 +1289,7 @@ function vMes(){
   if(!closed){cb+=`<div class="list">`;
    for(const [x,i] of vis){const a=x.a[mo]||0,d=x.p[mo],lab=isIn||x.s=='in'?['Cobrado','Estimado']:['Pagado','Estimado'];
     const lg=rowLogo(x,isIn?'var(--up)':'var(--dn)'),chg=rowChg(x,isIn),dc=rowDoc(x,mo);
-    cb+=`<div class="row${d?' d':''}" data-sw="${i}">${lg}<div class="nm" data-ed="${i}"><div>${esc(x.n)}</div><small>${dc?DOCI(dc):''}${chg}${isMan(x,mo)&&!d?manTx(x):x.src&&x.src[mo]?(d?lab[0]+' · ':'')+'Suma: '+x.src[mo].r.join(' + ')+(x.src[mo].x?' + '+money(x.src[mo].x):''):d?lab[0]:x.coc&&cocCfg().on&&ymK(yr,mo)>=NOWK?'Estimado · todo lo que sobra':x.resc&&x.a[mo]&&cocCfg().on&&ymK(yr,mo)>=NOWK?'Estimado · lo que falta para cerrar el mes':!d&&x.bil&&bilCfg().on&&ymK(yr,mo)>=bilCfg().from?'Estimado · lo que queda disponible':!d&&x.a[mo]&&x.sac&&!sacRec(ymK(yr,mo))?'Estimado · 50% del mejor sueldo '+(mo<6?'ene–jun':'jul–dic'):!d&&x.a[mo]&&x.pat&&ymK(yr,mo)>=NOWK&&carOps().some(o=>o.patG)?'Estimado · patente PBA del auto nuevo':!d&&x.a[mo]&&x.bl&&x.bl[ymK(yr,mo)]?billDesc(x,ymK(yr,mo)):x.fxo&&x.fxo[ymK(yr,mo)]?fxDesc(x,ymK(yr,mo)):x.rsu&&ymK(yr,mo)>=NOWK?'Estimado · '+(x.vd&&x.vd[ymK(yr,mo)]?fd(x.vd[ymK(yr,mo)]).slice(0,5)+' · ':'')+'neto 35% × CCL '+f2u(cclE()):aguaDesc(x,ymK(yr,mo))?aguaDesc(x,ymK(yr,mo)):payDesc(x,ymK(yr,mo))?payDesc(x,ymK(yr,mo)):!d&&x.a[mo]&&x.ipc&&ipcDesc(x,ymK(yr,mo))?ipcDesc(x,ymK(yr,mo)):!d&&x.a[mo]&&x.uva&&LD?'Estimado · UVA en vivo + inflación':!d&&x.a[mo]&&x.alq&&contractFor(x.n,ymK(yr,mo))?'Estimado · contrato':!d&&x.dom&&S.dom&&S.dom.emps&&S.dom.emps.some(e=>ymK(yr,mo)>=e.from)?domDesc(ymK(yr,mo)):!d&&x.tc&&tcDesc(x,ymK(yr,mo))?tcDesc(x,ymK(yr,mo)):lab[1]}${d&&x.tc&&tcUsdM(yr,mo,x.n).u?' · '+tcUsdTx(tcUsdM(yr,mo,x.n))+' con tus dólares':''}${(()=>{const g=autoGo(x);return g?` · <button class="lnk alnk" data-goto="${g[0]}|${g[1]}">ver en ${g[2]} ›</button>`:''})()}</small></div><button class="am${a?'':' z'}" data-ied="${i}">${a||dc?money(a):'—'}</button><button class="ck" data-chk="${i}" aria-label="Marcar ${esc(x.n)}"><b>✓</b></button></div>`}
+    cb+=`<div class="row${d?' d':''}" data-sw="${i}">${lg}<div class="nm" data-ed="${i}"><div>${x.falt?'Falta rescatar':esc(x.n)}</div><small>${dc?DOCI(dc):''}${chg}${isMan(x,mo)&&!d?manTx(x):x.falt&&!d?'De Cocos · al marcarlo se suma a tu rescate':x.src&&x.src[mo]?(d?lab[0]+' · ':'')+'Suma: '+x.src[mo].r.join(' + ')+(x.src[mo].x?' + '+money(x.src[mo].x):''):d?lab[0]:x.coc&&cocCfg().on&&ymK(yr,mo)>=NOWK?'Estimado · todo lo que sobra':x.resc&&x.a[mo]&&cocCfg().on&&ymK(yr,mo)>=NOWK?'Estimado · lo que falta para cerrar el mes':!d&&x.bil&&bilCfg().on&&ymK(yr,mo)>=bilCfg().from?'Estimado · lo que queda disponible':!d&&x.a[mo]&&x.sac&&!sacRec(ymK(yr,mo))?'Estimado · 50% del mejor sueldo '+(mo<6?'ene–jun':'jul–dic'):!d&&x.a[mo]&&x.pat&&ymK(yr,mo)>=NOWK&&carOps().some(o=>o.patG)?'Estimado · patente PBA del auto nuevo':!d&&x.a[mo]&&x.bl&&x.bl[ymK(yr,mo)]?billDesc(x,ymK(yr,mo)):x.fxo&&x.fxo[ymK(yr,mo)]?fxDesc(x,ymK(yr,mo)):x.rsu&&ymK(yr,mo)>=NOWK?'Estimado · '+(x.vd&&x.vd[ymK(yr,mo)]?fd(x.vd[ymK(yr,mo)]).slice(0,5)+' · ':'')+'neto 35% × CCL '+f2u(cclE()):aguaDesc(x,ymK(yr,mo))?aguaDesc(x,ymK(yr,mo)):payDesc(x,ymK(yr,mo))?payDesc(x,ymK(yr,mo)):!d&&x.a[mo]&&x.ipc&&ipcDesc(x,ymK(yr,mo))?ipcDesc(x,ymK(yr,mo)):!d&&x.a[mo]&&x.uva&&LD?'Estimado · UVA en vivo + inflación':!d&&x.a[mo]&&x.alq&&contractFor(x.n,ymK(yr,mo))?'Estimado · contrato':!d&&x.dom&&S.dom&&S.dom.emps&&S.dom.emps.some(e=>ymK(yr,mo)>=e.from)?domDesc(ymK(yr,mo)):!d&&x.tc&&tcDesc(x,ymK(yr,mo))?tcDesc(x,ymK(yr,mo)):lab[1]}${d&&x.tc&&tcUsdM(yr,mo,x.n).u?' · '+tcUsdTx(tcUsdM(yr,mo,x.n))+' con tus dólares':''}${(()=>{const g=autoGo(x);return g?` · <button class="lnk alnk" data-goto="${g[0]}|${g[1]}">ver en ${g[2]} ›</button>`:''})()}</small></div><button class="am${a?'':' z'}" data-ied="${i}">${a||dc?money(a):'—'}</button><button class="ck" data-chk="${i}" aria-label="Marcar ${esc(x.n)}"><b>✓</b></button></div>`}
    if(MFIL=='all'&&!MQ)cb+=`<button class="add" data-add="${secFor(c,rs)}" data-addc="${esc(c.id)}">+ Agregar en ${esc(c.n)}</button>`;if(!MQ&&rs.some(([x])=>x.n==payRow()))cb+='<button class="add" data-psup="1">+ Cargar recibo de sueldo (PDF)</button>';cb+=`</div>`}
   cb+=`</div>`}
  if(curSec){flushC();h+=`</div>`}
@@ -1925,7 +1932,7 @@ async function putLedger(){if(!SB||!SESSION||!S)return;if(ledBusy){ledAgain=true
 async function pullLedger(){if(!SB||!SESSION||!S||SESSION.offline)return;try{const r=await SB.from('docs').select('updated_at').eq('id','ledger').maybeSingle();if(!r.data||r.data.updated_at==BASEAT)return;
  const f=await SB.from('docs').select('data,updated_at').eq('id','ledger').maybeSingle();if(!f.data)return;const more=mergeIn(f.data.data,f.data.updated_at);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}loanAuto();render();if(more)save()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'){pullLedger();tcInList();aguaLoad()}});
-function save(){if(!S)return;try{if(S.y)oAuto()}catch(e){}S.u=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+function save(){if(!S)return;try{if(S.y)cocMerge()}catch(e){}try{if(S.y)oAuto()}catch(e){}S.u=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
  clearTimeout(ledT);ledT=setTimeout(putLedger,700)}
 let histT=null;
 function recordHist(T,m){if(!HIST||!Q||!Q.ts||!T||!LIVE.ok)return;const d=new Date(Q.ts),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -4181,7 +4188,7 @@ const UNDOSEL='[data-closedre],[data-closeddel],[data-chk],[data-save],[data-fxs
 const ARMSEL='[data-delpos],[data-rsudel],[data-closeddel],[data-ccdel],[data-psrm],[data-psdel],[data-fxdel],[data-tcindel],[data-blindel],[data-domdel],[data-domrdel],[data-nwdel],[data-rentdel],[data-oncdel]';
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest(ARMSEL);
  if(a&&!a.dataset.arm2){e.preventDefault();e.stopImmediatePropagation();a.dataset.arm2=1;a._tx=a.textContent;a.textContent='¿Seguro? Tocá de nuevo';a.classList.add('armed');haptic();setTimeout(()=>{if(a.isConnected){delete a.dataset.arm2;a.textContent=a._tx;a.classList.remove('armed')}},3000);return}
- const u=e.target.closest&&e.target.closest(UNDOSEL);if(u&&S){UNDO={s:JSON.stringify(S),at:Date.now()};if(u.dataset.chk!==undefined)setTimeout(()=>{const x=R()[+u.dataset.chk];if(x){haptic();toast(x.p[mo]?'Marcado como pagado':'Marcado como pendiente')}},0)}
+ const u=e.target.closest&&e.target.closest(UNDOSEL);if(u&&S){UNDO={s:JSON.stringify(S),at:Date.now()};if(u.dataset.chk!==undefined)setTimeout(()=>{const x=R()[+u.dataset.chk];if(x){haptic();toast(x.falt?'Listo: sumado a tu rescate del mes':x.p[mo]?'Marcado como pagado':'Marcado como pendiente')}},0)}
  if(e.target.closest&&e.target.closest('[data-undo]')){e.preventDefault();e.stopImmediatePropagation();doUndo()}},true);
 
 /* hojas: manija arriba y deslizar hacia abajo para cerrar (como iOS) */
@@ -4496,7 +4503,7 @@ document.addEventListener('click',e=>{
   if(!hist)R().splice(sh.i,1);else{for(let k=m;k<12;k++){x.a[k]=0;x.p[k]=0}x.end=m}
   Object.keys(S.y).filter(y=>+y>yr).forEach(y=>{S.y[y]=S.y[y].filter(r=>!(r.s==x.s&&r.n==x.n))});
   closeSheet();save();toast(hist?`${x.n}: eliminado desde ${MESL[m].toLowerCase()}`:`${x.n}: eliminado`);return render()}
- if(d.chk!==undefined){const x=R()[+d.chk];x.p[mo]=x.p[mo]?0:1;save();const y=scrollY;render();scrollTo(0,y);return}
+ if(d.chk!==undefined){const x=R()[+d.chk];x.p[mo]=x.p[mo]?0:1;save();if(x.falt||x.resc||x.coc)loanAuto();const y=scrollY;render();scrollTo(0,y);return}
  if(d.ed!==undefined){if(d.m!==undefined)mo=+d.m;return sheet(+d.ed,mo)}
  if(d.gtg){const mes=sec=='g'&&tab=='mes',a=gCol(),k=mes?gOk(d.gtg):d.gtg,o=gOpn(),el=t.closest('.gsec,.msec'),cl=el&&el.classList.contains('closed');haptic();if(cl){if(mes)gOpnSet([...o.filter(z=>z!=k),k]);return gColSet(a.filter(z=>z!=k))}if(mes)gOpnSet(o.filter(z=>z!=k));return gColSet([...a.filter(z=>z!=k),k])}
  if(d.gcol){if(['c','r','a',...GRP.m].includes(sec)){haptic();const y=scrollY;GOPS=d.gcol=='all'?[]:[...document.querySelectorAll('#app [data-lst]')].map(b=>b.dataset.lst);render();return scrollTo(0,y)}if(sec=='i'){haptic();GOPS=d.gcol=='all'?[]:Object.keys(BK).map(k=>'cl:'+k);const y=scrollY;render();return scrollTo(0,y)}if(sec=='g'&&tab=='mes'){const sfx='@'+ymK(yr,mo),K=[...new Set(R().filter(x=>(x.s=='in')==(MVIEW=='in')).map(x=>catOf(x).id))].map(z=>z+sfx),o=gOpn().filter(z=>!K.includes(z)),c=gCol().filter(z=>!K.includes(z));haptic();gOpnSet(d.gcol=='all'?o:[...o,...K]);return gColSet(d.gcol=='all'?[...c,...K].slice(-400):c)}return gColSet(d.gcol=='all'?[...new Set(R().map(x=>catOf(x).id))]:[])}
